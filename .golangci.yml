@@ -31,6 +31,8 @@ linters:
         - diagnostic
         - style
         - performance
+    exhaustive:
+      default-signifies-exhaustive: true
   exclusions:
     generated: lax
     presets:
