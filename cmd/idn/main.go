@@ -1,7 +1,7 @@
 package main
 
-import "fmt"
+import "os"
 
 func main() {
-	fmt.Println("IDN v0.1.0")
+	os.Exit(runCLI(os.Args[1:], os.Stdin, os.Stdout, os.Stderr, os.LookupEnv, isTerminal))
 }

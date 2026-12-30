@@ -1,0 +1,170 @@
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+
+	"github.com/IshikawaUta/IDN-Lang/evaluator"
+	"github.com/IshikawaUta/IDN-Lang/lexer"
+	"github.com/IshikawaUta/IDN-Lang/object"
+	"github.com/IshikawaUta/IDN-Lang/parser"
+	"github.com/IshikawaUta/IDN-Lang/stdlib"
+)
+
+const Version = "1.0.0"
+
+type envLookup func(string) (string, bool)
+type ttyCheck func(io.Writer) bool
+
+func isTerminal(w io.Writer) bool {
+	file, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	info, err := file.Stat()
+	if err != nil {
+		return false
+	}
+	return info.Mode()&os.ModeCharDevice != 0
+}
+
+func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+	if len(args) == 0 {
+		printUsage(errOut)
+		return 1
+	}
+	switch args[0] {
+	case "run":
+		return runFileCommand(args[1:], in, out, errOut, lookupEnv, tty)
+	case "eval":
+		return evalCommand(args[1:], in, out, errOut, lookupEnv, tty)
+	case "repl":
+		return replCommand(in, out, errOut, lookupEnv, tty)
+	case "version", "--version", "-v":
+		fmt.Fprintf(out, "IDN v%s\n", Version)
+		return 0
+	case "help", "bantuan", "--help", "-h":
+		printUsage(out)
+		return 0
+	default:
+		fmt.Fprintf(errOut, "Perintah tidak dikenal: %s\n", args[0])
+		printUsage(errOut)
+		return 1
+	}
+}
+
+func printUsage(w io.Writer) {
+	fmt.Fprintln(w, "Penggunaan: idn <run|eval|repl|version> [argumen]")
+}
+
+func runFileCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+	if len(args) != 1 {
+		fmt.Fprintln(errOut, "Penggunaan: idn run <berkas.idn>")
+		return 1
+	}
+	path := args[0]
+	data, err := os.ReadFile(path) //nolint:gosec // path ditentukan pengguna CLI
+	if err != nil {
+		writeError(errOut, fmt.Sprintf("Kesalahan: tidak dapat membaca berkas '%s': %v", path, err), lookupEnv, tty)
+		return 1
+	}
+
+	ev, env := newRuntime(in, out, path)
+	p := parser.New(lexer.New(string(data)))
+	p.SetFilename(path)
+	program := p.ParseProgram()
+	if parseErrors := p.Errors(); len(parseErrors) > 0 {
+		writeError(errOut, parseErrors[0].Error(), lookupEnv, tty)
+		return 1
+	}
+	value := ev.Eval(program, env)
+	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+		writeError(errOut, runtimeErr.Error(), lookupEnv, tty)
+		return 1
+	}
+	return 0
+}
+
+func evalCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+	if len(args) != 1 {
+		fmt.Fprintln(errOut, "Penggunaan: idn eval \"kode\"")
+		return 1
+	}
+	ev, env := newRuntime(in, out, "eval.idn")
+	p := parser.New(lexer.New(args[0]))
+	p.SetFilename("eval.idn")
+	program := p.ParseProgram()
+	if parseErrors := p.Errors(); len(parseErrors) > 0 {
+		writeError(errOut, parseErrors[0].Error(), lookupEnv, tty)
+		return 1
+	}
+	value := ev.Eval(program, env)
+	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+		writeError(errOut, runtimeErr.Error(), lookupEnv, tty)
+		return 1
+	}
+	if writeEvaluationResult(out, errOut, value, lookupEnv, tty) != 0 {
+		return 1
+	}
+	return 0
+}
+
+func newRuntime(in io.Reader, out io.Writer, filename string) (*evaluator.Evaluator, *object.Environment) {
+	ev := evaluator.New()
+	ev.SetFilename(filename)
+	cfg := stdlib.Config{
+		In:   in,
+		Out:  out,
+		Call: ev.CallFromBuiltin,
+	}
+	builtins := stdlib.NewEnvironment(cfg)
+	ev.RegisterModules(stdlib.NewModules(cfg))
+	ev.SetGlobalEnvironment(builtins)
+	programEnv := object.NewEnclosedEnvironment(builtins)
+	return ev, programEnv
+}
+
+func writeEvaluationResult(out, errOut io.Writer, value object.Value, lookupEnv envLookup, tty ttyCheck) int {
+	if value == nil {
+		return 0
+	}
+	if _, ok := value.(object.Kosong); ok {
+		return 0
+	}
+	text, err := object.Format(value)
+	if err != nil {
+		writeError(errOut, err.Error(), lookupEnv, tty)
+		return 1
+	}
+	writeResult(out, text, lookupEnv, tty)
+	return 0
+}
+
+func writeResult(w io.Writer, text string, lookupEnv envLookup, tty ttyCheck) {
+	if colorEnabled(w, lookupEnv, tty) {
+		fmt.Fprintf(w, "\x1b[32m%s\x1b[0m\n", text)
+		return
+	}
+	fmt.Fprintln(w, text)
+}
+
+func writeError(w io.Writer, text string, lookupEnv envLookup, tty ttyCheck) {
+	if colorEnabled(w, lookupEnv, tty) {
+		fmt.Fprintf(w, "\x1b[31m%s\x1b[0m\n", text)
+		return
+	}
+	fmt.Fprintln(w, text)
+}
+
+func colorEnabled(w io.Writer, lookupEnv envLookup, tty ttyCheck) bool {
+	if tty == nil || !tty(w) {
+		return false
+	}
+	if lookupEnv != nil {
+		if _, exists := lookupEnv("NO_COLOR"); exists {
+			return false
+		}
+	}
+	return true
+}
