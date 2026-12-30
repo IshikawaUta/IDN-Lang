@@ -56,8 +56,10 @@ jobs:
             echo "::error::GITHUB_TOKEN kosong"
             exit 1
           fi
+          set +e
           goreleaser release --clean --verbose >> /tmp/goreleaser.log 2>&1
           code=$?
+          set -e
           cat /tmp/goreleaser.log
           if [ "$code" -ne 0 ]; then
             tail -30 /tmp/goreleaser.log | while IFS= read -r line; do
