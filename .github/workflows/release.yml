@@ -4,9 +4,6 @@ on:
   push:
     tags:
       - "v*"
-    branches:
-      - release-v1.0.0
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -18,7 +15,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_type == 'tag' && github.ref || 'refs/tags/v1.0.0' }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -26,7 +22,6 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.27.5"
-          cache: true
 
       - name: Test
         run: go test ./...
@@ -43,21 +38,8 @@ jobs:
       - name: Rilis
         shell: bash
         run: |
-          set -o pipefail
-          {
-            echo "cwd=$(pwd)"
-            echo "head=$(git rev-parse HEAD)"
-            echo "tag=$(git tag --points-at HEAD)"
-            echo "token_length=${#GITHUB_TOKEN}"
-            echo "goreleaser=$(command -v goreleaser || true)"
-            goreleaser --version
-          } > /tmp/goreleaser.log 2>&1
-          if [ -z "${GITHUB_TOKEN:-}" ]; then
-            echo "::error::GITHUB_TOKEN kosong"
-            exit 1
-          fi
           set +e
-          goreleaser release --clean --verbose >> /tmp/goreleaser.log 2>&1
+          goreleaser release --clean --verbose > /tmp/goreleaser.log 2>&1
           code=$?
           set -e
           cat /tmp/goreleaser.log
