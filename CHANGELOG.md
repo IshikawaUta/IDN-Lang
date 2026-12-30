@@ -1,0 +1,32 @@
+# Changelog
+
+Semua perubahan penting pada proyek IDN dicatat di berkas ini.
+
+Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-30
+
+### Ditambahkan
+
+- Interpreter IDN tree-walking dengan sintaks bahasa Indonesia.
+- Lexer dengan dukungan identifier Unicode, string escape, string backtick multi-baris, komentar `#` dan `//`, serta pelacakan baris/kolom.
+- Parser Pratt dan recursive descent untuk statement, ekspresi, kelas, pewarisan, fungsi, metode, perulangan, penanganan error, dan impor.
+- Nilai runtime `Angka`, `Teks`, `Boolean`, `Kosong`, `Daftar`, `Peta`, `Fungsi`, `Kelas`, `Instans`, `Modul`, dan `Builtin`.
+- `Environment` dengan scope per blok, shadowing, konstanta, dan penolakan deklarasi ulang.
+- Evaluator untuk operator, kontrol alur, closure, rekursi, OOP, `diri`, `induk`, `baru`, `coba`/`tangkap`/`lempar`, dan assignment field/indeks.
+- Impor modul lokal relatif dengan cache path absolut dan deteksi impor melingkar.
+- Stack trace runtime berbahasa Indonesia dan batas kedalaman rekursi/parsing.
+- Pustaka bawaan: `cetak`, `masukan`, `panjang`, `tipe`, `ke_teks`, `ke_angka`, `ke_boolean`, fungsi daftar, teks, dan peta.
+- Modul bawaan `matematika`, `waktu`, dan `berkas`.
+- CLI `run`, `eval`, `repl`, `version`, dan `help`; REPL multi-baris dengan riwayat, perintah `keluar`, dan warna ANSI bersyarat TTY/`NO_COLOR`.
+- Contoh program di `examples/` termasuk program multi-berkas `examples/modul/main.idn`.
+- Dokumentasi `README.md`, `docs/bahasa.md`, `docs/tutorial.md`, dan `docs/arsitektur.md`.
+- Test unit, integrasi, end-to-end, fuzz test lexer/parser, benchmark evaluator, dan CI GitHub Actions.
+- Konfigurasi GoReleaser untuk Linux, macOS, dan Windows pada arsitektur amd64 dan arm64.
+
+### Keamanan
+
+- Workflow CI memakai izin minimal `contents: read`.
+- Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
+
+[1.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.0.0
