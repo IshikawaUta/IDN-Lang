@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+
+      - name: Test
+        run: go test ./...
+
+      - name: Pasang golangci-lint
+        run: |
+          curl -sSfL -o golangci-lint.tar.gz \
+            https://github.com/golangci/golangci-lint/releases/download/v2.16.0/golangci-lint-2.16.0-linux-amd64.tar.gz
+          echo "9bb2f6f4a1d527a30f4dbf185efcb6435e86578f3bef62eb0a476467ca15e758  golangci-lint.tar.gz" | sha256sum -c -
+          tar -xzf golangci-lint.tar.gz
+          sudo mv golangci-lint-2.16.0-linux-amd64/golangci-lint /usr/local/bin/golangci-lint
+
+      - name: Lint
+        run: golangci-lint run

@@ -1,0 +1,22 @@
+# Binary dan hasil build
+/idn
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+
+# Coverage
+coverage.out
+coverage.html
+*.coverprofile
+
+# Vendor
+/vendor/
+
+# Lingkungan dan editor
+.env
+.idea/
+.vscode/
+*.swp
+.DS_Store
