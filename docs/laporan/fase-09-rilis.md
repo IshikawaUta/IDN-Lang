@@ -43,7 +43,7 @@
 - `go test ./...`: lulus semua paket.
 - `golangci-lint run`: 0 isu.
 - Coverage total terakhir: **86,8%**.
-- CI `master` terakhir: run `52826718644`, sukses.
+- CI `master` terakhir: run `52827321214`, sukses.
 - Release workflow: run `52826408508`, sukses.
 - Aset Release:
   - `idn_1.0.0_linux_amd64.tar.gz`
