@@ -1,0 +1,6 @@
+var angka = [5, 2, 9, 1, 7]
+var nama = ["zaki", "ani", "budi"]
+urutkan(angka)
+urutkan(nama)
+cetak("Angka:", angka)
+cetak("Nama:", nama)

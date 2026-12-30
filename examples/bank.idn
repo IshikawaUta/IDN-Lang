@@ -1,0 +1,37 @@
+kelas Rekening {
+    fungsi init(pemilik, saldo) {
+        diri.pemilik = pemilik
+        diri.saldo = saldo
+    }
+
+    fungsi setor(jumlah) {
+        jika jumlah <= 0 {
+            lempar "jumlah setor harus positif"
+        }
+        diri.saldo = diri.saldo + jumlah
+    }
+
+    fungsi tarik(jumlah) {
+        jika jumlah > diri.saldo {
+            lempar "saldo tidak cukup"
+        }
+        diri.saldo = diri.saldo - jumlah
+    }
+
+    fungsi info() {
+        kembalikan diri.pemilik + ": " + ke_teks(diri.saldo)
+    }
+}
+
+var rekening = baru Rekening("Ani", 100000)
+rekening.setor(50000)
+cetak(rekening.info())
+
+coba {
+    rekening.tarik(200000)
+} tangkap (e) {
+    cetak("Gagal:", e)
+}
+
+rekening.tarik(30000)
+cetak(rekening.info())

@@ -1,0 +1,7 @@
+impor "matematika"
+
+cetak("Akar 144:", matematika.akar(144))
+cetak("2 pangkat 10:", matematika.pangkat(2, 10))
+cetak("Bulat 3.7:", matematika.bulat(3.7))
+var r = 5
+cetak("Luas lingkaran r=5:", matematika.bulat(matematika.pi * r * r * 100) / 100)

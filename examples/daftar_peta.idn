@@ -1,0 +1,15 @@
+var buah = ["jeruk", "apel", "mangga"]
+tambah(buah, "pisang")
+sisip(buah, 1, "anggur")
+cetak("Daftar:", buah)
+cetak("Jumlah:", panjang(buah))
+
+var dihapus = hapus(buah, 2)
+cetak("Dihapus:", dihapus)
+cetak("Sekarang:", buah)
+
+var skor = {"budi": 80, "ani": 95, "citra": 70}
+skor["budi"] = 85
+cetak("Kunci:", kunci(skor))
+cetak("Nilai:", nilai(skor))
+cetak("Punya ani?", punya(skor, "ani"))

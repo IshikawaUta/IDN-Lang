@@ -1,0 +1,136 @@
+# Arsitektur IDN
+
+Dokumen ini ditujukan untuk kontributor yang ingin memahami dan mengembangkan interpreter IDN.
+
+## 1. Alur Eksekusi
+
+```text
+Kode sumber -> Lexer -> Parser -> AST -> Evaluator -> Hasil
+```
+
+- `token` mendefinisikan `TokenType` dan `Token{Type, Literal, Line, Col}`.
+- `lexer` mengubah teks menjadi token, termasuk `NEWLINE` untuk pemisah pernyataan.
+- `parser` membangun AST dengan Pratt parsing untuk ekspresi dan recursive descent untuk statement.
+- `ast` berisi node statement dan expression.
+- `object` berisi nilai runtime, environment, kelas, instans, fungsi, modul, dan utilitas format.
+- `evaluator` mengeksekusi AST, mengelola closure, stack trace, impor modul, dan batas eksekusi.
+- `stdlib` menyediakan fungsi bawaan dan modul `matematika`, `waktu`, `berkas`.
+- `cmd/idn` menyediakan CLI dan REPL.
+
+## 2. Aturan Dependensi
+
+- `Environment` berada di paket `object` untuk mencegah siklus impor antara nilai fungsi dan scope.
+- `object` tidak mengimpor `evaluator`.
+- `stdlib` tidak mengimpor `evaluator`.
+- Pemanggilan fungsi IDN dari `stdlib` dilakukan melalui callback `stdlib.Config.Call` yang diisi oleh evaluator melalui `Evaluator.CallFromBuiltin`.
+- Modul bawaan didaftarkan ke evaluator melalui `RegisterModules` tanpa evaluator mengimpor `stdlib`.
+
+Alur ketergantungan utama:
+
+```text
+token <- lexer <- parser -> ast
+ast <- object
+object, ast <- evaluator
+object <- stdlib
+evaluator, stdlib, parser, lexer, object <- cmd/idn
+```
+
+## 3. Lexer
+
+- Input diubah menjadi `[]rune` agar posisi dan identifier Unicode akurat.
+- Baris dan kolom dilacak per karakter.
+- `NEWLINE` dihasilkan untuk baris baru; parser memakainya untuk memisahkan statement dan menentukan kelanjutan ekspresi.
+- Error leksikal dikembalikan sebagai token `ILLEGAL` dengan pesan yang dibaca parser.
+- String mendukung escape terbatas dan backtick multi-baris mentah.
+
+## 4. Parser
+
+- `Parser` memuat seluruh token lebih dulu sehingga lookahead melewati baris baru mudah dilakukan.
+- Ekspresi memakai tabel presedensi:
+
+```text
+|| < && < == != < < > <= >= < + - < * / % < prefix ! - < call/index/field
+```
+
+- Newline di dalam ekspresi:
+  - Jika token non-newline berikutnya operator biner, ekspresi berlanjut.
+  - Jika berikutnya `(` atau `[` atau token lain, ekspresi berhenti.
+- Statement memvalidasi konteks: `kembalikan` di fungsi, `berhenti`/`lanjutkan` di perulangan, `impor` di tingkat atas.
+- Kedalaman parsing dibatasi `MaxParseDepth = 1000`.
+- Error pertama disimpan sebagai `SyntaxError` dan diformat dengan nama berkas, baris, dan kolom.
+
+## 5. Nilai dan Environment
+
+- `Angka`, `Teks`, `Boolean`, dan `Kosong` adalah tipe nilai; `Daftar`, `Peta`, `Fungsi`, `Kelas`, `Instans`, `Modul`, dan `Builtin` adalah pointer sehingga memiliki semantik referensi.
+- `Peta` menyimpan `entries` berurutan dan `index` tambahan untuk pencarian berdasarkan kunci Teks/Angka/Boolean.
+- `Environment` menyimpan `values`, `constants`, dan `Outer`.
+  - `Define`/`DefineConst` menolak deklarasi ulang di scope yang sama.
+  - `Set` mencari ke rantai luar dan menolak assignment ke konstanta atau variabel yang belum dideklarasikan.
+  - Builtin ditempatkan di environment akar; program dan REPL memakai environment anak agar dapat melakukan shadowing terhadap builtin.
+- `Format` mendeteksi siklus dengan map pointer dan membatasi kedalaman `MaxInspectDepth = 1000`.
+
+## 6. Evaluator
+
+- `Evaluator` menyimpan nama berkas, stack frame, kedalaman panggilan, registry modul bawaan, cache modul, dan stack impor.
+- `Eval(node, env)` mengembalikan `object.Value`.
+- Error runtime adalah `*evaluator.RuntimeError` yang mengimplementasikan `object.Value` agar dapat dipropagasikan lewat nilai kembali tanpa mengubah signature `Eval`.
+- Alur kontrol `kembalikan`, `berhenti`, dan `lanjutkan` memakai nilai sinyal internal.
+- Stack trace mencatat frame `program`, `fungsi`, `metode`, dan `modul`; error mengambil snapshot stack saat dibuat sehingga jejak pemanggilan tetap utuh saat error merambat keluar.
+- `coba` menangkap `RuntimeError`:
+  - `IsThrow` benar -> variabel tangkap berisi nilai yang dilempar.
+  - Selain itu -> variabel tangkap berisi `object.Teks` pesan error.
+- Batas rekursi default `DefaultMaxDepth = 10000`.
+
+### Metode dan `induk`
+
+- `object.Fungsi` menyimpan `Owner` kelas tempat metode didefinisikan dan `Self` saat di-bind.
+- `Kelas.LookupMethod` menelusuri rantai induk dengan penjaga siklus.
+- Saat metode dipanggil, evaluator mendefinisikan `diri` dan (jika kelas pemilik punya induk) `induk` sebagai `superProxy` di environment pemanggilan.
+- `induk.nama(args)` mencari metode pada kelas induk lalu mem-bind ke `diri` yang sama.
+
+### Modul Lokal
+
+- Path lokal dikenali dari awalan `./` atau `../` dan diselesaikan relatif ke direktori berkas yang sedang dieksekusi.
+- Cache menggunakan path absolut yang sudah dinormalisasi.
+- Stack impor mendeteksi impor melingkar sebelum evaluasi modul.
+- Modul dievaluasi di environment baru dengan outer environment global (builtin) bila tersedia, bukan environment lokal pengimpor.
+- Setelah evaluasi berhasil, semua nama di environment modul diekspor menjadi `object.Modul` dan di-bind ke nama modul di environment pengimpor.
+- Kegagalan baca, sintaks, atau runtime modul dilaporkan sebagai error IDN tanpa merusak cache.
+
+### Callback untuk Stdlib
+
+`Evaluator.CallFromBuiltin` dipakai stdlib untuk memanggil fungsi IDN (misalnya `petakan`/`saring`). Evaluator menyimpan node pemanggilan builtin saat ini agar error dan frame panggilan tetap menunjuk ke lokasi pemanggilan yang benar. `RuntimeError` yang dihasilkan callback dikembalikan sebagai `error` dan dikenali ulang oleh evaluator melalui `errors.As` sehingga stack trace tidak hilang.
+
+## 7. Pustaka Bawaan
+
+- `stdlib.Config` menyediakan injeksi:
+  - `In`/`Out` untuk `masukan`/`cetak`
+  - `Call` untuk callback fungsi IDN
+  - `RandFloat` untuk `matematika.acak`
+  - `Now`/`Sleep` untuk `waktu`
+- Default `In`, `Out`, `Now`, dan `Sleep` memakai `os.Stdin`, `os.Stdout`, `time.Now`, dan `time.Sleep`.
+- Modul `berkas` membaca/menulis path relatif terhadap direktori kerja.
+- Semua argumen divalidasi jumlah dan tipenya; error dikembalikan sebagai `error` biasa atau `*evaluator.RuntimeError` dari callback.
+
+## 8. CLI dan REPL
+
+- `runCLI` menerima argumen, `io.Reader`, dua `io.Writer`, fungsi lookup environment, dan fungsi deteksi TTY agar mudah diuji.
+- `run` membaca berkas, mem-parse, mengevaluasi, dan mencetak error ke stderr.
+- `eval` mengevaluasi kode dan mencetak hasil non-`kosong`.
+- `repl` memakai parser sebagai penentu input lengkap: jika error berisi `akhir berkas`, REPL meminta baris lanjutan. Riwayat disimpan in-memory dan dapat dilihat/diulang dengan `riwayat` dan `ulang N`.
+- Warna ANSI hanya aktif jika stream tujuan TTY dan `NO_COLOR` tidak ada.
+- Exit code non-nol untuk error pada `run`/`eval` dan kesalahan penggunaan.
+
+## 9. Pengujian
+
+- Unit test per paket: lexer, parser, object, evaluator, stdlib, CLI.
+- Test contoh program di `examples/examples_test.go` menjalankan seluruh `.idn` dengan injeksi input dan sumber acak deterministik.
+- Fuzz test lexer/parser, benchmark evaluator, dan test end-to-end ditambahkan pada Fase 8.
+- CI menjalankan `go test ./...` dan `golangci-lint run` dengan versi tool yang dikunci.
+
+## 10. Kontribusi
+
+- Gunakan identifier Go berbahasa Inggris; pengecualian tipe runtime `Angka`, `Teks`, `Boolean`, `Kosong`, `Daftar`, `Peta`, `Fungsi`, `Kelas`, `Instans`, `Modul`.
+- Gunakan keyword, pesan error, dan nama stdlib berbahasa Indonesia.
+- Jelaskan keputusan desain ambigu di `docs/bahasa.md`.
+- Pastikan `go test ./...` dan `golangci-lint run` lulus sebelum commit.

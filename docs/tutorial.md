@@ -1,0 +1,266 @@
+# Tutorial IDN
+
+Tutorial ini memperkenalkan IDN secara bertahap. Semua contoh dapat dijalankan dengan `idn run`.
+
+## 1. Halo Dunia
+
+Buat berkas `halo.idn`:
+
+```idn
+cetak("Halo, dunia!")
+```
+
+Jalankan:
+
+```bash
+idn run halo.idn
+```
+
+## 2. Variabel dan Operator
+
+```idn
+var nama = "IDN"
+tetap tahun = 2026
+var umur = tahun - 2020
+
+cetak(nama, "berumur", umur)
+cetak(5 / 2)
+cetak(5.5 % 2)
+```
+
+Semua angka adalah `float64`, sehingga `5 / 2` menghasilkan `2.5`. Konstanta tidak dapat diubah, tetapi isi daftar atau peta di dalamnya tetap dapat dimutasi.
+
+## 3. Percabangan dan Perulangan
+
+```idn
+var i = 1
+selama i <= 15 {
+    jika i % 15 == 0 {
+        cetak("FizzBuzz")
+    } lainnya jika i % 3 == 0 {
+        cetak("Fizz")
+    } lainnya jika i % 5 == 0 {
+        cetak("Buzz")
+    } lainnya {
+        cetak(i)
+    }
+    i = i + 1
+}
+```
+
+`berhenti` menghentikan perulangan dan `lanjutkan` melompat ke iterasi berikutnya. Keduanya hanya boleh di dalam perulangan.
+
+```idn
+untuk nama dalam ["Ani", "Budi", "Citra"] {
+    cetak("Halo,", nama)
+}
+```
+
+## 4. Fungsi dan Closure
+
+```idn
+fungsi faktorial(n) {
+    jika n <= 1 {
+        kembalikan 1
+    }
+    kembalikan n * faktorial(n - 1)
+}
+
+cetak(faktorial(5))
+
+fungsi buat_penghitung(mulai) {
+    var nilai = mulai
+    kembalikan fungsi() {
+        nilai = nilai + 1
+        kembalikan nilai
+    }
+}
+
+var hitung = buat_penghitung(10)
+cetak(hitung())
+cetak(hitung())
+```
+
+Fungsi yang tidak memiliki `kembalikan` menghasilkan `kosong`.
+
+## 5. Daftar dan Peta
+
+```idn
+var buah = ["jeruk", "apel"]
+tambah(buah, "mangga")
+sisip(buah, 1, "anggur")
+cetak(buah)
+cetak(panjang(buah))
+
+var dihapus = hapus(buah, 0)
+cetak("Dihapus:", dihapus)
+cetak(buah)
+
+var skor = {"budi": 80, "ani": 95}
+skor["budi"] = 85
+cetak(kunci(skor))
+cetak(nilai(skor))
+cetak(punya(skor, "ani"))
+```
+
+Gunakan `petakan` dan `saring` untuk mengolah daftar:
+
+```idn
+var angka = [1, 2, 3, 4, 5]
+var ganda = petakan(angka, fungsi(x) { kembalikan x * 2 })
+var genap = saring(angka, fungsi(x) { kembalikan x % 2 == 0 })
+cetak(ganda)
+cetak(genap)
+```
+
+## 6. Teks
+
+```idn
+var teks = "Halo, dunia!"
+cetak(besar(teks))
+cetak(kecil(teks))
+cetak(pisah(teks, ", "))
+cetak(gabung(["a", "b", "c"], "-"))
+cetak(potong("héllo", 1, 4))
+cetak(ganti("a-b-a", "a", "x"))
+cetak(cari("héllo", "l"))
+```
+
+Posisi dan panjang teks dihitung per karakter Unicode.
+
+## 7. Kelas dan Pewarisan
+
+```idn
+kelas Hewan {
+    fungsi init(nama) {
+        diri.nama = nama
+    }
+
+    fungsi suara() {
+        kembalikan "..."
+    }
+
+    fungsi perkenalan() {
+        kembalikan diri.nama + " bersuara " + diri.suara()
+    }
+}
+
+kelas Kucing induk Hewan {
+    fungsi init(nama) {
+        induk.init(nama)
+    }
+
+    fungsi suara() {
+        kembalikan "meong"
+    }
+}
+
+var kucing = baru Kucing("Milo")
+cetak(kucing.perkenalan())
+```
+
+Metode yang diambil sebagai nilai tetap terikat pada `diri`:
+
+```idn
+var sapa = kucing.perkenalan
+cetak(sapa())
+```
+
+## 8. Penanganan Error
+
+```idn
+fungsi bagi(a, b) {
+    jika b == 0 {
+        lempar "tidak bisa dibagi nol"
+    }
+    kembalikan a / b
+}
+
+coba {
+    cetak(bagi(10, 2))
+    cetak(bagi(10, 0))
+} tangkap (e) {
+    cetak("Ditangkap:", e)
+}
+
+coba {
+    var x = 1 / 0
+} tangkap (e) {
+    cetak("Error runtime:", e)
+}
+```
+
+Error runtime bawaan ditangkap sebagai Teks pesan. Nilai dari `lempar` dipertahankan apa adanya.
+
+## 9. Modul
+
+Program utama `main.idn`:
+
+```idn
+impor "matematika"
+impor "./bantu"
+
+cetak(matematika.akar(144))
+cetak(bantu.sapa("IDN"))
+```
+
+Berkas `bantu.idn` di direktori yang sama:
+
+```idn
+fungsi sapa(nama) {
+    kembalikan "Halo, " + nama + "!"
+}
+```
+
+Path modul lokal dihitung relatif terhadap berkas yang mengimpor. Semua definisi tingkat atas diekspor.
+
+## 10. Input dan Berkas
+
+```idn
+var nama = masukan("Nama: ")
+jika nama != kosong {
+    cetak("Halo,", nama)
+}
+```
+
+```idn
+impor "berkas"
+
+berkas.tulis("catatan.txt", "isi baru")
+cetak(berkas.ada("catatan.txt"))
+cetak(berkas.baca("catatan.txt"))
+```
+
+## 11. REPL
+
+```bash
+idn repl
+```
+
+Contoh sesi:
+
+```text
+idn> var x = 10
+idn> x * 2
+20
+idn> fungsi kali(a, b) {
+...>     kembalikan a * b
+...> }
+idn> kali(6, 7)
+42
+idn> riwayat
+1. x * 2
+2. fungsi kali(a, b) {
+    kembalikan a * b
+}
+3. kali(6, 7)
+idn> keluar
+```
+
+Perintah REPL: `keluar`/`exit`/`quit`, `riwayat`, `ulang N`, dan `bantuan`.
+
+## 12. Lanjut Membaca
+
+- `docs/bahasa.md` untuk referensi lengkap.
+- `docs/arsitektur.md` untuk kontributor.
+- `examples/` untuk contoh yang sudah diverifikasi.

@@ -1,0 +1,39 @@
+kelas Kendaraan {
+    fungsi init(nama, kecepatan) {
+        diri.nama = nama
+        diri.kecepatan = kecepatan
+    }
+
+    fungsi info() {
+        kembalikan diri.nama + " (" + ke_teks(diri.kecepatan) + " km/jam)"
+    }
+
+    fungsi bergerak() {
+        kembalikan diri.nama + " bergerak"
+    }
+}
+
+kelas Mobil induk Kendaraan {
+    fungsi init(nama) {
+        induk.init(nama, 120)
+    }
+
+    fungsi bergerak() {
+        kembalikan induk.bergerak() + " di jalan raya"
+    }
+}
+
+kelas Motor induk Kendaraan {
+    fungsi init(nama) {
+        induk.init(nama, 80)
+    }
+
+    fungsi bergerak() {
+        kembalikan induk.bergerak() + " di gang"
+    }
+}
+
+cetak((baru Mobil("Avanza")).info())
+cetak((baru Mobil("Avanza")).bergerak())
+cetak((baru Motor("Supra")).info())
+cetak((baru Motor("Supra")).bergerak())

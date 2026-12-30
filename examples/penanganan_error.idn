@@ -1,0 +1,25 @@
+fungsi bagi(a, b) {
+    jika b == 0 {
+        lempar "tidak bisa dibagi nol"
+    }
+    kembalikan a / b
+}
+
+coba {
+    cetak(bagi(10, 2))
+    cetak(bagi(10, 0))
+} tangkap (e) {
+    cetak("Ditangkap:", e)
+}
+
+coba {
+    var x = 1 / 0
+} tangkap (e) {
+    cetak("Error runtime:", e)
+}
+
+coba {
+    lempar {"kode": 404, "pesan": "tidak ditemukan"}
+} tangkap (e) {
+    cetak("Data error:", e["pesan"])
+}

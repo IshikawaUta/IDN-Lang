@@ -1,0 +1,22 @@
+impor "matematika"
+
+var target = matematika.bulat(matematika.acak() * 10) + 1
+var percobaan = 0
+
+selama benar {
+    var masukan_pemain = masukan("Tebak angka 1-10: ")
+    jika masukan_pemain == kosong {
+        cetak("Permainan selesai.")
+        berhenti
+    }
+    var tebakan = ke_angka(masukan_pemain)
+    percobaan = percobaan + 1
+    jika tebakan < target {
+        cetak("Terlalu kecil")
+    } lainnya jika tebakan > target {
+        cetak("Terlalu besar")
+    } lainnya {
+        cetak("Benar dalam", percobaan, "percobaan")
+        berhenti
+    }
+}

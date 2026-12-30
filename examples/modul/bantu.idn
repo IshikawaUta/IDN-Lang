@@ -1,0 +1,9 @@
+fungsi sapa(nama) {
+    kembalikan "Halo, " + nama + "!"
+}
+
+fungsi kuadrat(x) {
+    kembalikan x * x
+}
+
+var versi = "1.0"

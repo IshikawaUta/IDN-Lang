@@ -1,0 +1,19 @@
+impor "matematika"
+
+kelas Lingkaran {
+    fungsi init(r) {
+        diri.r = r
+    }
+
+    fungsi luas() {
+        kembalikan matematika.pi * diri.r * diri.r
+    }
+
+    fungsi keliling() {
+        kembalikan 2 * matematika.pi * diri.r
+    }
+}
+
+var l = baru Lingkaran(7)
+cetak("Luas:", matematika.bulat(l.luas() * 100) / 100)
+cetak("Keliling:", matematika.bulat(l.keliling() * 100) / 100)

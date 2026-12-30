@@ -1,0 +1,46 @@
+fungsi escape_teks(t) {
+    var hasil = ganti(t, "\\", "\\\\")
+    hasil = ganti(hasil, "\"", "\\\"")
+    kembalikan "\"" + hasil + "\""
+}
+
+fungsi ke_json(v) {
+    var t = tipe(v)
+    jika t == "kosong" {
+        kembalikan "null"
+    }
+    jika t == "boolean" {
+        jika v {
+            kembalikan "true"
+        }
+        kembalikan "false"
+    }
+    jika t == "angka" {
+        kembalikan ke_teks(v)
+    }
+    jika t == "teks" {
+        kembalikan escape_teks(v)
+    }
+    jika t == "daftar" {
+        var bagian = petakan(v, ke_json)
+        kembalikan "[" + gabung(bagian, ",") + "]"
+    }
+    jika t == "peta" {
+        var bagian = []
+        untuk k dalam kunci(v) {
+            var kunci_json = escape_teks(ke_teks(k))
+            tambah(bagian, kunci_json + ":" + ke_json(v[k]))
+        }
+        kembalikan "{" + gabung(bagian, ",") + "}"
+    }
+    kembalikan escape_teks(ke_teks(v))
+}
+
+var data = {
+    "nama": "IDN",
+    "versi": 1,
+    "aktif": benar,
+    "fitur": ["oop", "closure", "modul"],
+    "meta": {"kunci": "nilai", "kosong": kosong}
+}
+cetak(ke_json(data))

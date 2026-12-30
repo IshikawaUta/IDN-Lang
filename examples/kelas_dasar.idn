@@ -1,0 +1,19 @@
+kelas Buku {
+    fungsi init(judul, halaman) {
+        diri.judul = judul
+        diri.halaman = halaman
+    }
+
+    fungsi ringkasan() {
+        kembalikan diri.judul + " (" + ke_teks(diri.halaman) + " halaman)"
+    }
+
+    fungsi tebal() {
+        diri.halaman = diri.halaman + 10
+    }
+}
+
+var buku = baru Buku("Belajar IDN", 120)
+cetak(buku.ringkasan())
+buku.tebal()
+cetak(buku.ringkasan())

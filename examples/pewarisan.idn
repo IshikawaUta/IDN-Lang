@@ -1,0 +1,36 @@
+kelas Hewan {
+    fungsi init(nama) {
+        diri.nama = nama
+    }
+
+    fungsi suara() {
+        kembalikan "..."
+    }
+
+    fungsi perkenalan() {
+        kembalikan diri.nama + " bersuara " + diri.suara()
+    }
+}
+
+kelas Kucing induk Hewan {
+    fungsi init(nama) {
+        induk.init(nama)
+    }
+
+    fungsi suara() {
+        kembalikan "meong"
+    }
+}
+
+kelas Anjing induk Hewan {
+    fungsi init(nama) {
+        induk.init(nama)
+    }
+
+    fungsi suara() {
+        kembalikan "guk"
+    }
+}
+
+cetak((baru Kucing("Milo")).perkenalan())
+cetak((baru Anjing("Rex")).perkenalan())

@@ -1,0 +1,313 @@
+# Referensi Bahasa IDN
+
+Dokumen ini menjelaskan sintaks, keyword, operator, tipe, semantik, dan keputusan desain interpreter IDN.
+
+## 1. Berkas dan Komentar
+
+Berkas sumber IDN berekstensi `.idn`. Komentar satu baris diawali `#` atau `//` dan berlaku sampai akhir baris.
+
+```idn
+# komentar
+// komentar lain
+cetak("halo")
+```
+
+Titik koma bersifat opsional. Baris baru memisahkan pernyataan. `(` atau `[` di awal baris baru **tidak** melanjutkan ekspresi sebelumnya; operator biner di awal baris baru melanjutkan ekspresi.
+
+## 2. Keyword
+
+```text
+var tetap fungsi kembalikan jika lainnya selama untuk dalam
+berhenti lanjutkan kelas induk baru diri coba tangkap lempar
+impor benar salah kosong
+```
+
+Keyword tidak dapat dipakai sebagai nama variabel, fungsi, parameter, kelas, atau modul.
+
+## 3. Literal dan Tipe
+
+- Angka: seluruhnya `float64`. Literal desimal saja, tanpa eksponen atau pemisah ribuan. `2.0` ditampilkan sebagai `2`.
+- Teks: kutip ganda `"..."` atau tunggal `'...'` dengan escape `\n`, `\t`, `\r`, `\\`, `\"`, `\'`. Escape lain menghasilkan error. Backtick `` `...` `` menghasilkan teks mentah multi-baris tanpa escape.
+- Boolean: `benar`, `salah`.
+- Kosong: `kosong`.
+- Daftar: `[1, 2, 3]`. Koma di akhir diperbolehkan.
+- Peta: `{"a": 1, 2: "dua"}`. Kunci berupa Teks, Angka, atau Boolean. Koma di akhir diperbolehkan. Urutan penyisipan dipertahankan.
+- Fungsi: `fungsi nama(a, b) { ... }` atau anonim `fungsi(a) { ... }`.
+
+`{` di awal pernyataan dibaca sebagai blok, bukan literal peta. Untuk memakai peta sebagai ekspresi di awal pernyataan, gunakan kurung atau inisialisasi variabel.
+
+```idn
+var p = {"a": 1}
+# blok, bukan peta:
+{
+    cetak("di dalam blok")
+}
+```
+
+### Truthiness
+
+Hanya `salah` dan `kosong` yang bernilai salah. Angka `0`, teks kosong, daftar kosong, dan peta kosong bernilai benar.
+
+### Tampilan Nilai
+
+`cetak` dan `ke_teks` memakai tampilan yang sama:
+
+```text
+benar
+salah
+kosong
+[1, "a"]
+{"a": 1}
+<instans Nama>
+```
+
+Teks pada level atas ditampilkan tanpa kutip; teks di dalam daftar/peta ditampilkan dengan kutip dan escape. Struktur yang merujuk dirinya sendiri ditolak saat diformat dengan error IDN.
+
+## 4. Operator
+
+Presedensi dari terendah ke tertinggi:
+
+| Level | Operator | Keterangan |
+|---|---|---|
+| 1 | `||` | short-circuit, menghasilkan Boolean |
+| 2 | `&&` | short-circuit, menghasilkan Boolean |
+| 3 | `==`, `!=` | kesamaan nilai atau referensi |
+| 4 | `<`, `>`, `<=`, `>=` | sesama Angka atau sesama Teks |
+| 5 | `+`, `-` | `+` untuk Angka, Teks, atau Daftar |
+| 6 | `*`, `/`, `%` | khusus Angka |
+| 7 | `!`, `-` | unary |
+| 8 | `(...)`, `[...]`, `.` | pemanggilan, indeks, field |
+
+Operator biner asosiatif kiri. Assignment adalah statement, bukan ekspresi. `+=`, `-=`, `++`, dan `--` tidak didukung.
+
+- `+` pada Daftar menghasilkan daftar baru hasil penggabungan.
+- `%` mengikuti `math.Mod`, sehingga `5.5 % 2` menghasilkan `1.5`.
+- Pembagian atau modulus dengan nol menghasilkan error runtime.
+- `==` dan `!=` membandingkan nilai untuk Angka, Teks, Boolean, Kosong; untuk tipe lainnya membandingkan referensi.
+
+## 5. Variabel, Konstanta, dan Scope
+
+```idn
+var x = 1
+tetap pi = 3.14
+```
+
+- Scope berlaku per blok. Shadowing diperbolehkan, termasuk terhadap fungsi bawaan.
+- Deklarasi ulang dalam scope yang sama menghasilkan error.
+- Assignment ke variabel yang belum dideklarasikan menghasilkan error.
+- Assignment ke konstanta menghasilkan error.
+- Isi daftar atau peta yang disimpan sebagai konstanta tetap dapat diubah.
+
+## 6. Fungsi
+
+```idn
+fungsi tambah(a, b) {
+    kembalikan a + b
+}
+
+var kuadrat = fungsi(x) {
+    kembalikan x * x
+}
+```
+
+- Jumlah argumen harus sama dengan jumlah parameter.
+- Argumen dievaluasi dari kiri ke kanan.
+- Daftar, peta, dan instans diteruskan sebagai referensi.
+- Fungsi tanpa `kembalikan` menghasilkan `kosong`.
+- `kembalikan` tanpa nilai pada baris yang sama menghasilkan `kosong`.
+- Closure menangkap environment tempat fungsi dibuat.
+
+## 7. Percabangan dan Perulangan
+
+```idn
+jika x > 0 {
+    cetak("positif")
+} lainnya jika x == 0 {
+    cetak("nol")
+} lainnya {
+    cetak("negatif")
+}
+```
+
+```idn
+selama x < 10 {
+    x = x + 1
+}
+
+untuk item dalam koleksi {
+    cetak(item)
+}
+```
+
+- `untuk` pada daftar mengiterasi elemen, pada peta mengiterasi kunci sesuai urutan penyisipan, pada teks mengiterasi karakter Unicode.
+- Setiap iterasi `untuk` membuat variabel baru sehingga closure menangkap nilai iterasinya.
+- Iterasi memakai snapshot koleksi; perubahan koleksi saat iterasi tidak memengaruhi iterasi yang sedang berjalan.
+- `berhenti` dan `lanjutkan` hanya berlaku di dalam perulangan.
+- `kembalikan` hanya berlaku di dalam fungsi.
+
+## 8. Daftar dan Peta
+
+Indeks daftar dimulai dari 0. Indeks di luar batas, indeks pecahan, atau kunci peta yang tidak ada menghasilkan error runtime.
+
+```idn
+var d = [1, 2, 3]
+d[1] = 20
+cetak(d[1])
+
+var p = {"a": 1}
+p["b"] = 2
+cetak(p["a"])
+```
+
+Kunci peta harus Teks, Angka, atau Boolean. `kunci`, `nilai`, dan `untuk` mempertahankan urutan penyisipan.
+
+## 9. Kelas dan Pewarisan
+
+```idn
+kelas Anak induk Induk {
+    fungsi init(n) {
+        induk.init(n)
+    }
+
+    fungsi nama() {
+        kembalikan "anak:" + diri.n
+    }
+}
+```
+
+- Pewarisan tunggal.
+- `baru Kelas(args)` mengalokasikan instans lalu memanggil `init(args)` jika ada.
+- Jika kelas tidak memiliki `init`, argumen harus kosong.
+- Nilai kembalian `init` diabaikan.
+- Field instans dibuat melalui `diri.nama = nilai`.
+- Akses field mencari field instans, lalu metode di rantai induk.
+- Metode yang diambil sebagai nilai tetap terikat pada `diri`.
+- `diri` hanya berlaku di dalam metode.
+- `induk` hanya berlaku di dalam metode kelas yang memiliki induk.
+- `induk.nama(args)` memanggil metode induk pada `diri` yang sama.
+
+## 10. Error
+
+```idn
+coba {
+    lempar "gagal"
+} tangkap (e) {
+    cetak(e)
+}
+```
+
+- `lempar nilai` melempar nilai apa pun.
+- Untuk error runtime bawaan, `e` berisi Teks pesan error.
+- Untuk `lempar`, `e` berisi nilai yang dilempar.
+- `lempar` yang tidak ditangkap menghentikan program dengan error runtime.
+
+Format error sintaks:
+
+```text
+Kesalahan Sintaks pada main.idn baris 12, kolom 5:
+  diharapkan ')' tetapi menemukan '}'
+```
+
+Format error runtime:
+
+```text
+Kesalahan Runtime pada titik.idn baris 8, kolom 12:
+  tidak dapat memanggil metode 'jarak' pada nilai bertipe Teks
+Jejak pemanggilan:
+  di metode Titik.hitung (titik.idn:8)
+  di program utama (main.idn:20)
+```
+
+## 11. Impor
+
+```idn
+impor "matematika"
+impor "./bantu"
+```
+
+- Modul bawaan: `matematika`, `waktu`, `berkas`.
+- Modul lokal diawali `./` atau `../`, relatif terhadap berkas yang mengimpor.
+- Nama modul lokal adalah nama berkas tanpa ekstensi dan harus identifier valid.
+- Semua definisi tingkat atas modul diekspor dan diakses dengan `nama_modul.nama`.
+- Modul di-cache berdasarkan path absolut.
+- Impor melingkar menghasilkan error.
+- `impor` hanya boleh di tingkat atas.
+- Impor dengan nama modul yang sama di scope yang sama menghasilkan error deklarasi ulang.
+
+## 12. Fungsi Bawaan
+
+### Umum
+
+- `cetak(...)` - mencetak argumen dipisah spasi dan diakhiri baris baru; menghasilkan `kosong`.
+- `masukan(prompt)` - membaca satu baris; prompt opsional bertipe Teks. Menghasilkan Teks atau `kosong` saat EOF.
+- `panjang(x)` - panjang karakter Unicode Teks, elemen Daftar, atau entri Peta.
+- `tipe(x)` - nama tipe: `angka`, `teks`, `boolean`, `kosong`, `daftar`, `peta`, `fungsi`, `kelas`, `instans`, `modul`.
+- `ke_teks(x)` - format tampilan nilai.
+- `ke_angka(x)` - Angka; Teks parsial desimal; Boolean menjadi 1/0. Teks tidak valid menghasilkan error.
+- `ke_boolean(x)` - mengikuti aturan truthiness.
+
+### Daftar
+
+- `tambah(d, x)` - menambah elemen di akhir; mengubah daftar asli dan mengembalikan daftar.
+- `hapus(d, i)` - menghapus elemen indeks `i`; mengembalikan elemen yang dihapus.
+- `sisip(d, i, x)` - menyisipkan di posisi `i`; mengubah daftar asli dan mengembalikan daftar.
+- `urutkan(d)` - mengurutkan daftar berisi semua Angka atau semua Teks; mengembalikan daftar.
+- `balik(d)` - membalik urutan; mengembalikan daftar.
+- `petakan(d, f)` - menghasilkan daftar baru hasil pemetaan.
+- `saring(d, f)` - menghasilkan daftar baru berisi elemen yang `f`-nya truthy.
+
+### Teks
+
+- `pisah(t, pemisah)` - memecah teks menjadi Daftar Teks.
+- `gabung(d, pemisah)` - menggabungkan Daftar Teks.
+- `potong(t, awal, akhir)` - potongan berdasarkan indeks karakter Unicode; `akhir` tidak disertakan.
+- `besar(t)` - huruf besar.
+- `kecil(t)` - huruf kecil.
+- `ganti(t, lama, baru)` - mengganti semua kemunculan.
+- `cari(t, sub)` - indeks karakter pertama atau `-1`.
+
+### Peta
+
+- `kunci(p)` - Daftar kunci sesuai urutan penyisipan.
+- `nilai(p)` - Daftar nilai sesuai urutan penyisipan.
+- `punya(p, k)` - Boolean apakah kunci ada.
+
+### Modul `matematika`
+
+- `akar(x)`, `pangkat(x, y)`, `bulat(x)`, `acak()`, dan konstanta `pi`.
+- `acak()` menghasilkan angka 0 sampai kurang dari 1.
+- `akar` bilangan negatif menghasilkan error.
+
+### Modul `waktu`
+
+- `sekarang()` - Unix timestamp dalam detik.
+- `tidur(detik)` - menunda eksekusi.
+- `format(timestamp, pola)` - placeholder `YYYY`, `MM`, `DD`, `HH`, `mm`, `ss` dalam zona waktu lokal.
+
+### Modul `berkas`
+
+- `baca(path)` - membaca isi berkas.
+- `tulis(path, isi)` - menimpa berkas.
+- `ada(path)` - Boolean keberadaan berkas.
+- Path relatif dihitung dari direktori kerja.
+
+## 13. Batas Eksekusi
+
+- Kedalaman rekursi default 10.000. Pelanggaran menghasilkan error IDN.
+- Kedalaman parsing maksimum 1.000.
+- Struktur data yang merujuk dirinya sendiri ditangani dengan deteksi siklus dan batas kedalaman format.
+
+## 14. Keputusan Desain
+
+Keputusan untuk hal yang ambigu:
+
+- Map literal di awal statement dibaca sebagai blok sesuai spesifikasi; ekspresi peta perlu kurung atau variabel.
+- `tambah`, `sisip`, `urutkan`, dan `balik` mengembalikan daftar asli setelah mutasi. `hapus` mengembalikan elemen yang dihapus.
+- `urutkan` pada daftar kosong berhasil; daftar satu elemen tetap divalidasi harus Angka atau Teks.
+- `ke_angka` menerima Angka, Teks, dan Boolean (1/0).
+- `masukan` hanya menerima prompt bertipe Teks.
+- `cetak` mengembalikan `kosong`. CLI `eval` dan REPL tidak menampilkan hasil `kosong`.
+- REPL menyimpan riwayat in-memory dan menyediakan perintah `riwayat` serta `ulang N`; navigasi tombol panah tidak memakai dependensi terminal eksternal.
+- Modul lokal hanya dikenali dari awalan `./` atau `../`; nama modul lain dicari di registry modul bawaan.
+- Kelas tanpa `init` menerima nol argumen saat `baru`.
+- `diri` dan `induk` adalah keyword sehingga tidak dapat dipakai sebagai nama variabel/parameter/fungsi.

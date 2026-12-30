@@ -1,0 +1,24 @@
+var a = ke_angka(masukan("Angka pertama: "))
+var b = ke_angka(masukan("Angka kedua: "))
+var op = masukan("Operasi (+, -, *, /): ")
+var hasil = kosong
+
+jika op == "+" {
+    hasil = a + b
+} lainnya jika op == "-" {
+    hasil = a - b
+} lainnya jika op == "*" {
+    hasil = a * b
+} lainnya jika op == "/" {
+    jika b == 0 {
+        cetak("Tidak dapat membagi dengan nol")
+    } lainnya {
+        hasil = a / b
+    }
+} lainnya {
+    cetak("Operasi tidak dikenal")
+}
+
+jika hasil != kosong {
+    cetak("Hasil:", hasil)
+}

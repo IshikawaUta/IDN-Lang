@@ -1,0 +1,44 @@
+kelas Tumpukan {
+    fungsi init() {
+        diri.data = []
+    }
+
+    fungsi dorong(x) {
+        tambah(diri.data, x)
+    }
+
+    fungsi ambil() {
+        jika panjang(diri.data) == 0 {
+            lempar "tumpukan kosong"
+        }
+        kembalikan hapus(diri.data, panjang(diri.data) - 1)
+    }
+
+    fungsi atas() {
+        jika panjang(diri.data) == 0 {
+            kembalikan kosong
+        }
+        kembalikan diri.data[panjang(diri.data) - 1]
+    }
+
+    fungsi apakah_kosong() {
+        kembalikan panjang(diri.data) == 0
+    }
+}
+
+var t = baru Tumpukan()
+t.dorong(1)
+t.dorong(2)
+t.dorong(3)
+cetak("Atas:", t.atas())
+cetak("Ambil:", t.ambil())
+cetak("Ambil:", t.ambil())
+cetak("Kosong?", t.apakah_kosong())
+cetak("Sisa:", t.data)
+
+coba {
+    t.ambil()
+    t.ambil()
+} tangkap (e) {
+    cetak("Gagal:", e)
+}

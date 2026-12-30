@@ -1,0 +1,5 @@
+impor "./bantu"
+
+cetak(bantu.sapa("IDN"))
+cetak("Kuadrat 7:", bantu.kuadrat(7))
+cetak("Versi modul:", bantu.versi)

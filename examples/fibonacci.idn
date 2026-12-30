@@ -1,0 +1,12 @@
+fungsi fibonacci(n) {
+    jika n <= 1 {
+        kembalikan n
+    }
+    kembalikan fibonacci(n - 1) + fibonacci(n - 2)
+}
+
+var hasil = []
+untuk i dalam [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] {
+    tambah(hasil, fibonacci(i))
+}
+cetak("Fibonacci:", gabung(petakan(hasil, ke_teks), ", "))

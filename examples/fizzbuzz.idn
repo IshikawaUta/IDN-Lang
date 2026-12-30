@@ -1,0 +1,13 @@
+var i = 1
+selama i <= 30 {
+    jika i % 15 == 0 {
+        cetak("FizzBuzz")
+    } lainnya jika i % 3 == 0 {
+        cetak("Fizz")
+    } lainnya jika i % 5 == 0 {
+        cetak("Buzz")
+    } lainnya {
+        cetak(i)
+    }
+    i = i + 1
+}

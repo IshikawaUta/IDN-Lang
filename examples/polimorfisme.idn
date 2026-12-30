@@ -1,0 +1,47 @@
+impor "matematika"
+
+kelas Bentuk {
+    fungsi luas() {
+        kembalikan 0
+    }
+
+    fungsi nama() {
+        kembalikan "bentuk"
+    }
+}
+
+kelas Persegi induk Bentuk {
+    fungsi init(sisi) {
+        diri.sisi = sisi
+    }
+
+    fungsi luas() {
+        kembalikan diri.sisi * diri.sisi
+    }
+
+    fungsi nama() {
+        kembalikan "persegi"
+    }
+}
+
+kelas Lingkaran induk Bentuk {
+    fungsi init(r) {
+        diri.r = r
+    }
+
+    fungsi luas() {
+        kembalikan matematika.bulat(3.14 * diri.r * diri.r * 100) / 100
+    }
+
+    fungsi nama() {
+        kembalikan "lingkaran"
+    }
+}
+
+fungsi tampilkan(b) {
+    cetak(b.nama() + ":", b.luas())
+}
+
+untuk s dalam [baru Persegi(4), baru Lingkaran(3)] {
+    tampilkan(s)
+}

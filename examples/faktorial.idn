@@ -1,0 +1,9 @@
+fungsi faktorial(n) {
+    jika n <= 1 {
+        kembalikan 1
+    }
+    kembalikan n * faktorial(n - 1)
+}
+
+cetak("5! =", faktorial(5))
+cetak("10! =", faktorial(10))

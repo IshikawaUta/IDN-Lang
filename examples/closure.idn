@@ -1,0 +1,13 @@
+fungsi buat_penghitung(mulai) {
+    var nilai = mulai
+    kembalikan fungsi() {
+        nilai = nilai + 1
+        kembalikan nilai
+    }
+}
+
+var hitung = buat_penghitung(10)
+cetak(hitung())
+cetak(hitung())
+var lain = buat_penghitung(0)
+cetak(lain())
