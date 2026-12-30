@@ -44,13 +44,21 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          {
+            echo "cwd=$(pwd)"
+            echo "head=$(git rev-parse HEAD)"
+            echo "tag=$(git tag --points-at HEAD)"
+            echo "token_length=${#GITHUB_TOKEN}"
+            echo "goreleaser=$(command -v goreleaser || true)"
+            goreleaser --version
+          } > /tmp/goreleaser.log 2>&1
           if [ -z "${GITHUB_TOKEN:-}" ]; then
             echo "::error::GITHUB_TOKEN kosong"
             exit 1
           fi
-          echo "token tersedia (panjang ${#GITHUB_TOKEN}); tag: $(git describe --tags --exact-match 2>&1 || true)"
-          goreleaser release --clean --verbose 2>&1 | tee /tmp/goreleaser.log
-          code=${PIPESTATUS[0]}
+          goreleaser release --clean --verbose >> /tmp/goreleaser.log 2>&1
+          code=$?
+          cat /tmp/goreleaser.log
           if [ "$code" -ne 0 ]; then
             tail -30 /tmp/goreleaser.log | while IFS= read -r line; do
               echo "::error::$line"
@@ -59,3 +67,11 @@ jobs:
           fi
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Unggah log GoReleaser
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goreleaser-log-${{ github.run_id }}
+          path: /tmp/goreleaser.log
+          if-no-files-found: error
