@@ -62,9 +62,7 @@ jobs:
           set -e
           cat /tmp/goreleaser.log
           if [ "$code" -ne 0 ]; then
-            tail -30 /tmp/goreleaser.log | while IFS= read -r line; do
-              echo "::error::$line"
-            done
+            echo "::error::$(tail -80 /tmp/goreleaser.log | tr '\n' '|' | cut -c1-60000)"
             exit "$code"
           fi
         env:
