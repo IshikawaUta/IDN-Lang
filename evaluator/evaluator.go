@@ -8,20 +8,22 @@ import (
 
 	"github.com/IshikawaUta/IDN-Lang/ast"
 	"github.com/IshikawaUta/IDN-Lang/object"
+	"github.com/IshikawaUta/IDN-Lang/token"
 )
 
 const DefaultMaxDepth = 10000
 
 type Evaluator struct {
-	filename       string
-	stack          []callFrame
-	callDepth      int
-	maxCallDepth   int
-	globalEnv      *object.Environment
-	builtinModules map[string]*object.Modul
-	moduleCache    map[string]*object.Modul
-	moduleStack    []string
-	moduleNames    []string
+	filename        string
+	stack           []callFrame
+	callDepth       int
+	maxCallDepth    int
+	globalEnv       *object.Environment
+	builtinModules  map[string]*object.Modul
+	moduleCache     map[string]*object.Modul
+	moduleStack     []string
+	moduleNames     []string
+	builtinCallNode ast.Node
 }
 
 func New() *Evaluator {
@@ -789,6 +791,9 @@ func (e *Evaluator) callValue(node ast.Node, callable object.Value, args []objec
 		if fn.Fn == nil {
 			return e.newError(node, "fungsi bawaan '%s' tidak valid", fn.Name)
 		}
+		previousNode := e.builtinCallNode
+		e.builtinCallNode = node
+		defer func() { e.builtinCallNode = previousNode }()
 		result, err := fn.Fn(args)
 		if err != nil {
 			var runtimeErr *RuntimeError
@@ -862,6 +867,21 @@ func (e *Evaluator) callFunction(node ast.Node, fn *object.Fungsi, args []object
 		return e.newError(node, "alur kontrol tidak valid di dalam fungsi")
 	}
 	return object.Kosong{}
+}
+
+func (e *Evaluator) CallFromBuiltin(callable object.Value, args []object.Value) (object.Value, error) {
+	node := e.builtinCallNode
+	if node == nil {
+		node = &ast.Base{Token: token.Token{Line: 1, Col: 1}}
+	}
+	result := e.callValue(node, callable, args)
+	if runtimeErr := runtimeErrorOf(result); runtimeErr != nil {
+		return nil, runtimeErr
+	}
+	if isControlFlow(result) {
+		return nil, e.newError(node, "alur kontrol tidak valid di dalam fungsi")
+	}
+	return result, nil
 }
 
 func functionName(fn *object.Fungsi) (kind, name string) {

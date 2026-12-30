@@ -1,0 +1,182 @@
+package stdlib
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"math/rand"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/IshikawaUta/IDN-Lang/object"
+)
+
+func NewModules(cfg Config) map[string]*object.Modul {
+	cfg = normalizeConfig(cfg)
+	return map[string]*object.Modul{
+		"matematika": newMatematikaModule(cfg),
+		"waktu":      newWaktuModule(cfg),
+		"berkas":     newBerkasModule(),
+	}
+}
+
+func newMatematikaModule(cfg Config) *object.Modul {
+	randFloat := cfg.RandFloat
+	if randFloat == nil {
+		randFloat = rand.Float64 //nolint:gosec // bukan untuk keperluan keamanan
+	}
+	exports := map[string]object.Value{
+		"pi": object.Angka(math.Pi),
+		"akar": builtin("akar", func(args []object.Value) (object.Value, error) {
+			if err := arity("akar", args, 1); err != nil {
+				return nil, err
+			}
+			number, err := angkaArg("akar", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			if number < 0 {
+				return nil, errors.New("akar dari bilangan negatif tidak terdefinisi")
+			}
+			return object.Angka(math.Sqrt(number)), nil
+		}),
+		"pangkat": builtin("pangkat", func(args []object.Value) (object.Value, error) {
+			if err := arity("pangkat", args, 2); err != nil {
+				return nil, err
+			}
+			base, err := angkaArg("pangkat", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			exponent, err := angkaArg("pangkat", args, 1)
+			if err != nil {
+				return nil, err
+			}
+			return object.Angka(math.Pow(base, exponent)), nil
+		}),
+		"bulat": builtin("bulat", func(args []object.Value) (object.Value, error) {
+			if err := arity("bulat", args, 1); err != nil {
+				return nil, err
+			}
+			number, err := angkaArg("bulat", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			return object.Angka(math.Round(number)), nil
+		}),
+		"acak": builtin("acak", func(args []object.Value) (object.Value, error) {
+			if err := arity("acak", args, 0); err != nil {
+				return nil, err
+			}
+			return object.Angka(randFloat()), nil
+		}),
+	}
+	return object.NewModul("matematika", exports)
+}
+
+func newWaktuModule(cfg Config) *object.Modul {
+	exports := map[string]object.Value{
+		"sekarang": builtin("sekarang", func(args []object.Value) (object.Value, error) {
+			if err := arity("sekarang", args, 0); err != nil {
+				return nil, err
+			}
+			return object.Angka(float64(cfg.Now().Unix())), nil
+		}),
+		"tidur": builtin("tidur", func(args []object.Value) (object.Value, error) {
+			if err := arity("tidur", args, 1); err != nil {
+				return nil, err
+			}
+			seconds, err := angkaArg("tidur", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			if math.IsNaN(seconds) || math.IsInf(seconds, 0) || seconds < 0 {
+				return nil, errors.New("durasi tidur harus berupa Angka tidak negatif")
+			}
+			cfg.Sleep(time.Duration(seconds * float64(time.Second)))
+			return object.Kosong{}, nil
+		}),
+		"format": builtin("format", func(args []object.Value) (object.Value, error) {
+			if err := arity("format", args, 2); err != nil {
+				return nil, err
+			}
+			timestamp, err := angkaArg("format", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			pattern, err := teksArg("format", args, 1)
+			if err != nil {
+				return nil, err
+			}
+			if math.IsNaN(timestamp) || math.IsInf(timestamp, 0) {
+				return nil, errors.New("timestamp tidak valid")
+			}
+			moment := time.Unix(int64(timestamp), 0).In(time.Local)
+			replacer := strings.NewReplacer(
+				"YYYY", moment.Format("2006"),
+				"MM", moment.Format("01"),
+				"DD", moment.Format("02"),
+				"HH", moment.Format("15"),
+				"mm", moment.Format("04"),
+				"ss", moment.Format("05"),
+			)
+			return object.Teks(replacer.Replace(pattern)), nil
+		}),
+	}
+	return object.NewModul("waktu", exports)
+}
+
+func newBerkasModule() *object.Modul {
+	exports := map[string]object.Value{
+		"baca": builtin("baca", func(args []object.Value) (object.Value, error) {
+			if err := arity("baca", args, 1); err != nil {
+				return nil, err
+			}
+			path, err := teksArg("baca", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			data, readErr := os.ReadFile(path) //nolint:gosec // path berasal dari program IDN
+			if readErr != nil {
+				return nil, fmt.Errorf("tidak dapat membaca berkas '%s': %w", path, readErr)
+			}
+			return object.Teks(string(data)), nil
+		}),
+		"tulis": builtin("tulis", func(args []object.Value) (object.Value, error) {
+			if err := arity("tulis", args, 2); err != nil {
+				return nil, err
+			}
+			path, err := teksArg("tulis", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			content, err := teksArg("tulis", args, 1)
+			if err != nil {
+				return nil, err
+			}
+			if writeErr := os.WriteFile(path, []byte(content), 0o644); writeErr != nil { //nolint:gosec // path berasal dari program IDN
+				return nil, fmt.Errorf("tidak dapat menulis berkas '%s': %w", path, writeErr)
+			}
+			return object.Kosong{}, nil
+		}),
+		"ada": builtin("ada", func(args []object.Value) (object.Value, error) {
+			if err := arity("ada", args, 1); err != nil {
+				return nil, err
+			}
+			path, err := teksArg("ada", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			_, statErr := os.Stat(path)
+			if statErr == nil {
+				return object.Boolean(true), nil
+			}
+			if errors.Is(statErr, os.ErrNotExist) {
+				return object.Boolean(false), nil
+			}
+			return nil, fmt.Errorf("tidak dapat memeriksa berkas '%s': %w", path, statErr)
+		}),
+	}
+	return object.NewModul("berkas", exports)
+}
