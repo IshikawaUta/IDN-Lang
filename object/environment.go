@@ -1,6 +1,9 @@
 package object
 
-import "fmt"
+import (
+	"fmt"
+	"sort"
+)
 
 type Environment struct {
 	values    map[string]Value
@@ -45,6 +48,15 @@ func (e *Environment) DefineConst(name string, value Value) error {
 	e.values[name] = value
 	e.constants[name] = true
 	return nil
+}
+
+func (e *Environment) Names() []string {
+	names := make([]string, 0, len(e.values))
+	for name := range e.values {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
 }
 
 func (e *Environment) Set(name string, value Value) error {

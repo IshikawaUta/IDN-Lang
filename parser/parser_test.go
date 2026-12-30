@@ -375,6 +375,14 @@ func TestSyntaxErrorFormat(t *testing.T) {
 	}
 }
 
+func TestParseDepthLimit(t *testing.T) {
+	src := strings.Repeat("(", MaxParseDepth+10) + "1" + strings.Repeat(")", MaxParseDepth+10)
+	err := parseError(t, src)
+	if !strings.Contains(err, "kedalaman parsing melebihi batas") {
+		t.Fatalf("got:\n%s", err)
+	}
+}
+
 func TestSyntaxErrors(t *testing.T) {
 	cases := []struct {
 		name string

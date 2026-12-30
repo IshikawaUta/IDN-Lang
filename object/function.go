@@ -25,6 +25,7 @@ type Fungsi struct {
 	Env    *Environment
 	Self   *Instans
 	Owner  *Kelas
+	File   string
 }
 
 func (f *Fungsi) Type() string { return "fungsi" }

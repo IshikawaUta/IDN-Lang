@@ -21,6 +21,8 @@ const (
 	precedenceCall
 )
 
+const MaxParseDepth = 1000
+
 type SyntaxError struct {
 	Filename string
 	Line     int
@@ -44,6 +46,7 @@ type Parser struct {
 	filename string
 
 	depth      int
+	parseDepth int
 	inFunction int
 	inLoop     int
 }
@@ -209,7 +212,25 @@ func (p *Parser) ParseProgram() *ast.Program {
 	return program
 }
 
+func (p *Parser) enterParseDepth() bool {
+	p.parseDepth++
+	if p.parseDepth > MaxParseDepth {
+		p.parseDepth--
+		p.failAtCurrent("kedalaman parsing melebihi batas maksimum %d", MaxParseDepth)
+		return false
+	}
+	return true
+}
+
+func (p *Parser) leaveParseDepth() {
+	p.parseDepth--
+}
+
 func (p *Parser) parseStatement() ast.Statement {
+	if !p.enterParseDepth() {
+		return nil
+	}
+	defer p.leaveParseDepth()
 	if p.current().Type == token.ILLEGAL {
 		p.failAtCurrent("")
 		return nil
@@ -718,6 +739,10 @@ func (p *Parser) parseBlockStmt() *ast.BlockStmt {
 }
 
 func (p *Parser) parseExpression(precedence int) ast.Expression {
+	if !p.enterParseDepth() {
+		return nil
+	}
+	defer p.leaveParseDepth()
 	left := p.parsePrefix()
 	if left == nil || p.hasErrors() {
 		return nil
