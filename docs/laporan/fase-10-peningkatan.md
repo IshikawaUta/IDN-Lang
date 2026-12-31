@@ -33,6 +33,13 @@
   - Versi CLI dinaikkan ke `1.1.0`, CHANGELOG dan README diperbarui.
   - Tag anotasi `v1.1.0` dibuat pada commit rilis `f2bdf38` dan didorong ke remote.
   - Workflow Release sukses; GitHub Release `v1.1.0` tersedia dengan 6 arsip target dan `checksums.txt`.
+- Rilis v1.1.1:
+  - Paket `version/` menjadi sumber tunggal versi; CLI dan `serverInfo.version` LSP kini melaporkan `1.1.1`.
+  - Ikon resmi merah putih dengan bendera Indonesia ditambahkan di `assets/icon.svg`, `assets/icon.png`, dan `assets/icon.ico`.
+  - Installer Windows Inno Setup `installer/idn.iss` ditambahkan; workflow Release memiliki job `installer` yang membangun dan mengunggah `idn_1.1.1_windows_amd64_setup.exe` serta memperbarui `checksums.txt`.
+  - Dokumentasi lengkap ditambahkan: `docs/instalasi.md`, `docs/cli.md`, `docs/paket.md`; README, tutorial, arsitektur, CONTRIBUTING, dan CHANGELOG diperbarui.
+  - Contoh baru: `examples/mixin.idn`, `examples/refleksi.idn`, proyek `examples/paket/`, dan daftar lengkap `examples/README.md`; contoh package manager diuji otomatis.
+  - Tag anotasi `v1.1.1` dibuat pada commit rilis `ce74b7c` dan didorong ke remote; GitHub Release `v1.1.1` tersedia.
 
 ## Berkas yang Dibuat atau Diubah
 
@@ -44,6 +51,8 @@ Dibuat:
 - `lsp/lsp.go`, `lsp/lsp_test.go`
 - `stdlib/refleksi.go`
 - `cmd/idn/packages.go`, `cmd/idn/paket.go`, `cmd/idn/fmt.go`, `cmd/idn/vm.go`, `cmd/idn/debug.go`, `cmd/idn/phase10_test.go`
+- `version/version.go`, `assets/icon.svg`, `assets/icon.png`, `assets/icon.ico`, `installer/idn.iss`
+- `docs/instalasi.md`, `docs/cli.md`, `docs/paket.md`, `examples/README.md`, `examples/mixin.idn`, `examples/refleksi.idn`, `examples/paket/`
 
 Diubah:
 
@@ -70,6 +79,14 @@ Diubah:
 - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.0`.
 - Aset rilis: 6 arsip Linux/macOS/Windows amd64/arm64 dan `checksums.txt`; semua checksum cocok setelah diunduh.
 - Binary Linux amd64 dari Release: `idn version` -> `IDN v1.1.0`; `idn eval "6 * 7"` -> `42`.
+- Verifikasi v1.1.1:
+  - `go test ./...` lulus; `golangci-lint run` 0 isu; coverage total **84,3%**.
+  - `goreleaser check` valid; `goreleaser release --snapshot --clean` sukses, 6 target terbangun.
+  - CI `ce74b7c` sukses: run `52890025567` dan `52890007463`.
+  - Workflow Release `v1.1.1` run `52890025522` sukses pada job `release` dan `installer`.
+  - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1`.
+  - Aset: 6 arsip target, `idn_1.1.1_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum cocok.
+  - Binary Linux amd64: `idn version` -> `IDN v1.1.1`; `idn eval "6 * 7"` -> `42`. Installer Windows terverifikasi sebagai PE32 GUI executable.
 
 ## Bug yang Diperbaiki
 
@@ -78,17 +95,21 @@ Diubah:
 - Test framing LSP memakai panjang frame yang salah; diperbaiki.
 - Pemeriksaan lint menemukan kebutuhan `gofmt -s` dan salah eja `variabel`; diperbaiki.
 - Debugger dan `masukan` program berpotensi berebut buffer stdin; diperbaiki dengan `lineReader` bersama.
+- `serverInfo.version` LSP masih `1.0.0` pada v1.1.0; diperbaiki dengan paket `version/` dan test LSP yang memeriksa `1.1.1`.
 
 ## Commit
 
 - `76a614f` — `feat: selesaikan peningkatan pasca-1.0`
 - `ba3c2de` — `docs(laporan): laporan fase 10`
 - `f2bdf38` — `chore(release): v1.1.0` (ditandai tag `v1.1.0`)
-- Laporan rilis ini diperbarui terpisah dengan pesan `docs(laporan): perbarui laporan rilis v1.1.0`.
+- `985012a` — `feat: tambah ikon, installer, dan dokumentasi v1.1.1`
+- `ce74b7c` — `chore(release): v1.1.1` (ditandai tag `v1.1.1`)
+- Laporan rilis ini diperbarui terpisah dengan pesan `docs(laporan): perbarui laporan rilis v1.1.1`.
 
 ## Kendala atau Pertanyaan
 
 - `gh` tidak terpasang, sehingga verifikasi CI/rilis dilakukan memakai GitHub REST API dan `curl`; semua verifikasi berhasil.
+- Inno Setup 6.7.1 dipasang sementara oleh job `installer` di runner Windows GitHub Actions; tidak memengaruhi mesin pengembangan.
 - Tidak ada blocker tersisa.
 
 ## Langkah Berikutnya

@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2026-12-31
-- **Status:** Selesai untuk Fase 0–10, termasuk rilis v1.1.0.
+- **Status:** Selesai untuk Fase 0–10, termasuk rilis v1.1.0 dan v1.1.1.
 
 ## Ringkasan Fase
 
@@ -28,11 +28,30 @@
 - Fuzz parser 30 detik: lulus (Fase 8).
 - Benchmark `BenchmarkFibonacci`: sekitar 106,3 ms/op pada mesin uji (Fase 8).
 - CI `master` untuk Phase 10: `76a614f` (run `52886811138`), `ba3c2de` (run `52886966721`), dan `f2bdf38` (run `52887747327` dan `52887756902`) semuanya sukses.
-- GoReleaser snapshot: sukses untuk 6 target (Fase 9), dan sukses lagi untuk snapshot Phase 10.
+- CI `master` untuk v1.1.1: `ce74b7c` (run `52890025567` dan `52890007463`) sukses.
+- GoReleaser snapshot: sukses untuk 6 target (Fase 9), snapshot Phase 10, dan snapshot v1.1.1.
 - GoReleaser check: konfigurasi valid.
 - Workflow Release `v1.1.0`: run `52887756905`, sukses.
+- Workflow Release `v1.1.1`: run `52890025522`, sukses pada job `release` dan `installer`.
 
 ## Status Rilis
+
+### v1.1.1
+
+- Tag: `v1.1.1`, annotated, menunjuk commit `ce74b7c`.
+- GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1`.
+- Workflow Release sukses: run `52890025522` (job `release` dan `installer`).
+- Aset tersedia:
+  - Linux amd64/arm64
+  - macOS amd64/arm64
+  - Windows amd64/arm64
+  - `idn_1.1.1_windows_amd64_setup.exe` (installer Inno Setup)
+  - `checksums.txt` (termasuk checksum installer)
+- Semua checksum aset diunduh dan diverifikasi; hasil cocok.
+- Binary Linux amd64 dari Release dijalankan: `idn version` -> `IDN v1.1.1`; `idn eval "6 * 7"` -> `42`.
+- Installer Windows terverifikasi sebagai PE32 GUI executable.
+- Ikon resmi merah putih dengan bendera Indonesia tersedia di `assets/icon.ico`, `assets/icon.png`, dan `assets/icon.svg`.
+- Tag tidak dipindahkan setelah publikasi.
 
 ### v1.1.0
 
@@ -73,5 +92,7 @@
 
 - Tool Go dan golangci-lint dipulihkan ke `/tmp/opencode/tools` setelah lingkungan sementara dibersihkan; versi tetap Go 1.27.5 dan golangci-lint v2.16.0.
 - GoReleaser v2.20.7 diunduh sementara ke `/tmp/opencode/tools/goreleaser` untuk verifikasi lokal; tidak ditambahkan ke repository.
+- Inno Setup 6.7.1 digunakan oleh job `installer` di runner Windows GitHub Actions untuk membangun installer resmi.
+- `version/version.go` menjadi sumber tunggal versi CLI dan LSP; `serverInfo.version` LSP mengikuti `1.1.1`.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag.
-- Semua artefak build lokal berada di direktori yang diabaikan Git; setelah commit laporan Phase 10, working tree proyek bersih.
+- Semua artefak build lokal berada di direktori yang diabaikan Git; setelah commit laporan v1.1.1, working tree proyek bersih.
