@@ -204,8 +204,8 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 - [x] 20.5 `cmd/idn` dan `lsp` tidak memiliki versi literal; test CLI/LSP/e2e memakai `version.Version`; installer dan dokumen kunci lulus `verify-version`.
 - [x] 20.6 Workflow Release memiliki job `guard` yang membandingkan `GITHUB_REF_NAME` dengan `v` + `version.Version`; `release` dan `installer` bergantung pada guard, dan job `release` menjalankan `make verify-version`; simulasi tag cocok/tidak cocok dan validasi YAML lulus.
 - [x] 20.7 `goreleaser check` dan `goreleaser release --snapshot --clean` sukses; 6 arsip target `idn_2.0.0-next_*` terbangun; template snapshot membaca `version/version.go` secara dinamis.
-- [ ] 20.8 Commit: `chore(release): v2.0.0`.
-- [ ] 20.9 Minta persetujuan pengguna sebelum membuat dan mendorong tag `v2.0.0`.
+- [x] 20.8 Commit: `chore(release): v2.0.0`.
+- [ ] 20.9 Minta persetujuan pengguna sebelum membuat dan mendorong tag `v2.0.0` (laporan fase 20 sudah dicatat sebagai Sebagian; menunggu persetujuan).
 - [ ] 20.10 Buat tag anotasi `v2.0.0` pada commit rilis, push `master` dan tag ke remote.
 - [ ] 20.11 Pantau workflow Release; pastikan job `release` dan `installer` sukses.
 - [ ] 20.12 Verifikasi aset rilis: 6 arsip target, `idn_2.0.0_windows_amd64_setup.exe`, dan `checksums.txt`; unduh dan cocokkan checksum.
