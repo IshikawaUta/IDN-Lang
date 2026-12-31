@@ -184,7 +184,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 - `version.Version` adalah sumber tunggal versi; `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
 - `assets/icon.svg` adalah sumber vektor ikon merah putih dengan bendera Indonesia; `assets/icon.png` dan `assets/icon.ico` dihasilkan dari desain yang sama.
-- `installer/idn.iss` adalah skrip Inno Setup 6.7.1 yang memasang `idn.exe` dan `idn.ico`, membuat shortcut Start Menu/Desktop, serta menulis uninstaller.
+- `installer/idn.iss` adalah skrip Inno Setup 6.7.1 yang memasang `idn.exe` dan `idn.ico`, membuat shortcut Start Menu/Desktop yang membuka REPL (`idn repl`), menambahkan direktori instalasi ke `PATH` sistem secara otomatis, menghapus entri `PATH` saat uninstall, serta menulis uninstaller.
 - Workflow `Release` memiliki job `release` (GoReleaser membangun 6 arsip target dan `checksums.txt`) dan job `installer` (Windows) yang mengunduh arsip Windows amd64, menjalankan `ISCC.exe`, menambahkan checksum installer ke `checksums.txt`, lalu mengunggah keduanya ke GitHub Release.
 - `examples/examples_test.go` memverifikasi seluruh contoh `.idn` dan menyalin `examples/paket/` ke direktori sementara untuk menguji alur `paket.Install` dan `RegisterPackageModule`.
 
