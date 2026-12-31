@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 13)
+- **Status:** Sedang dikerjakan (Fase 14)
 
 ## 1. Tujuan
 
@@ -115,14 +115,14 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 
 ### Fase 14: Bytecode VM v2
 
-- [ ] 14.1 Perluas compiler dan opcode VM untuk seluruh fitur bahasa v2.
-- [ ] 14.2 Samakan perilaku VM dengan evaluator: operator, kontrol alur, fungsi, kelas, mixin, error, impor, refleksi, paket.
-- [ ] 14.3 Pertahankan stack trace dan format error yang konsisten.
-- [ ] 14.4 Buat test parity evaluator vs VM untuk fitur v2.
-- [ ] 14.5 Pastikan `idn run`, `idn run --vm`, `idn vm`, dan debugger bekerja dengan semantik yang sama.
-- [ ] 14.6 Ukur benchmark sebelum/sesudah dan catat regresi performa.
+- [x] 14.1 Perluas compiler dan opcode VM untuk seluruh fitur bahasa v2 (tidak ada fitur sintaks/semantik baru pada v2.0.0 minimal).
+- [x] 14.2 Samakan perilaku VM dengan evaluator: operator, kontrol alur, fungsi, kelas, mixin, error, impor, refleksi, paket.
+- [x] 14.3 Pertahankan stack trace dan format error yang konsisten.
+- [x] 14.4 Buat test parity evaluator vs VM untuk fitur v2.
+- [x] 14.5 Pastikan `idn run`, `idn run --vm`, `idn vm`, dan debugger bekerja dengan semantik yang sama.
+- [x] 14.6 Ukur benchmark sebelum/sesudah dan catat regresi performa.
 - [ ] 14.7 Buat laporan `docs/laporan/fase-14-vm-v2.md`.
-- [ ] 14.8 Commit: `feat(vm): dukungan bytecode v2`.
+- [ ] 14.8 Commit: `test(vm): tambahkan test parity evaluator dan VM v2`.
 
 ### Fase 15: Pustaka Bawaan dan Modul v2
 
