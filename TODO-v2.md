@@ -80,12 +80,12 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
   - `docs/cli.md`, `docs/instalasi.md`, `docs/arsitektur.md`, `docs/tutorial.md`, `docs/paket.md`, `docs/bahasa.md`
   - `docs/laporan/` dan `examples/README.md`
 - [x] 11.4 Pisahkan referensi versi rilis dari versi fixture/paket (misalnya `1.0.0` di manifest paket bukan versi IDN).
-- [ ] 11.5 Tentukan daftar breaking change, fitur baru, fitur deprecated, dan fitur dihapus.
-- [ ] 11.6 Kunci kebijakan kompatibilitas: v2 default, **tanpa dual-runtime permanen**, migrasi kode/manifest/lock lewat `idn migrasi`, `--kompatibel-v1` hanya fallback terbatas, dan cache `.idn/paket/` v1 boleh dibangun ulang.
-- [ ] 11.7 Definisikan pemisahan versi aplikasi (`2.0.0`), versi paket di manifest, versi skema manifest/lock, versi protokol LSP, dan versi format bytecode/VM (jika ada).
-- [ ] 11.8 Buat matriks fitur v1/v2; untuk setiap breaking change tentukan apakah bisa dimigrasi otomatis oleh `idn migrasi` atau harus manual, dan dokumentasikan.
-- [ ] 11.9 Tentukan matriks target: Linux/macOS/Windows amd64+arm64, versi Go minimum/CI, dan Inno Setup 6.7.1.
-- [ ] 11.10 Tulis spesifikasi di `docs/bahasa.md` atau `docs/v2/` dan buat keputusan desain singkat.
+- [x] 11.5 Tentukan daftar breaking change, fitur baru, fitur deprecated, dan fitur dihapus.
+- [x] 11.6 Kunci kebijakan kompatibilitas: v2 default, **tanpa dual-runtime permanen**, migrasi kode/manifest/lock lewat `idn migrasi`, `--kompatibel-v1` hanya fallback terbatas, dan cache `.idn/paket/` v1 boleh dibangun ulang.
+- [x] 11.7 Definisikan pemisahan versi aplikasi (`2.0.0`), versi paket di manifest, versi skema manifest/lock, versi protokol LSP, dan versi format bytecode/VM (jika ada).
+- [x] 11.8 Buat matriks fitur v1/v2; untuk setiap breaking change tentukan apakah bisa dimigrasi otomatis oleh `idn migrasi` atau harus manual, dan dokumentasikan.
+- [x] 11.9 Tentukan matriks target: Linux/macOS/Windows amd64+arm64, versi Go minimum/CI, dan Inno Setup 6.7.1.
+- [x] 11.10 Tulis spesifikasi di `docs/bahasa.md` atau `docs/v2/` dan buat keputusan desain singkat.
 - [ ] 11.11 Buat laporan `docs/laporan/fase-11-audit-v2.md`.
 - [ ] 11.12 Commit: `docs(v2): spesifikasi upgrade v2`.
 
