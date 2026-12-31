@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 14)
+- **Status:** Sedang dikerjakan (Fase 15)
 
 ## 1. Tujuan
 
@@ -126,15 +126,15 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 
 ### Fase 15: Pustaka Bawaan dan Modul v2
 
-- [ ] 15.1 Perbarui modul `matematika`, `waktu`, `berkas`, dan `refleksi` bila kontraknya berubah.
-- [ ] 15.2 Tambahkan atau ubah modul/fungsi bawaan yang disepakati untuk v2.
-- [ ] 15.3 Pertahankan injeksi `io.Reader`/`io.Writer` untuk `masukan`/`cetak`.
-- [ ] 15.4 Pastikan `acak()` dan fungsi waktu tetap dapat dikontrol saat test.
-- [ ] 15.5 Pastikan validasi jumlah/tipe argumen konsisten dan pesan error berbahasa Indonesia.
-- [ ] 15.6 Perbarui `stdlib/` dan `stdlib/*_test.go`.
-- [ ] 15.7 Perbarui dokumentasi fungsi bawaan.
+- [x] 15.1 Perbarui modul `matematika`, `waktu`, `berkas`, dan `refleksi` bila kontraknya berubah (tidak ada perubahan kontrak pada v2.0.0 minimal).
+- [x] 15.2 Tambahkan atau ubah modul/fungsi bawaan yang disepakati untuk v2 (tidak ada tambahan pada v2.0.0).
+- [x] 15.3 Pertahankan injeksi `io.Reader`/`io.Writer` untuk `masukan`/`cetak`.
+- [x] 15.4 Pastikan `acak()` dan fungsi waktu tetap dapat dikontrol saat test.
+- [x] 15.5 Pastikan validasi jumlah/tipe argumen konsisten dan pesan error berbahasa Indonesia.
+- [x] 15.6 Tambahkan test regresi kompatibilitas stdlib; `stdlib/*_test.go` tetap lulus.
+- [x] 15.7 Perbarui dokumentasi fungsi bawaan.
 - [ ] 15.8 Buat laporan `docs/laporan/fase-15-stdlib-v2.md`.
-- [ ] 15.9 Commit: `feat(stdlib): pembaruan pustaka bawaan v2`.
+- [ ] 15.9 Commit: `test(stdlib): tambahkan test regresi kompatibilitas v2`.
 
 ### Fase 16: Package Manager v2
 

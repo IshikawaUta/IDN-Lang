@@ -262,6 +262,8 @@ impor "./bantu"
 
 ## 12. Fungsi Bawaan
 
+Kontrak fungsi dan modul bawaan di bagian ini dipertahankan pada IDN v2.0.0.
+
 ### Umum
 
 - `cetak(...)` - mencetak argumen dipisah spasi dan diakhiri baris baru; menghasilkan `kosong`.
