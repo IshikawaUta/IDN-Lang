@@ -121,8 +121,8 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 - [x] 14.4 Buat test parity evaluator vs VM untuk fitur v2.
 - [x] 14.5 Pastikan `idn run`, `idn run --vm`, `idn vm`, dan debugger bekerja dengan semantik yang sama.
 - [x] 14.6 Ukur benchmark sebelum/sesudah dan catat regresi performa.
-- [ ] 14.7 Buat laporan `docs/laporan/fase-14-vm-v2.md`.
-- [ ] 14.8 Commit: `test(vm): tambahkan test parity evaluator dan VM v2`.
+- [x] 14.7 Buat laporan `docs/laporan/fase-14-vm-v2.md`.
+- [x] 14.8 Commit: `test(vm): tambahkan test parity evaluator dan VM v2`.
 
 ### Fase 15: Pustaka Bawaan dan Modul v2
 
