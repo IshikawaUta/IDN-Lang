@@ -40,6 +40,12 @@
   - Dokumentasi lengkap ditambahkan: `docs/instalasi.md`, `docs/cli.md`, `docs/paket.md`; README, tutorial, arsitektur, CONTRIBUTING, dan CHANGELOG diperbarui.
   - Contoh baru: `examples/mixin.idn`, `examples/refleksi.idn`, proyek `examples/paket/`, dan daftar lengkap `examples/README.md`; contoh package manager diuji otomatis.
   - Tag anotasi `v1.1.1` dibuat pada commit rilis `ce74b7c` dan didorong ke remote; GitHub Release `v1.1.1` tersedia.
+- Rilis v1.1.2:
+  - Installer Windows: shortcut Start Menu/Desktop membuka REPL (`idn repl`); direktori instalasi ditambahkan ke `PATH` sistem secara otomatis dan entri `PATH` dihapus saat uninstall.
+  - Versi CLI/LSP, dokumentasi, installer default, dan tautan unduhan dinaikkan ke `1.1.2`.
+  - Test CLI, end-to-end, dan LSP kini memakai `version.Version` sehingga tidak perlu mengubah literal versi setiap rilis.
+  - `docs/arsitektur.md` diperbarui menjelaskan perilaku shortcut dan `PATH` installer.
+  - Tag anotasi `v1.1.2` dibuat pada commit `abc04a3` dan didorong ke remote; GitHub Release `v1.1.2` tersedia.
 
 ## Berkas yang Dibuat atau Diubah
 
@@ -63,6 +69,7 @@ Diubah:
 - `stdlib/modules.go`, `stdlib/stdlib_test.go`
 - `cmd/idn/cli.go`, `cmd/idn/repl.go`
 - `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `docs/bahasa.md`, `docs/arsitektur.md`, `docs/tutorial.md`
+- Perubahan v1.1.2: `installer/idn.iss`, `version/version.go`, `cmd/idn/cli_test.go`, `cmd/idn/e2e_test.go`, `lsp/lsp_test.go`, `docs/instalasi.md`, `docs/cli.md`, `docs/arsitektur.md`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`
 
 ## Hasil Test
 
@@ -87,6 +94,15 @@ Diubah:
   - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1`.
   - Aset: 6 arsip target, `idn_1.1.1_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum cocok.
   - Binary Linux amd64: `idn version` -> `IDN v1.1.1`; `idn eval "6 * 7"` -> `42`. Installer Windows terverifikasi sebagai PE32 GUI executable.
+- Verifikasi v1.1.2:
+  - `go test ./...` lulus; `golangci-lint run` 0 isu; coverage total **84,3%**.
+  - `goreleaser check` valid; `goreleaser release --snapshot --clean` sukses, 6 target terbangun (`1.1.2-next`).
+  - CI `abc04a3` sukses: run `52923840899` (`v1.1.2`) dan `52923832501` (`master`).
+  - Workflow Release `v1.1.2` run `52923840865` sukses pada job `release` dan `installer`.
+  - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2`.
+  - Aset: 6 arsip target, `idn_1.1.2_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum cocok.
+  - Binary Linux amd64: `idn version` -> `IDN v1.1.2`; `idn eval "6 * 7"` -> `42`; LSP `initialize` -> `serverInfo.version: "1.1.2"`.
+  - Installer Windows hasil job `installer` terverifikasi sebagai PE32 GUI executable.
 
 ## Bug yang Diperbaiki
 
@@ -95,7 +111,8 @@ Diubah:
 - Test framing LSP memakai panjang frame yang salah; diperbaiki.
 - Pemeriksaan lint menemukan kebutuhan `gofmt -s` dan salah eja `variabel`; diperbaiki.
 - Debugger dan `masukan` program berpotensi berebut buffer stdin; diperbaiki dengan `lineReader` bersama.
-- `serverInfo.version` LSP masih `1.0.0` pada v1.1.0; diperbaiki dengan paket `version/` dan test LSP yang memeriksa `1.1.1`.
+- `serverInfo.version` LSP masih `1.0.0` pada v1.1.0; diperbaiki dengan paket `version/` dan test LSP yang memeriksa versi dari `version.Version`.
+- Shortcut installer Windows v1.1.1 menjalankan `idn.exe` tanpa argumen sehingga hanya menampilkan bantuan; pada v1.1.2 shortcut Start Menu/Desktop diperbaiki agar menjalankan `idn repl`.
 
 ## Commit
 
@@ -104,12 +121,14 @@ Diubah:
 - `f2bdf38` — `chore(release): v1.1.0` (ditandai tag `v1.1.0`)
 - `985012a` — `feat: tambah ikon, installer, dan dokumentasi v1.1.1`
 - `ce74b7c` — `chore(release): v1.1.1` (ditandai tag `v1.1.1`)
-- Laporan rilis ini diperbarui terpisah dengan pesan `docs(laporan): perbarui laporan rilis v1.1.1`.
+- `0179b8b` — `chore(release): v1.1.2`
+- `abc04a3` — `docs(arsitektur): perbarui perilaku installer` (ditandai tag `v1.1.2`)
+- Laporan rilis ini diperbarui terpisah dengan pesan `docs(laporan): perbarui laporan rilis v1.1.2`.
 
 ## Kendala atau Pertanyaan
 
 - `gh` tidak terpasang, sehingga verifikasi CI/rilis dilakukan memakai GitHub REST API dan `curl`; semua verifikasi berhasil.
-- Inno Setup 6.7.1 dipasang sementara oleh job `installer` di runner Windows GitHub Actions; tidak memengaruhi mesin pengembangan.
+- Inno Setup 6.7.1 dipasang sementara oleh job `installer` di runner Windows GitHub Actions; `installer/idn.iss` v1.1.2 berhasil dikompilasi dan installer diunggah ke Release.
 - Tidak ada blocker tersisa.
 
 ## Langkah Berikutnya
