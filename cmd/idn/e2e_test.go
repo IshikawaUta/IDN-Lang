@@ -59,7 +59,7 @@ func TestEndToEndBinary(t *testing.T) {
 			t.Fatalf("no args: code=%d out=%q err=%q", code, out, errOut)
 		}
 		code, out, errOut = runBinary(t, bin, "", "version")
-		if code != 0 || out != "IDN v1.0.0\n" || errOut != "" {
+		if code != 0 || out != "IDN v1.1.0\n" || errOut != "" {
 			t.Fatalf("version: code=%d out=%q err=%q", code, out, errOut)
 		}
 	})

@@ -126,6 +126,10 @@ go test ./... -cover -coverprofile=coverage.out
 golangci-lint run
 ```
 
+## Rilis v1.1.0
+
+IDN **v1.1.0** dirilis pada 31 Desember 2026. Rilis ini menambahkan mixin kelas (`campur`), modul `refleksi`, bytecode VM (`idn vm`), package manager (`idn paket`), formatter (`idn fmt`), debugger (`idn debug`), dan server LSP (`idn lsp`).
+
 ## Rilis v1.0.0
 
 IDN **v1.0.0** dirilis pada 30 Desember 2026. Rilis ini mencakup interpreter lengkap dengan sintaks bahasa Indonesia, OOP dengan pewarisan tunggal, closure, penanganan error, impor modul lokal dan bawaan, pustaka standar, CLI, REPL, contoh program, dokumentasi, test menyeluruh, serta artefak rilis untuk Linux, macOS, dan Windows (amd64 dan arm64).
