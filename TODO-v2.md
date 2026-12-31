@@ -145,8 +145,8 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 - [x] 16.5 Pastikan keamanan path traversal, sanitasi nama paket, dan perilaku gagal jaringan tetap teruji.
 - [x] 16.6 Tambahkan test regresi proyek v1 dan rebuild cache; test `paket/` lulus.
 - [x] 16.7 Perbarui `docs/paket.md`; contoh `examples/paket/` tetap kompatibel tanpa perubahan.
-- [ ] 16.8 Buat laporan `docs/laporan/fase-16-paket-v2.md`.
-- [ ] 16.9 Commit: `test(paket): tambahkan test regresi kompatibilitas v2`.
+- [x] 16.8 Buat laporan `docs/laporan/fase-16-paket-v2.md`.
+- [x] 16.9 Commit: `test(paket): tambahkan test regresi kompatibilitas v2`.
 
 ### Fase 17: CLI, REPL, Formatter, Debugger, dan LSP v2
 
