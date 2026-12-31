@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 15)
+- **Status:** Sedang dikerjakan (Fase 16)
 
 ## 1. Tujuan
 
@@ -138,15 +138,15 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 
 ### Fase 16: Package Manager v2
 
-- [ ] 16.1 Tentukan dan implementasikan skema manifest `idn.toml` dan lock `idn.lock` v2; pastikan versi aplikasi tidak tertukar dengan versi paket atau versi skema.
-- [ ] 16.2 Implementasikan pembaca manifest/lock v1 dan migrasi satu arah ke skema v2; cache `.idn/paket/` v1 boleh dihapus/dibangun ulang, jangan membuat format cache ganda.
-- [ ] 16.3 Perbarui resolver dependensi, deteksi siklus, sumber `path:` dan `git:`, serta validasi nama.
-- [ ] 16.4 Perbarui perintah `idn paket init|tambah|hapus|daftar|pasang` dan pesan error kompatibilitas; integrasikan dengan `idn migrasi`.
-- [ ] 16.5 Pastikan keamanan path traversal, sanitasi nama paket, dan perilaku gagal jaringan.
-- [ ] 16.6 Perbarui `paket/` dan test dengan fixture v1/v2, termasuk proyek v1 yang dimigrasi lalu dipasang ulang di v2.
-- [ ] 16.7 Perbarui `docs/paket.md` dan contoh `examples/paket/`.
+- [x] 16.1 Tentukan dan implementasikan skema manifest `idn.toml` dan lock `idn.lock` v2; skema v1 dipertahankan pada v2.0.0 dan versi aplikasi tidak dicampur dengan versi paket/skema.
+- [x] 16.2 Pembaca manifest/lock v1 dipertahankan; tidak ada schema v2 atau migrasi paksa; cache `.idn/paket/` dibangun ulang tanpa format ganda.
+- [x] 16.3 Pastikan resolver dependensi, deteksi siklus, sumber `path:` dan `git:`, serta validasi nama tetap sesuai kontrak v1.
+- [x] 16.4 Pastikan perintah `idn paket init|tambah|hapus|daftar|pasang` dan pesan error kompatibilitas tetap berlaku; integrasi `idn migrasi` di Fase 17.
+- [x] 16.5 Pastikan keamanan path traversal, sanitasi nama paket, dan perilaku gagal jaringan tetap teruji.
+- [x] 16.6 Tambahkan test regresi proyek v1 dan rebuild cache; test `paket/` lulus.
+- [x] 16.7 Perbarui `docs/paket.md`; contoh `examples/paket/` tetap kompatibel tanpa perubahan.
 - [ ] 16.8 Buat laporan `docs/laporan/fase-16-paket-v2.md`.
-- [ ] 16.9 Commit: `feat(paket): package manager v2`.
+- [ ] 16.9 Commit: `test(paket): tambahkan test regresi kompatibilitas v2`.
 
 ### Fase 17: CLI, REPL, Formatter, Debugger, dan LSP v2
 

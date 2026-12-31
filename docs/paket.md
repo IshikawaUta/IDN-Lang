@@ -2,6 +2,8 @@
 
 Package manager IDN tersedia melalui perintah `idn paket`. Implementasinya berada di paket Go `paket/` dan tidak memerlukan dependensi eksternal selain `git` untuk sumber `git:`.
 
+Skema `idn.toml` dan `idn.lock` v1 tetap dipakai pada IDN v2.0.0. Cache `.idn/paket/` boleh dihapus dan dibangun ulang dengan `idn paket pasang`; jangan menyimpan data permanen di dalam cache.
+
 ## 1. Mulai Cepat
 
 Dari direktori proyek:
