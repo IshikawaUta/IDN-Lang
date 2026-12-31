@@ -160,8 +160,8 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 - [x] 17.8 Pastikan `idn version` dan `serverInfo.version` sama-sama memakai `version.Version`.
 - [x] 17.9 Test CLI/REPL/formatter/debugger/LSP dan test `idn migrasi` lulus.
 - [x] 17.10 Perbarui `docs/cli.md`, `docs/tutorial.md`, dan `docs/arsitektur.md`.
-- [ ] 17.11 Buat laporan `docs/laporan/fase-17-tooling-v2.md`.
-- [ ] 17.12 Commit: `feat(migrasi): tambahkan perintah idn migrasi`.
+- [x] 17.11 Buat laporan `docs/laporan/fase-17-tooling-v2.md`.
+- [x] 17.12 Commit: `feat(migrasi): tambahkan perintah idn migrasi`.
 
 ### Fase 18: Kompatibilitas, Migrasi, dan Pengujian Menyeluruh
 
