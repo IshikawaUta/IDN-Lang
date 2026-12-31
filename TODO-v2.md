@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 19)
+- **Status:** Sedang dikerjakan (Fase 20)
 
 ## 1. Tujuan
 
@@ -197,13 +197,13 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 
 ### Fase 20: Rilis v2.0.0
 
-- [ ] 20.1 Jalankan ulang `go test ./...`, coverage, `golangci-lint run`, fuzz, benchmark, dan `verify-version`; pastikan semua lulus.
-- [ ] 20.2 Naikkan `version/version.go` menjadi `2.0.0`.
-- [ ] 20.3 Perbarui default `AppVersion` di `installer/idn.iss` menjadi `2.0.0`.
-- [ ] 20.4 Perbarui versi terbaru di `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/cli.md`, `docs/instalasi.md`, `docs/arsitektur.md`, serta tautan unduhan dan nama aset `idn_2.0.0_*`.
-- [ ] 20.5 Pastikan `cmd/idn` dan `lsp` tidak memiliki versi literal; test memakai `version.Version`; default installer dan dokumen kunci lulus `verify-version`.
-- [ ] 20.6 Tambahkan guard di workflow Release yang memastikan tag (`v` + `version.Version`) sama dengan nama ref tag sebelum build dan installer; workflow harus gagal jika tidak cocok.
-- [ ] 20.7 Jalankan `goreleaser check` dan `goreleaser release --snapshot --clean`; verifikasi 6 target terbangun dengan versi `2.0.0-next`.
+- [x] 20.1 `go test ./...`, coverage **84,4%**, `golangci-lint run` 0 isu, fuzz lexer 30 detik (365.698 eksekusi) dan parser 30 detik (184.626 eksekusi), benchmark evaluator/VM, dan `make verify-version` lulus.
+- [x] 20.2 `version/version.go` dinaikkan menjadi `2.0.0`.
+- [x] 20.3 Default `AppVersion` di `installer/idn.iss` menjadi `2.0.0`.
+- [x] 20.4 Versi terbaru di `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/cli.md`, `docs/instalasi.md`, `docs/arsitektur.md`, `docs/migrasi-v1-ke-v2.md`, `AGENTS.md`, tautan unduhan, dan nama aset `idn_2.0.0_*` diperbarui.
+- [x] 20.5 `cmd/idn` dan `lsp` tidak memiliki versi literal; test CLI/LSP/e2e memakai `version.Version`; installer dan dokumen kunci lulus `verify-version`.
+- [x] 20.6 Workflow Release memiliki job `guard` yang membandingkan `GITHUB_REF_NAME` dengan `v` + `version.Version`; `release` dan `installer` bergantung pada guard, dan job `release` menjalankan `make verify-version`; simulasi tag cocok/tidak cocok dan validasi YAML lulus.
+- [x] 20.7 `goreleaser check` dan `goreleaser release --snapshot --clean` sukses; 6 arsip target `idn_2.0.0-next_*` terbangun; template snapshot membaca `version/version.go` secara dinamis.
 - [ ] 20.8 Commit: `chore(release): v2.0.0`.
 - [ ] 20.9 Minta persetujuan pengguna sebelum membuat dan mendorong tag `v2.0.0`.
 - [ ] 20.10 Buat tag anotasi `v2.0.0` pada commit rilis, push `master` dan tag ke remote.

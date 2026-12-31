@@ -22,11 +22,11 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp`.
 - Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
 
-## Persiapan v2.0.0
+## Fitur v2.0.0
 
-Rilis stabil terbaru saat ini adalah **v1.1.2**. IDN **v2.0.0** sedang disiapkan dengan cakupan minimal: tidak ada breaking change sintaks/semantik bahasa dan skema `idn.toml`/`idn.lock` tetap v1, sehingga program v1 berjalan tanpa perubahan.
+IDN **v2.0.0** dirilis pada 31 Desember 2026 dengan cakupan minimal: tidak ada breaking change sintaks/semantik bahasa dan skema `idn.toml`/`idn.lock` tetap v1, sehingga program v1 berjalan tanpa perubahan.
 
-Fitur transisi yang sudah tersedia di kode sumber:
+Fitur transisi v2:
 
 - Perintah `idn migrasi --check .` untuk validasi tanpa mengubah berkas dan `idn migrasi .` untuk menjalankan migrasi yang idempoten.
 - Fixture dan test kompatibilitas program, modul, paket, lock, serta rebuild cache.
@@ -35,7 +35,7 @@ Fitur transisi yang sudah tersedia di kode sumber:
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2). Windows juga tersedia installer `idn_1.1.2_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.0.0). Windows juga tersedia installer `idn_2.0.0_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -156,7 +156,9 @@ golangci-lint run
 
 Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`.
 
-Rilis stabil terbaru adalah **v1.1.2**. Rilis **v2.0.0** masih dalam pengembangan dan belum diterbitkan; pantau `docs/migrasi-v1-ke-v2.md`, `CHANGELOG.md` bagian `[Unreleased]`, dan `TODO-v2.md`.
+## Rilis v2.0.0
+
+IDN **v2.0.0** dirilis pada 31 Desember 2026. Rilis ini menambahkan perintah `idn migrasi [--check]`, fixture dan test kompatibilitas v1, gate `verify-version`, guard tag rilis, panduan migrasi v1 ke v2, contoh kompatibel v2, serta dokumentasi v2. Sintaks bahasa dan skema manifest/lock v1 dipertahankan tanpa breaking change; aset rilis memakai nama `idn_2.0.0_*`.
 
 ## Rilis v1.1.2
 

@@ -6,11 +6,38 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  guard:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Guard tag rilis
+        shell: bash
+        run: |
+          version=$(sed -n 's/^const Version = "\([^"]*\)"/\1/p' version/version.go)
+          tag="${GITHUB_REF_NAME}"
+          if [ -z "$version" ]; then
+            echo "::error::version.Version tidak ditemukan di version/version.go"
+            exit 1
+          fi
+          expected="v${version}"
+          if [ "$tag" != "$expected" ]; then
+            echo "::error::Tag rilis '${tag}' tidak cocok dengan version.Version '${version}' (harus '${expected}')"
+            exit 1
+          fi
+          echo "Tag '${tag}' cocok dengan version.Version '${version}'"
+
+  release:
+    needs: guard
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -22,6 +49,9 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: "1.27.5"
+
+      - name: Verifikasi versi
+        run: make verify-version
 
       - name: Test
         run: go test ./...

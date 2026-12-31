@@ -4,7 +4,7 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-31
 
 ### Ditambahkan
 
@@ -90,7 +90,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
-[Unreleased]: https://github.com/IshikawaUta/IDN-Lang/compare/v1.1.2...HEAD
+[2.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.0.0
 [1.1.2]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2
 [1.1.1]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1
 [1.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.0

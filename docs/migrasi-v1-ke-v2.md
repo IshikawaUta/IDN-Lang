@@ -1,5 +1,7 @@
 # Panduan Migrasi IDN v1 ke v2
 
+**Rilis:** IDN v2.0.0 (31 Desember 2026)
+
 Panduan ini menjelaskan kompatibilitas IDN v1.1.x dengan IDN v2.0.0, penggunaan perintah `idn migrasi`, langkah migrasi manual, dan daftar versi komponen.
 
 ## 1. Ringkasan

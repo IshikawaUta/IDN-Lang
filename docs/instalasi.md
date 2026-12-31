@@ -1,4 +1,4 @@
-# Instalasi IDN v1.1.2
+# Instalasi IDN v2.0.0
 
 Dokumen ini menjelaskan cara memasang IDN dari rilis resmi, dari kode sumber, dan cara membangun installer Windows.
 
@@ -6,19 +6,19 @@ Dokumen ini menjelaskan cara memasang IDN dari rilis resmi, dari kode sumber, da
 
 Rilis tersedia di halaman GitHub Releases:
 
-<https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2>
+<https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.0.0>
 
 Aset yang tersedia:
 
 | Berkas | Keterangan |
 |---|---|
-| `idn_1.1.2_linux_amd64.tar.gz` | Binary Linux x86-64 |
-| `idn_1.1.2_linux_arm64.tar.gz` | Binary Linux ARM64 |
-| `idn_1.1.2_darwin_amd64.tar.gz` | Binary macOS Intel |
-| `idn_1.1.2_darwin_arm64.tar.gz` | Binary macOS Apple Silicon |
-| `idn_1.1.2_windows_amd64.tar.gz` | Binary Windows x86-64 |
-| `idn_1.1.2_windows_arm64.tar.gz` | Binary Windows ARM64 |
-| `idn_1.1.2_windows_amd64_setup.exe` | Installer Windows x86-64 berbasis Inno Setup |
+| `idn_2.0.0_linux_amd64.tar.gz` | Binary Linux x86-64 |
+| `idn_2.0.0_linux_arm64.tar.gz` | Binary Linux ARM64 |
+| `idn_2.0.0_darwin_amd64.tar.gz` | Binary macOS Intel |
+| `idn_2.0.0_darwin_arm64.tar.gz` | Binary macOS Apple Silicon |
+| `idn_2.0.0_windows_amd64.tar.gz` | Binary Windows x86-64 |
+| `idn_2.0.0_windows_arm64.tar.gz` | Binary Windows ARM64 |
+| `idn_2.0.0_windows_amd64_setup.exe` | Installer Windows x86-64 berbasis Inno Setup |
 | `checksums.txt` | SHA-256 seluruh aset, termasuk installer Windows |
 
 ## 2. Memverifikasi Checksum
@@ -51,7 +51,7 @@ Hanya verifikasi berkas yang sudah diunduh; checksum untuk berkas lain dapat dia
 
 ### 3.1 Installer
 
-Jalankan `idn_1.1.2_windows_amd64_setup.exe`. Installer dibuat dengan Inno Setup 6.7.1.
+Jalankan `idn_2.0.0_windows_amd64_setup.exe`. Installer dibuat dengan Inno Setup 6.7.1.
 
 - Direktori default: `C:\Program Files\IDN`.
 - Direktori instalasi otomatis ditambahkan ke `PATH` sistem, sehingga `idn` dapat dijalankan dari terminal baru.
@@ -62,7 +62,7 @@ Jalankan `idn_1.1.2_windows_amd64_setup.exe`. Installer dibuat dengan Inno Setup
 
 ### 3.2 Arsip ZIP/TAR
 
-1. Ekstrak `idn_1.1.2_windows_amd64.tar.gz`.
+1. Ekstrak `idn_2.0.0_windows_amd64.tar.gz`.
 2. Tambahkan direktori hasil ekstrak ke `PATH`, atau pindahkan `idn.exe` ke direktori yang sudah ada di `PATH`.
 3. Buka terminal baru, lalu jalankan:
 
@@ -73,7 +73,7 @@ idn version
 ## 4. Linux dan macOS
 
 ```bash
-tar -xzf idn_1.1.2_linux_amd64.tar.gz
+tar -xzf idn_2.0.0_linux_amd64.tar.gz
 sudo install -m 0755 idn /usr/local/bin/idn
 idn version
 ```
@@ -82,7 +82,7 @@ Ganti nama arsip sesuai platform dan arsitektur. Tanpa akses `sudo`, pasang ke d
 
 ```bash
 mkdir -p "$HOME/.local/bin"
-tar -xzf idn_1.1.2_linux_amd64.tar.gz -C "$HOME/.local/bin"
+tar -xzf idn_2.0.0_linux_amd64.tar.gz -C "$HOME/.local/bin"
 export PATH="$HOME/.local/bin:$PATH"
 idn version
 ```
@@ -124,7 +124,7 @@ idn run examples/halo.idn
 Keluaran yang diharapkan:
 
 ```text
-IDN v1.1.2
+IDN v2.0.0
 42
 Halo, dunia!
 ```
@@ -133,7 +133,7 @@ Halo, dunia!
 
 ### 6.1 Menyiapkan Proyek untuk v2.0.0
 
-Rilis stabil yang diunduh dari halaman rilis saat ini adalah v1.1.2. Jika kode sumber atau binary v2.0.0 sudah tersedia, periksa proyek sebelum menjalankannya:
+Rilis stabil yang diunduh dari halaman rilis saat ini adalah v2.0.0. Untuk proyek v1 yang akan ditingkatkan, periksa proyek terlebih dahulu:
 
 ```bash
 idn migrasi --check .
@@ -155,10 +155,10 @@ Prasyarat di Windows:
 Contoh dari root repositori:
 
 ```powershell
-iscc /DAppVersion=1.1.2 /DSourceDir="$PWD\dist-win" /DOutputDir="$PWD\dist-installer" /DIconFile="$PWD\assets\icon.ico" installer\idn.iss
+iscc /DAppVersion=2.0.0 /DSourceDir="$PWD\dist-win" /DOutputDir="$PWD\dist-installer" /DIconFile="$PWD\assets\icon.ico" installer\idn.iss
 ```
 
-Hasilnya: `dist-installer\idn_1.1.2_windows_amd64_setup.exe`. Workflow GitHub Actions `Release` menjalankan langkah ini otomatis setelah GoReleaser selesai, menambahkan checksum installer ke `checksums.txt`, lalu mengunggah installer ke GitHub Release.
+Hasilnya: `dist-installer\idn_2.0.0_windows_amd64_setup.exe`. Workflow GitHub Actions `Release` menjalankan langkah ini otomatis setelah GoReleaser selesai, menambahkan checksum installer ke `checksums.txt`, lalu mengunggah installer ke GitHub Release.
 
 ## 8. Uninstall
 
