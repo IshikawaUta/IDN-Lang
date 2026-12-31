@@ -1,0 +1,2 @@
+impor "./bantu"
+cetak(bantu.pesan())

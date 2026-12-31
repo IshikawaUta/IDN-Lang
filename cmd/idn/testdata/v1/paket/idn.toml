@@ -1,0 +1,8 @@
+[paket]
+nama = "contoh-v1"
+versi = "1.0.0"
+deskripsi = "Fixture v1"
+utama = "main.idn"
+
+[dependensi]
+bantu = { path = "deps/bantu", versi = "1.0.0" }

@@ -20,6 +20,9 @@ jobs:
           go-version: "1.27.5"
           cache: true
 
+      - name: Verifikasi versi
+        run: make verify-version
+
       - name: Test
         run: go test ./...
 

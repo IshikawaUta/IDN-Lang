@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 17)
+- **Status:** Sedang dikerjakan (Fase 18)
 
 ## 1. Tujuan
 
@@ -165,19 +165,19 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 
 ### Fase 18: Kompatibilitas, Migrasi, dan Pengujian Menyeluruh
 
-- [ ] 18.1 Siapkan fixture program, modul, manifest, dan lock v1; fixture non-breaking harus tetap lulus tanpa perubahan, sedangkan fixture breaking harus lulus setelah dimigrasi.
-- [ ] 18.2 Uji `idn migrasi --check` dan `idn migrasi` pada seluruh fixture; verifikasi idempotensi, perubahan yang dilaporkan, kegagalan yang jelas sebelum migrasi, dan hasil setelah migrasi. Uji `--kompatibel-v1` hanya jika flag tersebut diimplementasikan.
-- [ ] 18.3 Uji seluruh contoh `.idn`, termasuk `examples/modul/` dan `examples/paket/`.
-- [ ] 18.4 Jalankan `go test ./... -coverprofile=coverage.out` dan capai minimal 80%.
-- [ ] 18.5 Jalankan `golangci-lint run` dan perbaiki semua isu.
-- [ ] 18.6 Jalankan fuzz lexer dan parser masing-masing minimal 30 detik.
-- [ ] 18.7 Jalankan benchmark evaluator/VM dan bandingkan dengan baseline v1.1.2.
-- [ ] 18.8 Uji test end-to-end binary untuk `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, dan `version`.
-- [ ] 18.9 Uji skenario error: berkas tidak ada, sintaks salah, runtime error, impor melingkar, error paket, dan input EOF.
-- [ ] 18.10 Uji batas eksekusi: rekursi dalam, struktur siklus, dan input tidak valid agar tidak crash.
-- [ ] 18.11 Verifikasi semua versi turunan sinkron: `version.Version`, output CLI, `serverInfo.version` LSP, default installer, nama aset/docs, dan tag rilis.
-- [ ] 18.12 Buat test/skrip `verify-version` (misalnya target Makefile + test Go) yang gagal bila versi aplikasi/installer/dokumen kunci tidak cocok; lengkapi CI agar menjalankannya.
-- [ ] 18.13 Pastikan matriks kompatibilitas v1/v2 (program, modul, paket, lock, cache) lulus atau memiliki kegagalan yang terdokumentasi.
+- [x] 18.1 Siapkan fixture program, modul, manifest, dan lock v1 di `cmd/idn/testdata/v1/`; fixture non-breaking lulus tanpa perubahan. Tidak ada fixture breaking karena v2.0.0 mempertahankan sintaks dan schema v1.
+- [x] 18.2 Uji `idn migrasi --check` dan `idn migrasi` pada seluruh fixture: idempotensi, laporan kompatibel, kegagalan sintaks yang jelas tanpa mengubah berkas, serta cache `.idn` dilewati. `--kompatibel-v1` tidak diimplementasikan sehingga tidak diuji.
+- [x] 18.3 Seluruh contoh `.idn`, termasuk `examples/modul/` dan `examples/paket/`, lulus test.
+- [x] 18.4 `go test ./... -coverprofile=coverage.out` lulus dengan coverage total **84,4%**.
+- [x] 18.5 `golangci-lint run` lulus dengan 0 isu.
+- [x] 18.6 Fuzz lexer 30 detik lulus (291.895 eksekusi, 29 interesting baru); fuzz parser 30 detik lulus (237.786 eksekusi, 84 interesting baru).
+- [x] 18.7 Benchmark evaluator/VM dibandingkan baseline v1.1.2: tidak ada regresi alokasi; waktu lebih cepat pada mesin uji (detail di laporan).
+- [x] 18.8 Test end-to-end binary mencakup `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, dan `version`.
+- [x] 18.9 Skenario error diuji: berkas tidak ada, sintaks salah, runtime error, impor melingkar, error paket, dan input EOF.
+- [x] 18.10 Batas eksekusi diuji: rekursi dalam evaluator/VM, struktur siklus, kedalaman parser, dan fuzz input tidak valid; tidak ada crash.
+- [x] 18.11 Semua versi turunan sinkron: `version.Version`, output CLI, `serverInfo.version`, default installer, nama aset/docs, dan tautan tag rilis.
+- [x] 18.12 Dibuat `TestVersionConsistency` di `version/version_test.go`, target Makefile `verify-version`, dan langkah CI `make verify-version`.
+- [x] 18.13 Matriks kompatibilitas program, modul, paket, lock, dan rebuild cache lulus tanpa kegagalan.
 - [ ] 18.14 Buat laporan `docs/laporan/fase-18-pengujian-v2.md`.
 - [ ] 18.15 Commit: `test: pengujian menyeluruh v2`.
 

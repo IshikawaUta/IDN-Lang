@@ -1,0 +1,2 @@
+var angka = [1, 2, 3]
+cetak("v1", angka[1] + 4)
