@@ -1,7 +1,7 @@
 # Laporan Fase 11: Audit Baseline dan Spesifikasi v2
 
 - **Tanggal:** 2026-12-31
-- **Status:** Sebagian
+- **Status:** Selesai
 
 ## Pekerjaan Selesai
 
@@ -28,12 +28,20 @@
   - Manifest/lock v1 dibaca dan dimigrasi; cache `.idn/paket/` boleh dibangun ulang.
   - Format bytecode/VM internal tidak dijamin kompatibel antarversi.
   - Versi turunan wajib sinkron dan diverifikasi gate `verify-version`.
+- Keputusan desain v2 dikonfirmasi pengguna dan dicatat di `docs/v2/spesifikasi.md`:
+  - Cakupan minimal dengan breaking change terbatas; tidak ada perubahan sintaks/semantik bahasa yang direncanakan.
+  - Skema `idn.toml`/`idn.lock` v1 dipertahankan.
+  - Tanpa `--kompatibel-v1`/dual-runtime; migrasi lewat `idn migrasi [--check]`.
+  - API Go internal/ekspor bebas berubah.
+  - Branding dan pipeline rilis (GoReleaser, Inno Setup 6.7.1, 6 target) dipertahankan.
+- Spesifikasi v2 lengkap mencakup ruang lingkup, matriks kompatibilitas, hal di luar ruang lingkup, dan kriteria rilis.
 
 ## Berkas yang Dibuat atau Diubah
 
 Dibuat:
 
 - `TODO-v2.md`
+- `docs/v2/spesifikasi.md`
 - `docs/laporan/fase-11-audit-v2.md`
 
 Diubah:
@@ -59,20 +67,15 @@ Diubah:
 
 - `daf7247` — `chore(license): perbarui pemegang hak cipta`
 - `9cfb0d1` — `docs(v2): tambah rencana upgrade v2`
-- Commit laporan fase 11 dibuat terpisah dengan pesan `docs(laporan): laporan fase 11`.
+- `2c5b593` — `docs(laporan): laporan fase 11`
+- `bb0c049` — `docs(v2): spesifikasi upgrade v2`
+- Laporan fase 11 diperbarui terpisah dengan pesan `docs(laporan): perbarui laporan fase 11`.
 
 ## Kendala atau Pertanyaan
 
-Fase 11 belum selesai penuh karena keputusan desain berikut harus dijawab pengguna sebelum 11.5–11.12 dikerjakan:
-
-1. Fitur atau perubahan breaking apa yang wajib ada di v2?
-2. Perubahan apa yang diperlukan pada skema `idn.toml`/`idn.lock` v2? (migrasi v1 ke v2 wajib tersedia)
-3. Apakah ada fitur v1 yang benar-benar membutuhkan `--kompatibel-v1`, atau cukup lewat `idn migrasi`? Default: tanpa dual-runtime.
-4. Apakah API Go internal/ekspor boleh berubah tanpa menjaga kompatibilitas?
-5. Apakah ikon, nama aplikasi, dan perilaku installer Windows berubah?
-6. Apakah rilis v2 tetap memakai GoReleaser, Inno Setup 6.7.1, dan target Linux/macOS/Windows amd64+arm64?
+- Tidak ada blocker tersisa. Pertanyaan desain awal sudah dijawab pengguna dan dicatat di `docs/v2/spesifikasi.md`.
+- Catatan: `TODO-v2.md` tetap menjadi daftar kerja utama; jika kebutuhan fitur berubah, perbarui spesifikasi sebelum mengubah fase terkait.
 
 ## Langkah Berikutnya
 
-- Setelah pertanyaan di atas dijawab, selesaikan 11.5–11.12: kunci daftar breaking change/fitur, tulis spesifikasi v2, dan commit `docs(v2): spesifikasi upgrade v2`.
-- Lanjut ke Fase 12 sesuai `TODO-v2.md`.
+- Lanjut ke Fase 12: memastikan perubahan bahasa v2 sesuai spesifikasi minimal (tidak ada perubahan sintaks/semantik terencana), menambah/menyesuaikan test yang diperlukan, dan membuat laporan Fase 12.
