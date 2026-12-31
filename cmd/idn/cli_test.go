@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/IshikawaUta/IDN-Lang/version"
 )
 
 func runCLITest(t *testing.T, args []string, input string, tty bool, noColor bool) (int, string, string) {
@@ -36,9 +38,10 @@ func writeTestFile(t *testing.T, dir, name, content string) string {
 }
 
 func TestCLIVersion(t *testing.T) {
+	want := "IDN v" + version.Version + "\n"
 	code, out, errOut := runCLITest(t, []string{"version"}, "", false, false)
-	if code != 0 || out != "IDN v1.1.1\n" || errOut != "" {
-		t.Fatalf("code=%d out=%q err=%q", code, out, errOut)
+	if code != 0 || out != want || errOut != "" {
+		t.Fatalf("code=%d out=%q want=%q err=%q", code, out, want, errOut)
 	}
 }
 

@@ -23,7 +23,7 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1). Windows juga tersedia installer `idn_1.1.1_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2). Windows juga tersedia installer `idn_1.1.2_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -136,6 +136,10 @@ go test ./...
 go test ./... -cover -coverprofile=coverage.out
 golangci-lint run
 ```
+
+## Rilis v1.1.2
+
+IDN **v1.1.2** dirilis pada 31 Desember 2026. Rilis ini memperbaiki shortcut installer Windows agar membuka REPL (`idn repl`), serta menambahkan direktori instalasi ke `PATH` sistem secara otomatis dan menghapusnya saat uninstall.
 
 ## Rilis v1.1.1
 

@@ -4,6 +4,17 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [1.1.2] - 2026-12-31
+
+### Diperbaiki
+
+- Shortcut Start Menu dan Desktop pada installer Windows kini membuka REPL (`idn repl`), bukan menampilkan bantuan.
+
+### Diubah
+
+- Installer Windows menambahkan direktori instalasi ke `PATH` sistem secara otomatis dan menghapus entri tersebut saat uninstall.
+- Versi CLI, LSP, dokumentasi rilis, dan tautan unduhan dinaikkan ke `1.1.2`; test memakai `version.Version` agar tidak perlu mengubah literal versi.
+
 ## [1.1.1] - 2026-12-31
 
 ### Ditambahkan
@@ -62,6 +73,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[1.1.2]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2
 [1.1.1]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1
 [1.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.0
 [1.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.0.0

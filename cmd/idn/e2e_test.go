@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/IshikawaUta/IDN-Lang/version"
 )
 
 func buildCLIBinary(t *testing.T) string {
@@ -59,7 +61,7 @@ func TestEndToEndBinary(t *testing.T) {
 			t.Fatalf("no args: code=%d out=%q err=%q", code, out, errOut)
 		}
 		code, out, errOut = runBinary(t, bin, "", "version")
-		if code != 0 || out != "IDN v1.1.1\n" || errOut != "" {
+		if code != 0 || out != "IDN v"+version.Version+"\n" || errOut != "" {
 			t.Fatalf("version: code=%d out=%q err=%q", code, out, errOut)
 		}
 	})

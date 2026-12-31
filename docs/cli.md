@@ -1,4 +1,4 @@
-# Referensi CLI IDN v1.1.1
+# Referensi CLI IDN v1.1.2
 
 Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, package manager, dan REPL.
 
@@ -6,7 +6,7 @@ Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, 
 Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|version> [argumen]
 ```
 
-`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v1.1.1`.
+`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v1.1.2`.
 
 Warna ANSI pada error (merah) dan hasil (hijau) hanya aktif jika stream tujuan adalah TTY dan variabel lingkungan `NO_COLOR` tidak diset. Error dan kesalahan penggunaan menghasilkan exit code non-nol.
 
@@ -110,7 +110,7 @@ Menjalankan server Language Server Protocol melalui stdin/stdout dengan framing 
 - Diagnostik sintaks melalui `textDocument/publishDiagnostics`.
 - Hover untuk keyword dan fungsi bawaan.
 - Completion untuk keyword dan fungsi bawaan.
-- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"1.1.1"}`.
+- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"1.1.2"}`.
 
 ## `paket`
 

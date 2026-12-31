@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/IshikawaUta/IDN-Lang/version"
 )
 
 func encodeFrame(t *testing.T, message any) []byte {
@@ -61,7 +63,7 @@ func TestServeInitializeShutdownExit(t *testing.T) {
 		t.Fatalf("unexpected initialize result: %#v", messages[0])
 	}
 	serverInfo, ok := result["serverInfo"].(map[string]any)
-	if !ok || serverInfo["name"] != "idn-lsp" || serverInfo["version"] != "1.1.1" {
+	if !ok || serverInfo["name"] != "idn-lsp" || serverInfo["version"] != version.Version {
 		t.Fatalf("unexpected serverInfo: %#v", result["serverInfo"])
 	}
 	if messages[1]["id"] != "dua" {

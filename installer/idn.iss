@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "1.1.1"
+  #define AppVersion "1.1.2"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\dist-win"
@@ -35,6 +35,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
+ChangesEnvironment=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -47,5 +48,103 @@ Source: "{#SourceDir}\idn.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#IconFile}"; DestDir: "{app}"; DestName: "idn.ico"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\IDN"; Filename: "{app}\idn.exe"; IconFilename: "{app}\idn.ico"
-Name: "{autodesktop}\IDN"; Filename: "{app}\idn.exe"; IconFilename: "{app}\idn.ico"; Tasks: desktopicon
+Name: "{autoprograms}\IDN"; Filename: "{app}\idn.exe"; Parameters: "repl"; IconFilename: "{app}\idn.ico"
+Name: "{autodesktop}\IDN"; Filename: "{app}\idn.exe"; Parameters: "repl"; IconFilename: "{app}\idn.ico"; Tasks: desktopicon
+
+[Registry]
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}'))
+
+[Code]
+const
+  EnvKey = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment';
+
+function NormalizeDir(const Dir: string): string;
+var
+  Done: Boolean;
+begin
+  Result := UpperCase(Trim(Dir));
+  Done := False;
+  while (not Done) and (Length(Result) > 1) do
+  begin
+    if Result[Length(Result)] = '\' then
+      Delete(Result, Length(Result), 1)
+    else
+      Done := True;
+  end;
+end;
+
+function NeedsAddPath(Param: string): Boolean;
+var
+  PathValue, Part: string;
+  I, Start: Integer;
+  Boundary: Boolean;
+begin
+  if not RegQueryStringValue(HKLM, EnvKey, 'Path', PathValue) then
+  begin
+    Result := True;
+    Exit;
+  end;
+  Result := True;
+  Start := 1;
+  for I := 1 to Length(PathValue) + 1 do
+  begin
+    Boundary := False;
+    if I > Length(PathValue) then
+      Boundary := True
+    else if PathValue[I] = ';' then
+      Boundary := True;
+    if Boundary then
+    begin
+      Part := Copy(PathValue, Start, I - Start);
+      if NormalizeDir(Part) = NormalizeDir(Param) then
+      begin
+        Result := False;
+        Exit;
+      end;
+      Start := I + 1;
+    end;
+  end;
+end;
+
+procedure RemoveFromPath;
+var
+  PathValue, NewValue, Part: string;
+  I, Start: Integer;
+  Boundary, Removed: Boolean;
+begin
+  if not RegQueryStringValue(HKLM, EnvKey, 'Path', PathValue) then
+    Exit;
+  NewValue := '';
+  Start := 1;
+  Removed := False;
+  for I := 1 to Length(PathValue) + 1 do
+  begin
+    Boundary := False;
+    if I > Length(PathValue) then
+      Boundary := True
+    else if PathValue[I] = ';' then
+      Boundary := True;
+    if Boundary then
+    begin
+      Part := Copy(PathValue, Start, I - Start);
+      if NormalizeDir(Part) = NormalizeDir(ExpandConstant('{app}')) then
+        Removed := True
+      else if Part <> '' then
+      begin
+        if NewValue = '' then
+          NewValue := Part
+        else
+          NewValue := NewValue + ';' + Part;
+      end;
+      Start := I + 1;
+    end;
+  end;
+  if Removed then
+    RegWriteExpandStringValue(HKLM, EnvKey, 'Path', NewValue);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    RemoveFromPath;
+end;
