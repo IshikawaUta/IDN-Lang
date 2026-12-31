@@ -29,6 +29,10 @@
   - Hook per statement melalui `Evaluator.SetStepHook`, snapshot frame, breakpoint, langkah, lanjut, info, hapus breakpoint, bantuan, dan keluar.
   - `lineReader` bersama mencegah perintah debugger bertabrakan dengan `masukan` program.
 - Dokumentasi diperbarui: `README.md`, `docs/bahasa.md`, `docs/arsitektur.md`, `docs/tutorial.md`, `CONTRIBUTING.md`, dan `CHANGELOG.md`.
+- Rilis v1.1.0:
+  - Versi CLI dinaikkan ke `1.1.0`, CHANGELOG dan README diperbarui.
+  - Tag anotasi `v1.1.0` dibuat pada commit rilis `f2bdf38` dan didorong ke remote.
+  - Workflow Release sukses; GitHub Release `v1.1.0` tersedia dengan 6 arsip target dan `checksums.txt`.
 
 ## Berkas yang Dibuat atau Diubah
 
@@ -58,8 +62,14 @@ Diubah:
   - `ast` 100,0%, `cmd/idn` 83,4%, `evaluator` 81,9%, `format` 79,4%, `lexer` 98,7%, `lsp` 84,2%, `object` 93,7%, `paket` 80,8%, `parser` 89,0%, `stdlib` 84,2%, `token` 100,0%, `vm` 80,3%.
 - `golangci-lint run`: 0 isu.
 - Fuzz dan benchmark tidak dijalankan ulang pada fase ini; hasil Fase 8 tetap berlaku untuk kode sebelumnya.
-- Push `master` ke `origin`: berhasil (`c2bdb09..76a614f`).
-- Status CI terbaru belum dapat diverifikasi karena `gh` tidak tersedia di lingkungan ini.
+- Push `master` ke `origin`: berhasil (`c2bdb09..f2bdf38`).
+- CI `master` untuk commit Phase 10: `76a614f` (run `52886811138`) sukses, `ba3c2de` (run `52886966721`) sukses, `f2bdf38` (run `52887747327` dan `52887756902`) sukses.
+- `goreleaser check`: konfigurasi valid.
+- `goreleaser release --snapshot --clean`: sukses, 6 target terbangun.
+- Workflow Release `v1.1.0`: run `52887756905`, sukses.
+- GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.0`.
+- Aset rilis: 6 arsip Linux/macOS/Windows amd64/arm64 dan `checksums.txt`; semua checksum cocok setelah diunduh.
+- Binary Linux amd64 dari Release: `idn version` -> `IDN v1.1.0`; `idn eval "6 * 7"` -> `42`.
 
 ## Bug yang Diperbaiki
 
@@ -72,14 +82,15 @@ Diubah:
 ## Commit
 
 - `76a614f` — `feat: selesaikan peningkatan pasca-1.0`
-- Laporan ini di-commit terpisah dengan pesan `docs(laporan): laporan fase 10`.
+- `ba3c2de` — `docs(laporan): laporan fase 10`
+- `f2bdf38` — `chore(release): v1.1.0` (ditandai tag `v1.1.0`)
+- Laporan rilis ini diperbarui terpisah dengan pesan `docs(laporan): perbarui laporan rilis v1.1.0`.
 
 ## Kendala atau Pertanyaan
 
-- Verifikasi CI otomatis terhambat karena `gh` tidak terpasang; push ke remote berhasil.
-- Fitur Phase 10 belum memiliki tag/rilis baru; `v1.0.0` tidak dipindahkan. Perlu persetujuan pengguna jika ingin membuat tag rilis baru.
+- `gh` tidak terpasang, sehingga verifikasi CI/rilis dilakukan memakai GitHub REST API dan `curl`; semua verifikasi berhasil.
+- Tidak ada blocker tersisa.
 
 ## Langkah Berikutnya
 
-- Verifikasi workflow CI untuk commit `76a614f` saat akses GitHub tersedia.
-- Opsional: siapkan rilis baru (misalnya v1.1.0) jika pengguna menghendaki.
+- Tidak ada pekerjaan wajib lanjutan. Rilis berikutnya dapat dibuat dengan prosedur yang sama setelah perubahan baru disetujui.

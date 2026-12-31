@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2026-12-31
-- **Status:** Selesai untuk Fase 0–10.
+- **Status:** Selesai untuk Fase 0–10, termasuk rilis v1.1.0.
 
 ## Ringkasan Fase
 
@@ -27,12 +27,28 @@
 - Fuzz lexer 30 detik: lulus (Fase 8).
 - Fuzz parser 30 detik: lulus (Fase 8).
 - Benchmark `BenchmarkFibonacci`: sekitar 106,3 ms/op pada mesin uji (Fase 8).
-- CI `master` untuk v1.0.0 terakhir: run `52827321214`, sukses.
-- Push Phase 10 ke `origin/master`: `76a614f`; status CI belum diverifikasi karena `gh` tidak tersedia.
-- GoReleaser snapshot: sukses untuk 6 target (Fase 9).
-- GoReleaser check: konfigurasi valid (Fase 9).
+- CI `master` untuk Phase 10: `76a614f` (run `52886811138`), `ba3c2de` (run `52886966721`), dan `f2bdf38` (run `52887747327` dan `52887756902`) semuanya sukses.
+- GoReleaser snapshot: sukses untuk 6 target (Fase 9), dan sukses lagi untuk snapshot Phase 10.
+- GoReleaser check: konfigurasi valid.
+- Workflow Release `v1.1.0`: run `52887756905`, sukses.
 
 ## Status Rilis
+
+### v1.1.0
+
+- Tag: `v1.1.0`, annotated, menunjuk commit `f2bdf38`.
+- GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.0`.
+- Workflow Release sukses: run `52887756905`.
+- Aset tersedia:
+  - Linux amd64/arm64
+  - macOS amd64/arm64
+  - Windows amd64/arm64
+  - `checksums.txt`
+- Semua checksum aset diunduh dan diverifikasi; hasil cocok.
+- Binary Linux amd64 dari Release dijalankan: `idn version` -> `IDN v1.1.0`; `idn eval "6 * 7"` -> `42`.
+- Tag tidak dipindahkan setelah publikasi.
+
+### v1.0.0
 
 - Tag: `v1.0.0`, annotated, menunjuk commit `8dc8ebe`.
 - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.0.0`.
@@ -45,18 +61,17 @@
 - Semua checksum aset diunduh dan diverifikasi; hasil cocok.
 - Binary Linux amd64 dari Release dijalankan: `idn version` -> `IDN v1.0.0`; `idn eval "6 * 7"` -> `42`.
 - Tag tidak dipindahkan setelah publikasi.
-- Phase 10 belum memiliki tag atau rilis baru; perubahan tersedia di `master` setelah `v1.0.0`.
 
 ## Masalah yang Belum Selesai
 
 - Branch recovery `release-v1.0.0` masih tersedia sebagai jejak diagnosis; workflow pada `master` sudah dirapikan menjadi trigger tag saja.
 - GitHub Actions memberi warning deprecation Node.js 20 untuk action yang dipakai (`checkout@v4`, `setup-go@v5`, `upload-artifact@v4`); tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Status CI untuk commit Phase 10 `76a614f` belum diverifikasi karena `gh` tidak tersedia di lingkungan pengujian.
-- Tag/rilis baru untuk Phase 10 belum dibuat; diperlukan persetujuan pengguna bila ingin merilis.
+- Tidak ada blocker rilis yang belum selesai.
 
 ## Catatan Teknis
 
 - Tool Go dan golangci-lint dipulihkan ke `/tmp/opencode/tools` setelah lingkungan sementara dibersihkan; versi tetap Go 1.27.5 dan golangci-lint v2.16.0.
+- GoReleaser v2.20.7 diunduh sementara ke `/tmp/opencode/tools/goreleaser` untuk verifikasi lokal; tidak ditambahkan ke repository.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag.
 - Semua artefak build lokal berada di direktori yang diabaikan Git; setelah commit laporan Phase 10, working tree proyek bersih.
