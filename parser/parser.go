@@ -585,6 +585,23 @@ func (p *Parser) parseClassStmt() ast.Statement {
 		parentTok := p.advance()
 		parent = &ast.Identifier{Base: ast.Base{Token: parentTok}, Value: parentTok.Literal}
 	}
+	var mixins []*ast.Identifier
+	if p.current().Type == token.CAMPUR {
+		p.advance()
+		for {
+			if p.current().Type != token.IDENT {
+				p.failAtCurrent("diharapkan nama mixin setelah 'campur' tetapi menemukan %s", describeFound(p.current()))
+				return nil
+			}
+			mixinTok := p.advance()
+			mixins = append(mixins, &ast.Identifier{Base: ast.Base{Token: mixinTok}, Value: mixinTok.Literal})
+			if p.current().Type != token.COMMA {
+				break
+			}
+			p.advance()
+			p.skipNewlines()
+		}
+	}
 	p.skipNewlines()
 	if _, ok := p.expect(token.LBRACE); !ok {
 		return nil
@@ -623,6 +640,7 @@ func (p *Parser) parseClassStmt() ast.Statement {
 		Base:    ast.Base{Token: tok},
 		Name:    &ast.Identifier{Base: ast.Base{Token: nameTok}, Value: nameTok.Literal},
 		Parent:  parent,
+		Mixins:  mixins,
 		Methods: methods,
 	}
 }

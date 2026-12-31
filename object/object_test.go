@@ -271,6 +271,27 @@ func TestEnvironmentConst(t *testing.T) {
 	}
 }
 
+func TestEnvironmentSnapshotAndIsConst(t *testing.T) {
+	env := NewEnvironment()
+	if err := env.Define("x", Angka(1)); err != nil {
+		t.Fatal(err)
+	}
+	if err := env.DefineConst("c", Angka(2)); err != nil {
+		t.Fatal(err)
+	}
+	snapshot := env.Snapshot()
+	if snapshot["x"].Inspect() != "1" || snapshot["c"].Inspect() != "2" {
+		t.Fatalf("unexpected snapshot: %#v", snapshot)
+	}
+	snapshot["x"] = Angka(99)
+	if value, _ := env.Get("x"); value.Inspect() != "1" {
+		t.Fatalf("snapshot mutation leaked: %s", value.Inspect())
+	}
+	if env.IsConst("x") || !env.IsConst("c") || env.IsConst("tidak_ada") {
+		t.Fatalf("IsConst salah")
+	}
+}
+
 func TestEnvironmentShadowing(t *testing.T) {
 	outer := NewEnvironment()
 	_ = outer.Define("x", Angka(1))
@@ -367,6 +388,49 @@ func TestKelasLookupMethodCycleSafe(t *testing.T) {
 	a.Parent = b
 	if _, ok := a.LookupMethod("missing"); ok {
 		t.Fatal("unexpected method")
+	}
+}
+
+func TestKelasMixinLookupOrderAndNames(t *testing.T) {
+	parentFn := &Fungsi{Name: "warisan"}
+	parent := NewKelas("Induk", nil, map[string]*Fungsi{"warisan": parentFn, "sama": {Name: "sama"}})
+	mixinA := NewKelas("A", nil, map[string]*Fungsi{"sama": {Name: "sama"}, "a": {Name: "a"}})
+	mixinB := NewKelas("B", nil, map[string]*Fungsi{"b": {Name: "b"}, "sama": {Name: "sama"}})
+	ownFn := &Fungsi{Name: "milik"}
+	child := NewKelasWithMixins("Anak", parent, []*Kelas{mixinA, mixinB}, map[string]*Fungsi{"milik": ownFn})
+
+	got, ok := child.LookupMethod("sama")
+	if !ok || got.Owner != mixinA {
+		t.Fatalf("mixin order salah: %#v ok=%v", got, ok)
+	}
+	if got, ok := child.LookupMethod("b"); !ok || got.Owner != mixinB {
+		t.Fatalf("mixin kedua tidak ditemukan: %#v ok=%v", got, ok)
+	}
+	if got, ok := child.LookupMethod("warisan"); !ok || got.Owner != parent {
+		t.Fatalf("metode induk tidak ditemukan: %#v ok=%v", got, ok)
+	}
+	if got, ok := child.LookupMethod("milik"); !ok || got != ownFn {
+		t.Fatalf("metode sendiri tidak ditemukan: %#v ok=%v", got, ok)
+	}
+	names := child.MethodNames()
+	want := []string{"a", "b", "milik", "sama", "warisan"}
+	if strings.Join(names, ",") != strings.Join(want, ",") {
+		t.Fatalf("MethodNames() = %#v, want %#v", names, want)
+	}
+	if !child.HasMethod("b") || child.HasMethod("tidak_ada") {
+		t.Fatalf("HasMethod salah")
+	}
+}
+
+func TestKelasMixinCycleSafe(t *testing.T) {
+	a := NewKelas("A", nil, nil)
+	b := NewKelasWithMixins("B", nil, []*Kelas{a}, nil)
+	a.Mixins = []*Kelas{b}
+	if _, ok := a.LookupMethod("missing"); ok {
+		t.Fatal("unexpected method in cyclic mixin")
+	}
+	if len(a.MethodNames()) != 0 {
+		t.Fatal("unexpected method names in cyclic mixin")
 	}
 }
 

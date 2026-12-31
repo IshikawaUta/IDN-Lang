@@ -18,6 +18,7 @@ func NewModules(cfg Config) map[string]*object.Modul {
 		"matematika": newMatematikaModule(cfg),
 		"waktu":      newWaktuModule(cfg),
 		"berkas":     newBerkasModule(),
+		"refleksi":   newRefleksiModule(cfg),
 	}
 }
 

@@ -20,7 +20,11 @@ const (
 )
 
 func replCommand(in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
-	ev, env := newRuntime(in, out, "repl.idn")
+	ev, env, setupErr := newRuntime(in, out, "repl.idn")
+	if setupErr != nil {
+		writeError(errOut, setupErr.Error(), lookupEnv, tty)
+		return 1
+	}
 	reader := bufio.NewReader(in)
 	var buffer strings.Builder
 	var history []string

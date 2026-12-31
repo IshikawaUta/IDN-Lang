@@ -259,7 +259,60 @@ idn> keluar
 
 Perintah REPL: `keluar`/`exit`/`quit`, `riwayat`, `ulang N`, dan `bantuan`.
 
-## 12. Lanjut Membaca
+## 12. Mixin, Refleksi, dan Perkakas
+
+Mixin menambahkan metode dari kelas lain tanpa pewarisan berganda:
+
+```idn
+kelas Sapa {
+    fungsi sapa() { kembalikan "halo" }
+}
+
+kelas Orang campur Sapa {
+    fungsi init(nama) { diri.nama = nama }
+    fungsi perkenalan() { kembalikan diri.sapa() + " " + diri.nama }
+}
+
+cetak((baru Orang("IDN")).perkenalan())
+```
+
+Modul `refleksi` memeriksa dan memanggil metode secara dinamis:
+
+```idn
+impor "refleksi"
+
+kelas Contoh {
+    fungsi init() { diri.x = 1 }
+    fungsi halo() { kembalikan "hai" }
+}
+
+var c = baru Contoh()
+cetak(refleksi.nama_kelas(c))
+cetak(refleksi.metode(c))
+cetak(refleksi.panggil(c, "halo"))
+```
+
+Perkakas pasca-1.0:
+
+```bash
+idn vm program.idn          # jalankan dengan bytecode VM
+idn fmt program.idn         # format sumber
+idn fmt --check program.idn # cek format tanpa menulis
+idn debug program.idn       # debugger interaktif
+idn lsp                     # server LSP melalui stdio
+```
+
+Package manager:
+
+```bash
+idn paket init
+idn paket tambah bantu path:deps/bantu 1.0.0
+idn paket pasang
+```
+
+Setelah `pasang`, kode dapat memakai `impor "bantu"`.
+
+## 13. Lanjut Membaca
 
 - `docs/bahasa.md` untuk referensi lengkap.
 - `docs/arsitektur.md` untuk kontributor.

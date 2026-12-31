@@ -2,6 +2,17 @@ package token
 
 import "testing"
 
+func TestKeywords(t *testing.T) {
+	keywords := Keywords()
+	if keywords["campur"] != CAMPUR || len(keywords) != 23 {
+		t.Fatalf("unexpected keywords map: %#v", keywords)
+	}
+	keywords["campur"] = IDENT
+	if LookupIdent("campur") != CAMPUR {
+		t.Fatal("Keywords() harus mengembalikan salinan")
+	}
+}
+
 func TestLookupIdent(t *testing.T) {
 	keywords := map[string]TokenType{
 		"var":        VAR,
@@ -17,6 +28,7 @@ func TestLookupIdent(t *testing.T) {
 		"lanjutkan":  CONTINUE,
 		"kelas":      CLASS,
 		"induk":      SUPER,
+		"campur":     CAMPUR,
 		"baru":       NEW,
 		"diri":       SELF,
 		"coba":       TRY,

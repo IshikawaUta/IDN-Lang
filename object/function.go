@@ -1,6 +1,10 @@
 package object
 
-import "github.com/IshikawaUta/IDN-Lang/ast"
+import (
+	"sort"
+
+	"github.com/IshikawaUta/IDN-Lang/ast"
+)
 
 type BuiltinFunction func(args []Value) (Value, error)
 
@@ -26,6 +30,7 @@ type Fungsi struct {
 	Self   *Instans
 	Owner  *Kelas
 	File   string
+	Chunk  any
 }
 
 func (f *Fungsi) Type() string { return "fungsi" }
@@ -49,14 +54,19 @@ func (f *Fungsi) Bind(self *Instans) *Fungsi {
 type Kelas struct {
 	Name    string
 	Parent  *Kelas
+	Mixins  []*Kelas
 	Methods map[string]*Fungsi
 }
 
 func NewKelas(name string, parent *Kelas, methods map[string]*Fungsi) *Kelas {
+	return NewKelasWithMixins(name, parent, nil, methods)
+}
+
+func NewKelasWithMixins(name string, parent *Kelas, mixins []*Kelas, methods map[string]*Fungsi) *Kelas {
 	if methods == nil {
 		methods = make(map[string]*Fungsi)
 	}
-	k := &Kelas{Name: name, Parent: parent, Methods: methods}
+	k := &Kelas{Name: name, Parent: parent, Mixins: mixins, Methods: methods}
 	for methodName, method := range methods {
 		if method == nil {
 			continue
@@ -78,24 +88,61 @@ func (k *Kelas) Inspect() string {
 }
 
 func (k *Kelas) LookupMethod(name string) (*Fungsi, bool) {
+	return k.lookupMethod(name, make(map[*Kelas]bool))
+}
+
+func (k *Kelas) MethodNames() []string {
 	seen := make(map[*Kelas]bool)
-	for current := k; current != nil; current = current.Parent {
-		if seen[current] {
-			return nil, false
+	names := make(map[string]bool)
+	k.collectMethodNames(seen, names)
+	result := make([]string, 0, len(names))
+	for name := range names {
+		result = append(result, name)
+	}
+	sort.Strings(result)
+	return result
+}
+
+func (k *Kelas) HasMethod(name string) bool {
+	_, ok := k.LookupMethod(name)
+	return ok
+}
+
+func (k *Kelas) collectMethodNames(seen map[*Kelas]bool, names map[string]bool) {
+	if k == nil || seen[k] {
+		return
+	}
+	seen[k] = true
+	for name, method := range k.Methods {
+		if method != nil {
+			names[name] = true
 		}
-		seen[current] = true
-		method, ok := current.Methods[name]
-		if !ok || method == nil {
-			continue
-		}
+	}
+	for _, mixin := range k.Mixins {
+		mixin.collectMethodNames(seen, names)
+	}
+	k.Parent.collectMethodNames(seen, names)
+}
+
+func (k *Kelas) lookupMethod(name string, seen map[*Kelas]bool) (*Fungsi, bool) {
+	if k == nil || seen[k] {
+		return nil, false
+	}
+	seen[k] = true
+	if method, ok := k.Methods[name]; ok && method != nil {
 		if method.Owner == nil {
 			copyMethod := *method
-			copyMethod.Owner = current
+			copyMethod.Owner = k
 			return &copyMethod, true
 		}
 		return method, true
 	}
-	return nil, false
+	for _, mixin := range k.Mixins {
+		if method, ok := mixin.lookupMethod(name, seen); ok {
+			return method, true
+		}
+	}
+	return k.Parent.lookupMethod(name, seen)
 }
 
 type Instans struct {

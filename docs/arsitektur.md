@@ -14,8 +14,12 @@ Kode sumber -> Lexer -> Parser -> AST -> Evaluator -> Hasil
 - `ast` berisi node statement dan expression.
 - `object` berisi nilai runtime, environment, kelas, instans, fungsi, modul, dan utilitas format.
 - `evaluator` mengeksekusi AST, mengelola closure, stack trace, impor modul, dan batas eksekusi.
-- `stdlib` menyediakan fungsi bawaan dan modul `matematika`, `waktu`, `berkas`.
-- `cmd/idn` menyediakan CLI dan REPL.
+- `stdlib` menyediakan fungsi bawaan dan modul `matematika`, `waktu`, `berkas`, `refleksi`.
+- `cmd/idn` menyediakan CLI, REPL, formatter, package manager, VM, debugger, dan LSP.
+- `format` memformat sumber IDN secara kanonik berbasis token.
+- `paket` mengelola manifest, lock, cache, dan pemasangan dependensi.
+- `vm` mengompilasi AST menjadi instruksi lalu mengeksekusinya pada stack VM.
+- `lsp` menyediakan server Language Server Protocol (JSON-RPC) dengan diagnostik, hover, dan completion.
 
 ## 2. Aturan Dependensi
 
@@ -24,6 +28,10 @@ Kode sumber -> Lexer -> Parser -> AST -> Evaluator -> Hasil
 - `stdlib` tidak mengimpor `evaluator`.
 - Pemanggilan fungsi IDN dari `stdlib` dilakukan melalui callback `stdlib.Config.Call` yang diisi oleh evaluator melalui `Evaluator.CallFromBuiltin`.
 - Modul bawaan didaftarkan ke evaluator melalui `RegisterModules` tanpa evaluator mengimpor `stdlib`.
+- `format` hanya bergantung pada pustaka standar Go (`unicode`, `os`, dan sejenisnya).
+- `paket` hanya bergantung pada pustaka standar Go.
+- `vm` boleh mengimpor `ast`, `object`, `evaluator` (untuk `RuntimeError` dan `StackFrame`), `parser`, `lexer`, dan `token`.
+- `lsp` mengimpor `lexer` dan `parser` untuk diagnostik, hover, dan completion.
 
 Alur ketergantungan utama:
 
@@ -32,7 +40,9 @@ token <- lexer <- parser -> ast
 ast <- object
 object, ast <- evaluator
 object <- stdlib
-evaluator, stdlib, parser, lexer, object <- cmd/idn
+ast, object, evaluator, lexer, parser, token <- vm
+lexer, parser <- lsp
+evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp <- cmd/idn
 ```
 
 ## 3. Lexer
@@ -80,11 +90,15 @@ evaluator, stdlib, parser, lexer, object <- cmd/idn
   - `IsThrow` benar -> variabel tangkap berisi nilai yang dilempar.
   - Selain itu -> variabel tangkap berisi `object.Teks` pesan error.
 - Batas rekursi default `DefaultMaxDepth = 10000`.
+- `Evaluator.SetStepHook` menerima callback per statement; `Evaluator.Frames` dan `FramesAt` mengekspos snapshot stack untuk debugger.
+- `Evaluator.RegisterPackageModule` mendaftarkan berkas modul dari package manager; impor mencari modul lokal, paket, lalu modul bawaan.
+- `Environment.Snapshot` dan `Environment.IsConst` dipakai debugger untuk inspeksi scope.
 
 ### Metode dan `induk`
 
 - `object.Fungsi` menyimpan `Owner` kelas tempat metode didefinisikan dan `Self` saat di-bind.
-- `Kelas.LookupMethod` menelusuri rantai induk dengan penjaga siklus.
+- `Kelas` memiliki `Parent` dan `Mixins`; `LookupMethod` menelusuri metode sendiri, mixin sesuai urutan, lalu rantai induk dengan penjaga siklus.
+- `Kelas.MethodNames` dan `HasMethod` dipakai modul `refleksi`.
 - Saat metode dipanggil, evaluator mendefinisikan `diri` dan (jika kelas pemilik punya induk) `induk` sebagai `superProxy` di environment pemanggilan.
 - `induk.nama(args)` mencari metode pada kelas induk lalu mem-bind ke `diri` yang sama.
 
@@ -115,20 +129,62 @@ evaluator, stdlib, parser, lexer, object <- cmd/idn
 ## 8. CLI dan REPL
 
 - `runCLI` menerima argumen, `io.Reader`, dua `io.Writer`, fungsi lookup environment, dan fungsi deteksi TTY agar mudah diuji.
-- `run` membaca berkas, mem-parse, mengevaluasi, dan mencetak error ke stderr.
+- `run` membaca berkas, mem-parse, mengevaluasi, dan mencetak error ke stderr. Opsi `--vm` memakai VM.
 - `eval` mengevaluasi kode dan mencetak hasil non-`kosong`.
 - `repl` memakai parser sebagai penentu input lengkap: jika error berisi `akhir berkas`, REPL meminta baris lanjutan. Riwayat disimpan in-memory dan dapat dilihat/diulang dengan `riwayat` dan `ulang N`.
+- `vm` menjalankan berkas dengan bytecode VM.
+- `fmt` memformat berkas atau stdin; `--check` memeriksa tanpa menulis.
+- `debug` menjalankan program dengan prompt debugger interaktif.
+- `lsp` menjalankan server LSP melalui stdio.
+- `paket` mengelola `idn.toml`, `idn.lock`, dan `.idn/paket/`.
 - Warna ANSI hanya aktif jika stream tujuan TTY dan `NO_COLOR` tidak ada.
 - Exit code non-nol untuk error pada `run`/`eval` dan kesalahan penggunaan.
 
-## 9. Pengujian
+## 9. Fitur Pasca-1.0
+
+### 9.1 Mixin dan Refleksi
+
+- Parser menerima `kelas Anak induk Induk campur MixinA, MixinB { ... }`.
+- Mixin disimpan di `Kelas.Mixins` dan dicari sebelum rantai induk.
+- Modul `refleksi` menyediakan `nama_kelas`, `metode`, `punya_metode`, `field`, `atur_field`, dan `panggil`.
+
+### 9.2 Package Manager
+
+- `paket.ParseManifest`/`SaveManifest` mengelola `idn.toml`; dependensi mendukung `path:` dan `git:`.
+- `paket.Install` menyalin/clone dependensi ke `.idn/paket/<nama>`, mendeteksi siklus, dan menulis `idn.lock`.
+- `paket.ModulePaths` memetakan nama paket ke berkas utama; CLI mendaftarkannya ke evaluator/VM melalui `RegisterPackageModule`.
+
+### 9.3 Formatter
+
+- `format.Source` memindai token, menormalkan indentasi empat spasi dan spasi operator, menghapus titik koma, serta mempertahankan komentar dan baris kosong.
+- `format.File` dan `format.Check` dipakai perintah `idn fmt`.
+
+### 9.4 Bytecode VM
+
+- `vm/compiler.go` mengompilasi program menjadi `chunk` berisi instruksi, konstanta, nama, dan posisi.
+- `vm/vm.go` menjalankan instruksi dengan stack nilai dan `runChunk` rekursif untuk blok/kondisi/fungsi.
+- VM mendukung literal, operator, kontrol alur, fungsi/closures, kelas/mixin/refleksi, error, impor lokal/paket, dan modul bawaan.
+- Error memakai `evaluator.RuntimeError` dan stack frame yang sama agar format error konsisten.
+
+### 9.5 LSP
+
+- `lsp.Server.Serve` membaca/menulis pesan berbingkai `Content-Length` dan menangani `initialize`, `shutdown`, `exit`, sinkronisasi dokumen penuh, `publishDiagnostics`, `hover`, dan `completion`.
+- Diagnostik berasal dari `parser.SyntaxError`, dikonversi ke posisi LSP nol-basis.
+
+### 9.6 Debugger
+
+- `idn debug` memakai `Evaluator.SetStepHook` untuk berhenti sebelum statement, menampilkan lokasi, baris sumber, dan jejak pemanggilan.
+- Perintah: `langkah`/`s`, `lanjut`/`c`, `b <baris>`, `hapus <baris>`, `info`/`i`, `bantuan`/`h`, dan `keluar`/`q`.
+- `lineReader` membagi stdin per baris agar perintah debugger dan `masukan` program tidak saling merebut buffer.
+
+## 10. Pengujian
 
 - Unit test per paket: lexer, parser, object, evaluator, stdlib, CLI.
 - Test contoh program di `examples/examples_test.go` menjalankan seluruh `.idn` dengan injeksi input dan sumber acak deterministik.
 - Fuzz test lexer/parser, benchmark evaluator, dan test end-to-end ditambahkan pada Fase 8.
 - CI menjalankan `go test ./...` dan `golangci-lint run` dengan versi tool yang dikunci.
 
-## 10. Kontribusi
+## 11. Kontribusi
 
 - Gunakan identifier Go berbahasa Inggris; pengecualian tipe runtime `Angka`, `Teks`, `Boolean`, `Kosong`, `Daftar`, `Peta`, `Fungsi`, `Kelas`, `Instans`, `Modul`.
 - Gunakan keyword, pesan error, dan nama stdlib berbahasa Indonesia.

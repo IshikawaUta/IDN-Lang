@@ -16,6 +16,10 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - CLI `run`, `eval`, `repl`, dan `version`; REPL mendukung input multi-baris dan riwayat.
 - Pesan error sintaks dan runtime berbahasa Indonesia dengan jejak pemanggilan.
 - Batas kedalaman rekursi, kedalaman parsing, dan penanganan struktur data siklus.
+- Mixin kelas melalui `campur` dengan urutan pencarian metode yang deterministik.
+- Modul `refleksi` untuk inspeksi kelas, metode, field, dan pemanggilan metode dinamis.
+- Package manager sederhana (`idn paket`) dengan manifest `idn.toml`, lock `idn.lock`, dan cache `.idn/paket/`.
+- Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp`.
 
 ## Instalasi
 
@@ -31,10 +35,29 @@ Atau gunakan `make build`.
 
 ```bash
 ./bin/idn run examples/halo.idn
+./bin/idn run --vm examples/halo.idn
 ./bin/idn eval "1 + 2 * 3"
 ./bin/idn repl
+./bin/idn vm examples/halo.idn
+./bin/idn fmt examples/halo.idn
+./bin/idn fmt --check examples/halo.idn
+./bin/idn debug examples/halo.idn
+./bin/idn lsp
+./bin/idn paket init
 ./bin/idn version
 ```
+
+### Package Manager
+
+```bash
+idn paket init
+idn paket tambah bantu path:deps/bantu 1.0.0
+idn paket pasang
+idn paket daftar
+idn paket hapus bantu
+```
+
+Dependensi dipasang ke `.idn/paket/<nama>` dan dapat diimpor dengan `impor "bantu"` setelah `pasang`.
 
 Contoh `examples/halo.idn`:
 
@@ -79,7 +102,11 @@ ast/          node AST
 parser/       parser Pratt dan recursive descent
 object/       nilai runtime, environment, kelas, modul
 evaluator/    eksekusi AST, stack trace, impor modul
-stdlib/       fungsi dan modul bawaan
+stdlib/       fungsi dan modul bawaan (termasuk refleksi)
+format/       formatter sumber IDN
+paket/        package manager (manifest, lock, cache)
+vm/           compiler dan bytecode VM
+lsp/          server Language Server Protocol
 examples/     contoh program .idn dan test otomatis
 docs/         dokumentasi dan laporan per fase
 ```
@@ -95,6 +122,7 @@ docs/         dokumentasi dan laporan per fase
 
 ```bash
 go test ./...
+go test ./... -cover -coverprofile=coverage.out
 golangci-lint run
 ```
 

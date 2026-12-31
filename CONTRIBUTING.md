@@ -58,6 +58,9 @@ go test ./evaluator -run '^$' -bench BenchmarkFibonacci -benchmem
 - `Environment` berada di paket `object`.
 - Paket `object` tidak boleh mengimpor `evaluator`.
 - Paket `stdlib` tidak boleh mengimpor `evaluator`; pemanggilan fungsi IDN memakai callback `stdlib.Config.Call`.
+- `format` dan `paket` hanya bergantung pada pustaka standar Go.
+- `vm` boleh memakai `ast`, `object`, `evaluator`, `parser`, `lexer`, dan `token`.
+- `lsp` memakai `lexer` dan `parser`; CLI menggabungkan semua paket di `cmd/idn`.
 - Jaga agar `lexer`, `parser`, `object`, dan `evaluator` tetap terpisah sesuai tanggung jawabnya.
 - Jelaskan keputusan desain yang ambigu di `docs/bahasa.md`.
 

@@ -451,6 +451,36 @@ func TestOOPErrors(t *testing.T) {
 	}
 }
 
+func TestClassMixins(t *testing.T) {
+	expectValue(t, `kelas Sapa {
+	fungsi sapa() { kembalikan "halo" }
+}
+kelas Nama {
+	fungsi nama() { kembalikan "IDN" }
+}
+kelas Orang campur Sapa, Nama {
+	fungsi init(n) { diri.n = n }
+	fungsi gabung() { kembalikan diri.sapa() + " " + diri.nama() + " " + diri.n }
+}
+var o = baru Orang("v1")
+[o.sapa(), o.nama(), o.gabung()]`, `["halo", "IDN", "halo IDN v1"]`)
+
+	expectValue(t, `kelas Induk { fungsi nilai() { kembalikan "induk" } }
+kelas Mixin { fungsi nilai() { kembalikan "mixin" } }
+kelas Anak induk Induk campur Mixin { }
+(baru Anak()).nilai()`, "mixin")
+
+	err := runtimeErrorFor(t, `kelas A campur Hilang { }`)
+	if !strings.Contains(err.Message, "mixin 'Hilang' belum dideklarasikan") {
+		t.Fatalf("got %q", err.Message)
+	}
+	err = runtimeErrorFor(t, `var B = 1
+kelas A campur B { }`)
+	if !strings.Contains(err.Message, "bukan kelas") {
+		t.Fatalf("got %q", err.Message)
+	}
+}
+
 func TestTryCatchRuntimeErrorAsText(t *testing.T) {
 	env := object.NewEnvironment()
 	evalWithEnv(t, `var hasil = ""
@@ -556,6 +586,56 @@ t.hitung()`)
 	if !strings.Contains(text, "di metode Titik.hitung (main.idn:1)") ||
 		!strings.Contains(text, "di program utama (main.idn:3)") {
 		t.Fatalf("stack wrong: %s", text)
+	}
+}
+
+func TestStepHookAndFrames(t *testing.T) {
+	ev := New()
+	ev.SetFilename("main.idn")
+	program := parseForTest(t, "main.idn", "var x = 1\nx = x + 1\nx")
+	var visited []int
+	ev.SetStepHook(func(node ast.Node, _ *object.Environment) bool {
+		line, _ := node.Pos()
+		visited = append(visited, line)
+		return line != 2
+	})
+	value := ev.Eval(program, object.NewEnvironment())
+	err := runtimeErrorOf(value)
+	if err == nil || !strings.Contains(err.Message, "eksekusi dihentikan oleh debugger") {
+		t.Fatalf("unexpected result: %#v", value)
+	}
+	if len(visited) != 2 || visited[0] != 1 || visited[1] != 2 {
+		t.Fatalf("visited lines = %#v", visited)
+	}
+
+	frames := ev.Frames()
+	if len(frames) == 0 || frames[0].File != "main.idn" {
+		t.Fatalf("unexpected frames: %#v", frames)
+	}
+	frames = ev.FramesAt(9)
+	if len(frames) == 0 || frames[0].Line != 9 {
+		t.Fatalf("unexpected frames at line: %#v", frames)
+	}
+	frames = ev.FramesAt(0)
+	if len(frames) == 0 || frames[0].Line != 1 {
+		t.Fatalf("unexpected frames at line 0: %#v", frames)
+	}
+}
+
+func TestPackageModuleImport(t *testing.T) {
+	dir := t.TempDir()
+	writeModule(t, dir, filepath.Join("packages", "bantu.idn"), `fungsi sapa() { kembalikan "dari paket" }`)
+	ev := New()
+	mainPath := filepath.Join(dir, "main.idn")
+	ev.SetFilename(mainPath)
+	ev.RegisterPackageModule("bantu", filepath.Join("packages", "bantu.idn"))
+	value := ev.Eval(parseForTest(t, mainPath, `impor "bantu"
+bantu.sapa()`), object.NewEnvironment())
+	if err := runtimeErrorOf(value); err != nil {
+		t.Fatal(err)
+	}
+	if value.Inspect() != "dari paket" {
+		t.Fatalf("got %s", value.Inspect())
 	}
 }
 

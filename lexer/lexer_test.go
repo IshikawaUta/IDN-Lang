@@ -47,6 +47,7 @@ func TestKeywords(t *testing.T) {
 		"lanjutkan":  token.CONTINUE,
 		"kelas":      token.CLASS,
 		"induk":      token.SUPER,
+		"campur":     token.CAMPUR,
 		"baru":       token.NEW,
 		"diri":       token.SELF,
 		"coba":       token.TRY,

@@ -4,6 +4,19 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Ditambahkan
+
+- Mixin kelas dengan keyword `campur` dan urutan pencarian metode kelas sendiri, mixin, lalu induk.
+- Modul bawaan `refleksi` (`nama_kelas`, `metode`, `punya_metode`, `field`, `atur_field`, `panggil`).
+- Bytecode VM di `vm/` beserta perintah `idn vm` dan `idn run --vm`.
+- Package manager di `paket/` dengan manifest `idn.toml`, lock `idn.lock`, cache `.idn/paket/`, dan perintah `idn paket`.
+- Formatter `idn fmt` dengan opsi `--check`.
+- Debugger `idn debug` dengan breakpoint, langkah, info jejak, dan hook `Evaluator.SetStepHook`.
+- Server LSP `idn lsp` dengan diagnostik sintaks, hover, dan completion.
+- Impor paket melalui `RegisterPackageModule` pada evaluator dan VM.
+
 ## [1.0.0] - 2026-12-30
 
 ### Ditambahkan
@@ -29,4 +42,5 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[Unreleased]: https://github.com/IshikawaUta/IDN-Lang/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.0.0

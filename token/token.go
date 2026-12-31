@@ -51,6 +51,7 @@ const (
 	CONTINUE TokenType = "lanjutkan"
 	CLASS    TokenType = "kelas"
 	SUPER    TokenType = "induk"
+	CAMPUR   TokenType = "campur"
 	NEW      TokenType = "baru"
 	SELF     TokenType = "diri"
 	TRY      TokenType = "coba"
@@ -83,6 +84,7 @@ var keywords = map[string]TokenType{
 	"lanjutkan":  CONTINUE,
 	"kelas":      CLASS,
 	"induk":      SUPER,
+	"campur":     CAMPUR,
 	"baru":       NEW,
 	"diri":       SELF,
 	"coba":       TRY,
@@ -99,4 +101,12 @@ func LookupIdent(ident string) TokenType {
 		return keyword
 	}
 	return IDENT
+}
+
+func Keywords() map[string]TokenType {
+	result := make(map[string]TokenType, len(keywords))
+	for word, keyword := range keywords {
+		result[word] = keyword
+	}
+	return result
 }

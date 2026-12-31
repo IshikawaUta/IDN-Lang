@@ -18,7 +18,7 @@ Titik koma bersifat opsional. Baris baru memisahkan pernyataan. `(` atau `[` di 
 
 ```text
 var tetap fungsi kembalikan jika lainnya selama untuk dalam
-berhenti lanjutkan kelas induk baru diri coba tangkap lempar
+berhenti lanjutkan kelas induk campur baru diri coba tangkap lempar
 impor benar salah kosong
 ```
 
@@ -186,6 +186,27 @@ kelas Anak induk Induk {
 - `induk` hanya berlaku di dalam metode kelas yang memiliki induk.
 - `induk.nama(args)` memanggil metode induk pada `diri` yang sama.
 
+### Mixin
+
+```idn
+kelas Sapa {
+    fungsi sapa() {
+        kembalikan "halo"
+    }
+}
+
+kelas Orang campur Sapa {
+    fungsi halo(nama) {
+        kembalikan diri.sapa() + " " + nama
+    }
+}
+```
+
+- `campur` diletakkan setelah `induk` (jika ada) dan menerima satu atau lebih nama kelas dipisah koma.
+- Pencarian metode: metode kelas sendiri, lalu mixin sesuai urutan penulisan, lalu rantai kelas induk.
+- Metode mixin di-bind ke `diri` instans yang sama. Mixin tidak menyalin field.
+- Nama mixin harus merujuk kelas yang sudah dideklarasikan; nilai non-kelas menghasilkan error.
+
 ## 10. Error
 
 ```idn
@@ -225,7 +246,7 @@ impor "matematika"
 impor "./bantu"
 ```
 
-- Modul bawaan: `matematika`, `waktu`, `berkas`.
+- Modul bawaan: `matematika`, `waktu`, `berkas`, `refleksi`.
 - Modul lokal diawali `./` atau `../`, relatif terhadap berkas yang mengimpor.
 - Nama modul lokal adalah nama berkas tanpa ekstensi dan harus identifier valid.
 - Semua definisi tingkat atas modul diekspor dan diakses dengan `nama_modul.nama`.
@@ -233,6 +254,7 @@ impor "./bantu"
 - Impor melingkar menghasilkan error.
 - `impor` hanya boleh di tingkat atas.
 - Impor dengan nama modul yang sama di scope yang sama menghasilkan error deklarasi ulang.
+- Paket dari package manager diimpor dengan `impor "nama_paket"` setelah `idn paket pasang`. Package manager membaca `idn.toml`, menulis `idn.lock`, dan memasang dependensi ke `.idn/paket/`.
 
 ## 12. Fungsi Bawaan
 
@@ -291,6 +313,15 @@ impor "./bantu"
 - `ada(path)` - Boolean keberadaan berkas.
 - Path relatif dihitung dari direktori kerja.
 
+### Modul `refleksi`
+
+- `nama_kelas(instans)` - nama kelas instans.
+- `metode(instans)` - Daftar nama metode (termasuk mixin dan induk), terurut.
+- `punya_metode(instans, nama)` - Boolean keberadaan metode.
+- `field(instans)` - Daftar nama field instans, terurut.
+- `atur_field(instans, nama, nilai)` - mengatur field; nama tidak boleh kosong.
+- `panggil(instans, nama, ...nilai)` - memanggil metode dengan argumen tambahan.
+
 ## 13. Batas Eksekusi
 
 - Kedalaman rekursi default 10.000. Pelanggaran menghasilkan error IDN.
@@ -311,3 +342,9 @@ Keputusan untuk hal yang ambigu:
 - Modul lokal hanya dikenali dari awalan `./` atau `../`; nama modul lain dicari di registry modul bawaan.
 - Kelas tanpa `init` menerima nol argumen saat `baru`.
 - `diri` dan `induk` adalah keyword sehingga tidak dapat dipakai sebagai nama variabel/parameter/fungsi.
+- `campur` ditempatkan setelah `induk`; bila beberapa mixin memiliki metode sama, mixin yang ditulis lebih dahulu menang.
+- Package manager menyimpan dependensi di `.idn/paket/<nama>`. Berkas utama paket diambil dari `utama` pada `idn.toml`, lalu `index.idn`, `main.idn`, atau `<nama>.idn`.
+- Formatter `idn fmt` memakai indentasi empat spasi, menghapus titik koma, mempertahankan komentar dan baris kosong, serta dapat memeriksa format dengan `--check`.
+- LSP `idn lsp` menyediakan sinkronisasi dokumen penuh, diagnostik sintaks, hover, dan completion.
+- Debugger `idn debug` memakai hook per statement dengan perintah `langkah`, `lanjut`, breakpoint, `info`, dan `keluar`.
+- VM bytecode tersedia melalui `idn vm <berkas>` atau `idn run --vm <berkas>`.

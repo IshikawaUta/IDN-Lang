@@ -7,6 +7,7 @@ import (
 
 	"github.com/IshikawaUta/IDN-Lang/evaluator"
 	"github.com/IshikawaUta/IDN-Lang/lexer"
+	"github.com/IshikawaUta/IDN-Lang/lsp"
 	"github.com/IshikawaUta/IDN-Lang/object"
 	"github.com/IshikawaUta/IDN-Lang/parser"
 	"github.com/IshikawaUta/IDN-Lang/stdlib"
@@ -41,6 +42,16 @@ func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLoo
 		return evalCommand(args[1:], in, out, errOut, lookupEnv, tty)
 	case "repl":
 		return replCommand(in, out, errOut, lookupEnv, tty)
+	case "vm":
+		return vmCommand(args[1:], in, out, errOut, lookupEnv, tty)
+	case "fmt":
+		return fmtCommand(args[1:], in, out, errOut, lookupEnv, tty)
+	case "debug":
+		return debugCommand(args[1:], in, out, errOut, lookupEnv, tty)
+	case "lsp":
+		return lspCommand(in, out, errOut, lookupEnv, tty)
+	case "paket":
+		return paketCommand(args[1:], out, errOut, lookupEnv, tty)
 	case "version", "--version", "-v":
 		fmt.Fprintf(out, "IDN v%s\n", Version)
 		return 0
@@ -55,12 +66,24 @@ func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLoo
 }
 
 func printUsage(w io.Writer) {
-	fmt.Fprintln(w, "Penggunaan: idn <run|eval|repl|version> [argumen]")
+	fmt.Fprintln(w, "Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|version> [argumen]")
+	fmt.Fprintln(w, "Jalankan 'idn help' untuk ringkasan perintah.")
+}
+
+func lspCommand(in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+	if err := lsp.Serve(in, out); err != nil {
+		writeError(errOut, fmt.Sprintf("kesalahan server LSP: %v", err), lookupEnv, tty)
+		return 1
+	}
+	return 0
 }
 
 func runFileCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+	if len(args) == 2 && args[0] == "--vm" {
+		return runVMFile(args[1], in, out, errOut, lookupEnv, tty)
+	}
 	if len(args) != 1 {
-		fmt.Fprintln(errOut, "Penggunaan: idn run <berkas.idn>")
+		fmt.Fprintln(errOut, "Penggunaan: idn run [--vm] <berkas.idn>")
 		return 1
 	}
 	path := args[0]
@@ -70,7 +93,11 @@ func runFileCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEn
 		return 1
 	}
 
-	ev, env := newRuntime(in, out, path)
+	ev, env, setupErr := newRuntime(in, out, path)
+	if setupErr != nil {
+		writeError(errOut, setupErr.Error(), lookupEnv, tty)
+		return 1
+	}
 	p := parser.New(lexer.New(string(data)))
 	p.SetFilename(path)
 	program := p.ParseProgram()
@@ -91,7 +118,11 @@ func evalCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv e
 		fmt.Fprintln(errOut, "Penggunaan: idn eval \"kode\"")
 		return 1
 	}
-	ev, env := newRuntime(in, out, "eval.idn")
+	ev, env, setupErr := newRuntime(in, out, "eval.idn")
+	if setupErr != nil {
+		writeError(errOut, setupErr.Error(), lookupEnv, tty)
+		return 1
+	}
 	p := parser.New(lexer.New(args[0]))
 	p.SetFilename("eval.idn")
 	program := p.ParseProgram()
@@ -110,7 +141,7 @@ func evalCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv e
 	return 0
 }
 
-func newRuntime(in io.Reader, out io.Writer, filename string) (*evaluator.Evaluator, *object.Environment) {
+func newRuntime(in io.Reader, out io.Writer, filename string) (*evaluator.Evaluator, *object.Environment, error) {
 	ev := evaluator.New()
 	ev.SetFilename(filename)
 	cfg := stdlib.Config{
@@ -121,8 +152,11 @@ func newRuntime(in io.Reader, out io.Writer, filename string) (*evaluator.Evalua
 	builtins := stdlib.NewEnvironment(cfg)
 	ev.RegisterModules(stdlib.NewModules(cfg))
 	ev.SetGlobalEnvironment(builtins)
+	if err := registerProjectPackages(ev, filename); err != nil {
+		return nil, nil, err
+	}
 	programEnv := object.NewEnclosedEnvironment(builtins)
-	return ev, programEnv
+	return ev, programEnv, nil
 }
 
 func writeEvaluationResult(out, errOut io.Writer, value object.Value, lookupEnv envLookup, tty ttyCheck) int {

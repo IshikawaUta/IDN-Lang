@@ -13,6 +13,10 @@ import (
 
 const DefaultMaxDepth = 10000
 
+// StepHook dipanggil sebelum setiap statement dievaluasi. Nilai kembali false
+// menghentikan eksekusi dengan error debugger.
+type StepHook func(node ast.Node, env *object.Environment) bool
+
 type Evaluator struct {
 	filename        string
 	stack           []callFrame
@@ -20,10 +24,12 @@ type Evaluator struct {
 	maxCallDepth    int
 	globalEnv       *object.Environment
 	builtinModules  map[string]*object.Modul
+	packageModules  map[string]string
 	moduleCache     map[string]*object.Modul
 	moduleStack     []string
 	moduleNames     []string
 	builtinCallNode ast.Node
+	stepHook        StepHook
 }
 
 func New() *Evaluator {
@@ -32,6 +38,7 @@ func New() *Evaluator {
 		stack:          []callFrame{{kind: "program", name: "program utama", file: "main.idn"}},
 		maxCallDepth:   DefaultMaxDepth,
 		builtinModules: make(map[string]*object.Modul),
+		packageModules: make(map[string]string),
 		moduleCache:    make(map[string]*object.Modul),
 	}
 }
@@ -57,6 +64,25 @@ func (e *Evaluator) SetMaxDepth(depth int) {
 	}
 }
 
+// SetStepHook memasang hook yang dipanggil sebelum setiap statement.
+// Hook dapat menjeda eksekusi dan mengembalikan false untuk menghentikannya.
+func (e *Evaluator) SetStepHook(hook StepHook) {
+	e.stepHook = hook
+}
+
+// Frames mengembalikan salinan stack frame saat ini.
+func (e *Evaluator) Frames() []StackFrame {
+	return e.captureStack(e.currentFile(), 1)
+}
+
+// FramesAt mengembalikan stack frame dengan posisi error yang diberikan.
+func (e *Evaluator) FramesAt(line int) []StackFrame {
+	if line < 1 {
+		line = 1
+	}
+	return e.captureStack(e.currentFile(), line)
+}
+
 func (e *Evaluator) RegisterModule(name string, modul *object.Modul) {
 	if e.builtinModules == nil {
 		e.builtinModules = make(map[string]*object.Modul)
@@ -71,6 +97,15 @@ func (e *Evaluator) RegisterModules(modules map[string]*object.Modul) {
 	for name, modul := range modules {
 		e.builtinModules[name] = modul
 	}
+}
+
+// RegisterPackageModule mendaftarkan sumber modul lokal dari package manager.
+// Path relatif diselesaikan terhadap berkas yang mengimpor.
+func (e *Evaluator) RegisterPackageModule(name, path string) {
+	if e.packageModules == nil {
+		e.packageModules = make(map[string]string)
+	}
+	e.packageModules[name] = path
 }
 
 func (e *Evaluator) currentFile() string {
@@ -204,6 +239,9 @@ func (e *Evaluator) Eval(node ast.Node, env *object.Environment) object.Value {
 func (e *Evaluator) evalProgram(program *ast.Program, env *object.Environment) object.Value {
 	var result object.Value
 	for _, stmt := range program.Statements {
+		if e.stepHook != nil && !e.stepHook(stmt, env) {
+			return e.newError(stmt, "eksekusi dihentikan oleh debugger")
+		}
 		result = e.Eval(stmt, env)
 		if isAbrupt(result) {
 			return result
@@ -215,6 +253,9 @@ func (e *Evaluator) evalProgram(program *ast.Program, env *object.Environment) o
 func (e *Evaluator) evalStatements(statements []ast.Statement, env *object.Environment) object.Value {
 	var result object.Value
 	for _, stmt := range statements {
+		if e.stepHook != nil && !e.stepHook(stmt, env) {
+			return e.newError(stmt, "eksekusi dihentikan oleh debugger")
+		}
 		result = e.Eval(stmt, env)
 		if isAbrupt(result) {
 			return result
@@ -468,7 +509,19 @@ func (e *Evaluator) evalClassStmt(stmt *ast.ClassStmt, env *object.Environment) 
 			File:   e.currentFile(),
 		}
 	}
-	kelas := object.NewKelas(stmt.Name.Value, parent, methods)
+	mixins := make([]*object.Kelas, 0, len(stmt.Mixins))
+	for _, mixinIdent := range stmt.Mixins {
+		mixinValue, ok := env.Get(mixinIdent.Value)
+		if !ok {
+			return e.newError(mixinIdent, "mixin '%s' belum dideklarasikan", mixinIdent.Value)
+		}
+		mixin, isClass := mixinValue.(*object.Kelas)
+		if !isClass {
+			return e.newError(mixinIdent, "mixin '%s' bukan kelas, melainkan %s", mixinIdent.Value, typeLabel(mixinValue))
+		}
+		mixins = append(mixins, mixin)
+	}
+	kelas := object.NewKelasWithMixins(stmt.Name.Value, parent, mixins, methods)
 	if err := env.Define(stmt.Name.Value, kelas); err != nil {
 		return e.newError(stmt.Name, "%s", err.Error())
 	}

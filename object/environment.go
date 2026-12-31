@@ -59,6 +59,20 @@ func (e *Environment) Names() []string {
 	return names
 }
 
+// Snapshot mengembalikan salinan nilai yang didefinisikan langsung pada scope ini.
+func (e *Environment) Snapshot() map[string]Value {
+	result := make(map[string]Value, len(e.values))
+	for name, value := range e.values {
+		result[name] = value
+	}
+	return result
+}
+
+// IsConst melaporkan apakah nama pada scope ini adalah konstanta.
+func (e *Environment) IsConst(name string) bool {
+	return e.constants[name]
+}
+
 func (e *Environment) Set(name string, value Value) error {
 	for current := e; current != nil; current = current.Outer {
 		if _, exists := current.values[name]; !exists {

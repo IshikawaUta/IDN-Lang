@@ -17,6 +17,9 @@ func (e *Evaluator) evalImportStmt(stmt *ast.ImportStmt, env *object.Environment
 	if isLocalImportPath(stmt.Path) {
 		return e.loadLocalModule(stmt, env)
 	}
+	if packagePath, ok := e.packageModules[stmt.Path]; ok {
+		return e.loadPackageModule(stmt, packagePath, env)
+	}
 	modul, ok := e.builtinModules[stmt.Path]
 	if !ok {
 		return e.newError(stmt, "modul '%s' tidak ditemukan", stmt.Path)
@@ -36,14 +39,25 @@ func (e *Evaluator) loadLocalModule(stmt *ast.ImportStmt, env *object.Environmen
 	if err != nil {
 		return e.newError(stmt, "%s", err.Error())
 	}
-
 	importerFile := e.currentFile()
-	baseDir := filepath.Dir(importerFile)
 	candidate := stmt.Path
 	if !strings.HasSuffix(candidate, ".idn") {
 		candidate += ".idn"
 	}
-	resolved := filepath.Clean(filepath.Join(baseDir, candidate))
+	resolved := filepath.Clean(filepath.Join(filepath.Dir(importerFile), candidate))
+	return e.loadModule(stmt, moduleName, resolved, importerFile, env)
+}
+
+func (e *Evaluator) loadPackageModule(stmt *ast.ImportStmt, packagePath string, env *object.Environment) object.Value {
+	importerFile := e.currentFile()
+	resolved := packagePath
+	if !filepath.IsAbs(resolved) {
+		resolved = filepath.Clean(filepath.Join(filepath.Dir(importerFile), resolved))
+	}
+	return e.loadModule(stmt, stmt.Path, resolved, importerFile, env)
+}
+
+func (e *Evaluator) loadModule(stmt *ast.ImportStmt, moduleName, resolved, importerFile string, env *object.Environment) object.Value {
 	absolute, err := filepath.Abs(resolved)
 	if err != nil {
 		return e.newError(stmt, "tidak dapat menyelesaikan path modul '%s': %v", stmt.Path, err)

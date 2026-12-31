@@ -129,6 +129,7 @@ type ClassStmt struct {
 	Base
 	Name    *Identifier
 	Parent  *Identifier
+	Mixins  []*Identifier
 	Methods []*FuncStmt
 }
 

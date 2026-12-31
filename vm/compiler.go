@@ -1,0 +1,291 @@
+package vm
+
+import (
+	"github.com/IshikawaUta/IDN-Lang/ast"
+	"github.com/IshikawaUta/IDN-Lang/object"
+)
+
+func compileProgram(program *ast.Program) *chunk {
+	code := &chunk{}
+	if program == nil {
+		return code
+	}
+	compileStatements(code, program.Statements)
+	return code
+}
+
+func compileFunction(name string, params []*ast.Identifier, body *ast.BlockStmt) *functionData {
+	code := &chunk{}
+	if body != nil {
+		compileStatements(code, body.Statements)
+	}
+	return &functionData{name: name, params: params, body: body, chunk: code}
+}
+
+func compileStatements(code *chunk, statements []ast.Statement) {
+	for _, statement := range statements {
+		compileStatement(code, statement)
+	}
+}
+
+func compileStatement(code *chunk, node ast.Statement) {
+	if node == nil {
+		return
+	}
+	pos := positionOf(node)
+	switch stmt := node.(type) {
+	case *ast.VarStmt:
+		compileExpression(code, stmt.Value)
+		code.emit(opDefine, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
+	case *ast.ConstStmt:
+		compileExpression(code, stmt.Value)
+		code.emit(opDefineConst, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
+	case *ast.AssignStmt:
+		compileAssignment(code, stmt)
+	case *ast.IfStmt:
+		compileIf(code, stmt)
+	case *ast.WhileStmt:
+		compileWhile(code, stmt)
+	case *ast.ForStmt:
+		compileFor(code, stmt)
+	case *ast.BreakStmt:
+		code.emit(opBreak, pos, 0, 0, nil)
+	case *ast.ContinueStmt:
+		code.emit(opContinue, pos, 0, 0, nil)
+	case *ast.ReturnStmt:
+		if stmt.Value == nil {
+			code.emit(opNil, pos, 0, 0, nil)
+		} else {
+			compileExpression(code, stmt.Value)
+		}
+		code.emit(opReturn, pos, 0, 0, nil)
+	case *ast.FuncStmt:
+		data := compileFunction(stmt.Name.Value, stmt.Params, stmt.Body)
+		code.emit(opFunc, pos, 0, 0, data)
+		code.emit(opDefine, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
+	case *ast.ClassStmt:
+		code.emit(opClass, pos, 0, 0, compileClass(stmt))
+		code.emit(opDefine, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
+	case *ast.TryStmt:
+		compileTry(code, stmt)
+	case *ast.ThrowStmt:
+		compileExpression(code, stmt.Value)
+		code.emit(opThrow, pos, 0, 0, nil)
+	case *ast.ImportStmt:
+		code.emit(opImport, pos, 0, 0, stmt.Path)
+	case *ast.ExprStmt:
+		compileExpression(code, stmt.Expression)
+	case *ast.BlockStmt:
+		code.emit(opBlock, pos, 0, 0, compileStatementsChunk(stmt.Statements))
+	default:
+		code.emit(opcode(255), pos, 0, 0, nil)
+	}
+}
+
+func compileAssignment(code *chunk, stmt *ast.AssignStmt) {
+	switch target := stmt.Target.(type) {
+	case *ast.Identifier:
+		compileExpression(code, stmt.Value)
+		code.emit(opSet, positionOf(target), code.addName(target.Value), 0, nil)
+	case *ast.FieldExpr:
+		compileExpression(code, target.Object)
+		compileExpression(code, stmt.Value)
+		code.emit(opSetField, positionOf(target), code.addName(target.Field), 0, nil)
+	case *ast.IndexExpr:
+		compileExpression(code, target.Left)
+		compileExpression(code, target.Index)
+		compileExpression(code, stmt.Value)
+		code.emit(opSetIndex, positionOf(target), 0, 0, nil)
+	default:
+		code.emit(opcode(255), positionOf(stmt.Target), 0, 0, nil)
+	}
+}
+
+func compileIf(code *chunk, stmt *ast.IfStmt) {
+	compileExpression(code, stmt.Condition)
+	data := &ifData{}
+	if stmt.Consequence != nil {
+		data.consequence = compileStatementsChunk(stmt.Consequence.Statements)
+	}
+	if stmt.Alternative != nil {
+		alternative := &chunk{}
+		compileStatement(alternative, stmt.Alternative)
+		data.alternative = alternative
+	}
+	code.emit(opIf, positionOf(stmt), 0, 0, data)
+}
+
+func compileWhile(code *chunk, stmt *ast.WhileStmt) {
+	data := &whileData{condition: &chunk{}, body: &chunk{}}
+	compileExpression(data.condition, stmt.Condition)
+	if stmt.Body != nil {
+		compileStatements(data.body, stmt.Body.Statements)
+	}
+	code.emit(opWhile, positionOf(stmt), 0, 0, data)
+}
+
+func compileFor(code *chunk, stmt *ast.ForStmt) {
+	data := &forData{iterable: &chunk{}, body: &chunk{}, variable: stmt.Variable.Value}
+	compileExpression(data.iterable, stmt.Iterable)
+	if stmt.Body != nil {
+		compileStatements(data.body, stmt.Body.Statements)
+	}
+	code.emit(opFor, positionOf(stmt), 0, 0, data)
+}
+
+func compileTry(code *chunk, stmt *ast.TryStmt) {
+	data := &tryData{body: &chunk{}, catch: &chunk{}, variable: stmt.CatchVar.Value}
+	if stmt.Body != nil {
+		compileStatements(data.body, stmt.Body.Statements)
+	}
+	if stmt.Catch != nil {
+		compileStatements(data.catch, stmt.Catch.Statements)
+	}
+	code.emit(opTry, positionOf(stmt), 0, 0, data)
+}
+
+func compileClass(stmt *ast.ClassStmt) *classData {
+	data := &classData{
+		name:        stmt.Name.Value,
+		mixins:      make([]string, 0, len(stmt.Mixins)),
+		methods:     make(map[string]*functionData, len(stmt.Methods)),
+		methodOrder: make([]string, 0, len(stmt.Methods)),
+	}
+	if stmt.Parent != nil {
+		data.parent = stmt.Parent.Value
+		data.hasParent = true
+	}
+	for _, mixin := range stmt.Mixins {
+		data.mixins = append(data.mixins, mixin.Value)
+	}
+	for _, method := range stmt.Methods {
+		name := method.Name.Value
+		data.methods[name] = compileFunction(name, method.Params, method.Body)
+		data.methodOrder = append(data.methodOrder, name)
+	}
+	return data
+}
+
+func compileStatementsChunk(statements []ast.Statement) *chunk {
+	code := &chunk{}
+	compileStatements(code, statements)
+	return code
+}
+
+func compileExpression(code *chunk, node ast.Expression) {
+	if node == nil {
+		code.emit(opNil, position{line: 1, col: 1}, 0, 0, nil)
+		return
+	}
+	pos := positionOf(node)
+	switch expr := node.(type) {
+	case *ast.Identifier:
+		code.emit(opGet, pos, code.addName(expr.Value), 0, nil)
+	case *ast.NumberLit:
+		code.emit(opConstant, pos, code.addConstant(object.Angka(expr.Value)), 0, nil)
+	case *ast.StringLit:
+		code.emit(opConstant, pos, code.addConstant(object.Teks(expr.Value)), 0, nil)
+	case *ast.BoolLit:
+		code.emit(opConstant, pos, code.addConstant(object.Boolean(expr.Value)), 0, nil)
+	case *ast.NilLit:
+		code.emit(opNil, pos, 0, 0, nil)
+	case *ast.ArrayLit:
+		for _, element := range expr.Elements {
+			compileExpression(code, element)
+		}
+		code.emit(opArray, pos, len(expr.Elements), 0, nil)
+	case *ast.MapLit:
+		for _, pair := range expr.Pairs {
+			compileExpression(code, pair.Key)
+			compileExpression(code, pair.Value)
+		}
+		code.emit(opMap, pos, len(expr.Pairs), 0, nil)
+	case *ast.PrefixExpr:
+		compileExpression(code, expr.Right)
+		code.emit(opPrefix, pos, 0, 0, expr.Operator)
+	case *ast.InfixExpr:
+		if expr.Operator == "&&" || expr.Operator == "||" {
+			compileExpression(code, expr.Left)
+			right := &chunk{}
+			compileExpression(right, expr.Right)
+			op := opAnd
+			if expr.Operator == "||" {
+				op = opOr
+			}
+			code.emit(op, pos, 0, 0, right)
+			return
+		}
+		compileExpression(code, expr.Left)
+		compileExpression(code, expr.Right)
+		code.emit(opInfix, pos, 0, 0, expr.Operator)
+	case *ast.CallExpr:
+		if field, ok := expr.Function.(*ast.FieldExpr); ok {
+			compileExpression(code, field.Object)
+			for _, arg := range expr.Args {
+				compileExpression(code, arg)
+			}
+			code.emit(opCallField, pos, code.addName(field.Field), len(expr.Args), nil)
+			return
+		}
+		compileExpression(code, expr.Function)
+		for _, arg := range expr.Args {
+			compileExpression(code, arg)
+		}
+		code.emit(opCall, pos, len(expr.Args), 0, nil)
+	case *ast.IndexExpr:
+		compileExpression(code, expr.Left)
+		compileExpression(code, expr.Index)
+		code.emit(opIndex, pos, 0, 0, nil)
+	case *ast.FieldExpr:
+		compileExpression(code, expr.Object)
+		code.emit(opGetField, pos, code.addName(expr.Field), 0, nil)
+	case *ast.NewExpr:
+		compileExpression(code, expr.Class)
+		for _, arg := range expr.Args {
+			compileExpression(code, arg)
+		}
+		code.emit(opNew, pos, len(expr.Args), 0, nil)
+	case *ast.FuncLit:
+		code.emit(opFunc, pos, 0, 0, compileFunction("", expr.Params, expr.Body))
+	case *ast.SelfExpr:
+		code.emit(opSelf, pos, 0, 0, nil)
+	case *ast.SuperExpr:
+		code.emit(opSuper, pos, 0, 0, nil)
+	default:
+		code.emit(opcode(255), pos, 0, 0, nil)
+	}
+}
+
+func positionOf(node ast.Node) position {
+	if node == nil {
+		return position{line: 1, col: 1}
+	}
+	line, col := node.Pos()
+	if line < 1 {
+		line = 1
+	}
+	if col < 1 {
+		col = 1
+	}
+	return position{line: line, col: col}
+}
+
+func (c *chunk) emit(op opcode, pos position, a, b int, value any) {
+	c.code = append(c.code, instruction{op: op, a: a, b: b, value: value, pos: pos})
+	c.positions = append(c.positions, pos)
+}
+
+func (c *chunk) addConstant(value any) int {
+	c.constants = append(c.constants, value)
+	return len(c.constants) - 1
+}
+
+func (c *chunk) addName(name string) int {
+	for i, existing := range c.names {
+		if existing == name {
+			return i
+		}
+	}
+	c.names = append(c.names, name)
+	return len(c.names) - 1
+}

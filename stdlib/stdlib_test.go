@@ -344,6 +344,26 @@ berkas.tulis(1, "x")`, "harus bertipe Teks")
 berkas.ada()`, "membutuhkan 1 argumen")
 }
 
+func TestModulRefleksi(t *testing.T) {
+	expectResult(t, `impor "refleksi"
+kelas Contoh {
+	fungsi init() { diri.x = 1 }
+	fungsi halo(nama) { kembalikan "hai " + nama }
+}
+var c = baru Contoh()
+refleksi.atur_field(c, "y", 2)
+[refleksi.nama_kelas(c), refleksi.metode(c), refleksi.field(c), refleksi.punya_metode(c, "halo"), refleksi.panggil(c, "halo", "IDN")]`,
+		`["Contoh", ["halo", "init"], ["x", "y"], benar, "hai IDN"]`)
+	expectRuntimeError(t, `impor "refleksi"
+refleksi.nama_kelas(1)`, "harus bertipe Instans")
+	expectRuntimeError(t, `impor "refleksi"
+kelas A { }
+refleksi.panggil(baru A(), "tidak_ada")`, "tidak ditemukan")
+	expectRuntimeError(t, `impor "refleksi"
+kelas A { fungsi f() { kembalikan 1 / 0 } }
+refleksi.panggil(baru A(), "f")`, "pembagian dengan nol")
+}
+
 func TestCallableBuiltinsAndShadowing(t *testing.T) {
 	expectResult(t, `var cetak = 5
 cetak`, "5")
@@ -359,7 +379,7 @@ func TestDirectEnvironment(t *testing.T) {
 		t.Fatal("petakan missing")
 	}
 	mods := NewModules(Config{})
-	for _, name := range []string{"matematika", "waktu", "berkas"} {
+	for _, name := range []string{"matematika", "waktu", "berkas", "refleksi"} {
 		if _, ok := mods[name]; !ok {
 			t.Fatalf("module %s missing", name)
 		}

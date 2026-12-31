@@ -1,0 +1,500 @@
+package lsp
+
+import (
+	"bufio"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode"
+
+	"github.com/IshikawaUta/IDN-Lang/lexer"
+	"github.com/IshikawaUta/IDN-Lang/parser"
+)
+
+const maxMessageSize = 16 * 1024 * 1024
+
+type rpcRequest struct {
+	JSONRPC string          `json:"jsonrpc"`
+	ID      json.RawMessage `json:"id,omitempty"`
+	Method  string          `json:"method"`
+	Params  json.RawMessage `json:"params,omitempty"`
+}
+
+type rpcError struct {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+}
+
+type position struct {
+	Line      int `json:"line"`
+	Character int `json:"character"`
+}
+
+type textRange struct {
+	Start position `json:"start"`
+	End   position `json:"end"`
+}
+
+type diagnostic struct {
+	Range    textRange `json:"range"`
+	Severity int       `json:"severity"`
+	Source   string    `json:"source"`
+	Message  string    `json:"message"`
+}
+
+type textDocumentIdentifier struct {
+	URI string `json:"uri"`
+}
+
+type textDocumentItem struct {
+	URI        string `json:"uri"`
+	LanguageID string `json:"languageId"`
+	Version    int    `json:"version"`
+	Text       string `json:"text"`
+}
+
+type versionedTextDocumentIdentifier struct {
+	URI     string `json:"uri"`
+	Version int    `json:"version"`
+}
+
+type didOpenParams struct {
+	TextDocument textDocumentItem `json:"textDocument"`
+}
+
+type contentChange struct {
+	Range *textRange `json:"range,omitempty"`
+	Text  string     `json:"text"`
+}
+
+type didChangeParams struct {
+	TextDocument   versionedTextDocumentIdentifier `json:"textDocument"`
+	ContentChanges []contentChange                 `json:"contentChanges"`
+}
+
+type didCloseParams struct {
+	TextDocument textDocumentIdentifier `json:"textDocument"`
+}
+
+type didSaveParams struct {
+	TextDocument textDocumentIdentifier `json:"textDocument"`
+	Text         *string                `json:"text,omitempty"`
+}
+
+type hoverParams struct {
+	TextDocument textDocumentIdentifier `json:"textDocument"`
+	Position     position               `json:"position"`
+}
+
+type completionItem struct {
+	Label  string `json:"label"`
+	Kind   int    `json:"kind"`
+	Detail string `json:"detail,omitempty"`
+}
+
+// Server menyimpan dokumen yang dibuka klien dan melayani pesan JSON-RPC LSP.
+type Server struct {
+	documents map[string]string
+	shutdown  bool
+	exit      bool
+}
+
+func NewServer() *Server {
+	return &Server{documents: make(map[string]string)}
+}
+
+// Serve menjalankan server LSP di atas aliran input dan output.
+func Serve(r io.Reader, w io.Writer) error {
+	return NewServer().Serve(r, w)
+}
+
+func (s *Server) Serve(r io.Reader, w io.Writer) error {
+	reader := bufio.NewReader(r)
+	for {
+		payload, err := readMessage(reader)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return nil
+			}
+			return err
+		}
+		var request rpcRequest
+		if unmarshalErr := json.Unmarshal(payload, &request); unmarshalErr != nil {
+			if writeErr := writeResponse(w, nil, nil, &rpcError{Code: -32700, Message: "JSON tidak valid"}); writeErr != nil {
+				return writeErr
+			}
+			continue
+		}
+		if handleErr := s.handle(&request, w); handleErr != nil {
+			return handleErr
+		}
+		if s.exit {
+			return nil
+		}
+	}
+}
+
+func (s *Server) handle(request *rpcRequest, w io.Writer) error {
+	if s.shutdown && request.Method != "exit" {
+		if len(request.ID) > 0 {
+			return writeResponse(w, request.ID, nil, &rpcError{Code: -32600, Message: "server sedang shutdown"})
+		}
+		return nil
+	}
+	switch request.Method {
+	case "initialize":
+		result := map[string]any{
+			"capabilities": map[string]any{
+				"textDocumentSync": 1,
+				"hoverProvider":    true,
+				"completionProvider": map[string]any{
+					"triggerCharacters": []string{"."},
+				},
+			},
+			"serverInfo": map[string]any{
+				"name":    "idn-lsp",
+				"version": "1.0.0",
+			},
+		}
+		return writeResponse(w, request.ID, result, nil)
+	case "initialized", "$/cancelRequest":
+		return nil
+	case "shutdown":
+		s.shutdown = true
+		return writeResponse(w, request.ID, nil, nil)
+	case "exit":
+		s.exit = true
+		return nil
+	case "textDocument/didOpen":
+		var params didOpenParams
+		if err := json.Unmarshal(request.Params, &params); err != nil {
+			return nil
+		}
+		s.documents[params.TextDocument.URI] = params.TextDocument.Text
+		return s.publishDiagnostics(w, params.TextDocument.URI)
+	case "textDocument/didChange":
+		var params didChangeParams
+		if err := json.Unmarshal(request.Params, &params); err != nil {
+			return nil
+		}
+		uri := params.TextDocument.URI
+		for _, change := range params.ContentChanges {
+			if change.Range == nil {
+				s.documents[uri] = change.Text
+			}
+		}
+		return s.publishDiagnostics(w, uri)
+	case "textDocument/didClose":
+		var params didCloseParams
+		if err := json.Unmarshal(request.Params, &params); err == nil {
+			delete(s.documents, params.TextDocument.URI)
+			return s.publishDiagnostics(w, params.TextDocument.URI)
+		}
+		return nil
+	case "textDocument/didSave":
+		var params didSaveParams
+		if err := json.Unmarshal(request.Params, &params); err != nil {
+			return nil
+		}
+		if params.Text != nil {
+			s.documents[params.TextDocument.URI] = *params.Text
+		}
+		return s.publishDiagnostics(w, params.TextDocument.URI)
+	case "textDocument/hover":
+		return s.handleHover(request, w)
+	case "textDocument/completion":
+		return writeResponse(w, request.ID, completionResult(), nil)
+	default:
+		if len(request.ID) > 0 {
+			return writeResponse(w, request.ID, nil, &rpcError{Code: -32601, Message: "metode tidak dikenal: " + request.Method})
+		}
+		return nil
+	}
+}
+
+func (s *Server) publishDiagnostics(w io.Writer, uri string) error {
+	text := s.documents[uri]
+	diagnostics := diagnosticsFor(text)
+	params := map[string]any{
+		"uri":         uri,
+		"diagnostics": diagnostics,
+	}
+	return writeNotification(w, "textDocument/publishDiagnostics", params)
+}
+
+func diagnosticsFor(text string) []diagnostic {
+	p := parser.New(lexer.New(text))
+	p.SetFilename("<lsp>")
+	p.ParseProgram()
+	errs := p.Errors()
+	diagnostics := make([]diagnostic, 0, len(errs))
+	for _, syntaxErr := range errs {
+		line := syntaxErr.Line - 1
+		if line < 0 {
+			line = 0
+		}
+		col := syntaxErr.Col - 1
+		if col < 0 {
+			col = 0
+		}
+		diagnostics = append(diagnostics, diagnostic{
+			Range: textRange{
+				Start: position{Line: line, Character: col},
+				End:   position{Line: line, Character: col + 1},
+			},
+			Severity: 1,
+			Source:   "idn",
+			Message:  syntaxErr.Message,
+		})
+	}
+	return diagnostics
+}
+
+func (s *Server) handleHover(request *rpcRequest, w io.Writer) error {
+	var params hoverParams
+	if err := json.Unmarshal(request.Params, &params); err != nil {
+		return writeResponse(w, request.ID, nil, nil)
+	}
+	text := s.documents[params.TextDocument.URI]
+	word := wordAt(text, params.Position)
+	if word == "" {
+		return writeResponse(w, request.ID, nil, nil)
+	}
+	info, ok := documentation(word)
+	if !ok {
+		return writeResponse(w, request.ID, nil, nil)
+	}
+	result := map[string]any{
+		"contents": map[string]any{
+			"kind":  "markdown",
+			"value": info,
+		},
+	}
+	return writeResponse(w, request.ID, result, nil)
+}
+
+func wordAt(text string, pos position) string {
+	lines := strings.Split(text, "\n")
+	if pos.Line < 0 || pos.Line >= len(lines) {
+		return ""
+	}
+	runes := []rune(lines[pos.Line])
+	if len(runes) == 0 {
+		return ""
+	}
+	index := pos.Character
+	if index < 0 {
+		index = 0
+	}
+	if index >= len(runes) {
+		index = len(runes) - 1
+	}
+	if !isWordRune(runes[index]) {
+		if index > 0 && isWordRune(runes[index-1]) {
+			index--
+		} else {
+			return ""
+		}
+	}
+	start := index
+	for start > 0 && isWordRune(runes[start-1]) {
+		start--
+	}
+	end := index + 1
+	for end < len(runes) && isWordRune(runes[end]) {
+		end++
+	}
+	return string(runes[start:end])
+}
+
+func isWordRune(r rune) bool {
+	return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r)
+}
+
+func completionResult() map[string]any {
+	seen := make(map[string]bool)
+	labels := make([]string, 0, 64)
+	add := func(word string) {
+		if !seen[word] {
+			seen[word] = true
+			labels = append(labels, word)
+		}
+	}
+	for word := range keywordDocumentation {
+		add(word)
+	}
+	for word := range builtinDocumentation {
+		add(word)
+	}
+	for _, module := range []string{"matematika", "waktu", "berkas", "refleksi"} {
+		add(module)
+	}
+	sort.Strings(labels)
+	items := make([]completionItem, 0, len(labels))
+	for _, label := range labels {
+		kind := 14
+		detail := "kata kunci IDN"
+		if desc, ok := builtinDocumentation[label]; ok {
+			kind = 3
+			detail = desc
+		} else if _, ok := keywordDocumentation[label]; !ok {
+			kind = 9
+			detail = "modul bawaan"
+		}
+		items = append(items, completionItem{Label: label, Kind: kind, Detail: detail})
+	}
+	return map[string]any{
+		"isIncomplete": false,
+		"items":        items,
+	}
+}
+
+func documentation(word string) (string, bool) {
+	if desc, ok := keywordDocumentation[word]; ok {
+		return "**kata kunci** `" + word + "` — " + desc, true
+	}
+	if desc, ok := builtinDocumentation[word]; ok {
+		return "**bawaan** `" + word + "` — " + desc, true
+	}
+	return "", false
+}
+
+var keywordDocumentation = map[string]string{
+	"var":        "deklarasi variabel", //nolint:misspell // istilah bahasa Indonesia
+	"tetap":      "deklarasi konstanta",
+	"fungsi":     "deklarasi fungsi atau metode",
+	"kembalikan": "mengembalikan nilai dari fungsi",
+	"jika":       "percabangan kondisi",
+	"lainnya":    "cabang alternatif",
+	"selama":     "perulangan kondisi",
+	"untuk":      "perulangan koleksi",
+	"dalam":      "memisahkan variabel dan koleksi pada untuk", //nolint:misspell // istilah bahasa Indonesia
+	"berhenti":   "menghentikan perulangan",
+	"lanjutkan":  "melanjutkan iterasi berikutnya",
+	"kelas":      "deklarasi kelas",
+	"induk":      "kelas induk atau pemanggilan metode induk",
+	"campur":     "mencampurkan metode dari kelas mixin",
+	"baru":       "membuat instans kelas",
+	"diri":       "referensi instans saat ini",
+	"coba":       "blok penanganan error",
+	"tangkap":    "menangkap error",
+	"lempar":     "melempar nilai error",
+	"impor":      "mengimpor modul",
+	"benar":      "literal boolean benar",
+	"salah":      "literal boolean salah",
+	"kosong":     "nilai kosong",
+}
+
+var builtinDocumentation = map[string]string{
+	"cetak":      "mencetak nilai ke output",
+	"masukan":    "membaca satu baris input",
+	"panjang":    "menghitung panjang teks, daftar, atau peta",
+	"tipe":       "mengembalikan nama tipe nilai",
+	"ke_teks":    "mengubah nilai menjadi teks",
+	"ke_angka":   "mengubah nilai menjadi angka",
+	"ke_boolean": "mengubah nilai menjadi boolean",
+	"tambah":     "menambahkan elemen ke daftar",
+	"hapus":      "menghapus elemen daftar",
+	"sisip":      "menyisipkan elemen ke daftar",
+	"urutkan":    "mengurutkan daftar",
+	"balik":      "membalik urutan daftar",
+	"petakan":    "memetakan fungsi ke setiap elemen daftar",
+	"saring":     "menyaring elemen daftar",
+	"pisah":      "memecah teks dengan pemisah",
+	"gabung":     "menggabungkan daftar teks",
+	"potong":     "mengambil potongan teks",
+	"besar":      "mengubah teks menjadi huruf besar",
+	"kecil":      "mengubah teks menjadi huruf kecil",
+	"ganti":      "mengganti semua kemunculan teks",
+	"cari":       "mencari indeks karakter teks",
+	"kunci":      "mengambil kunci peta",
+	"nilai":      "mengambil nilai peta",
+	"punya":      "memeriksa keberadaan kunci peta",
+}
+
+func readMessage(r *bufio.Reader) ([]byte, error) {
+	contentLength := -1
+	sawHeader := false
+	for {
+		line, err := r.ReadString('\n')
+		if err != nil {
+			if errors.Is(err, io.EOF) && line == "" && !sawHeader {
+				return nil, io.EOF
+			}
+			return nil, err
+		}
+		line = strings.TrimSuffix(line, "\n")
+		line = strings.TrimSuffix(line, "\r")
+		if line == "" {
+			break
+		}
+		sawHeader = true
+		key, value, ok := strings.Cut(line, ":")
+		if !ok {
+			return nil, fmt.Errorf("header LSP tidak valid: %q", line)
+		}
+		if strings.EqualFold(strings.TrimSpace(key), "Content-Length") {
+			length, convErr := strconv.Atoi(strings.TrimSpace(value))
+			if convErr != nil || length < 0 {
+				return nil, fmt.Errorf("Content-Length tidak valid: %q", value)
+			}
+			contentLength = length
+		}
+	}
+	if contentLength < 0 {
+		return nil, errors.New("header Content-Length tidak ditemukan")
+	}
+	if contentLength > maxMessageSize {
+		return nil, errors.New("pesan LSP terlalu besar")
+	}
+	payload := make([]byte, contentLength)
+	if _, err := io.ReadFull(r, payload); err != nil {
+		return nil, err
+	}
+	return payload, nil
+}
+
+func writeNotification(w io.Writer, method string, params any) error {
+	payload, err := json.Marshal(map[string]any{
+		"jsonrpc": "2.0",
+		"method":  method,
+		"params":  params,
+	})
+	if err != nil {
+		return err
+	}
+	return writeRawMessage(w, payload)
+}
+
+func writeResponse(w io.Writer, id json.RawMessage, result any, responseErr *rpcError) error {
+	var idValue any
+	if len(id) > 0 {
+		idValue = id
+	}
+	response := map[string]any{
+		"jsonrpc": "2.0",
+		"id":      idValue,
+	}
+	if responseErr != nil {
+		response["error"] = responseErr
+	} else {
+		response["result"] = result
+	}
+	payload, err := json.Marshal(response)
+	if err != nil {
+		return err
+	}
+	return writeRawMessage(w, payload)
+}
+
+func writeRawMessage(w io.Writer, payload []byte) error {
+	if _, err := fmt.Fprintf(w, "Content-Length: %d\r\n\r\n", len(payload)); err != nil {
+		return err
+	}
+	_, err := w.Write(payload)
+	return err
+}

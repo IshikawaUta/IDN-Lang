@@ -273,6 +273,17 @@ func TestParseInheritanceAndSuper(t *testing.T) {
 	}
 }
 
+func TestParseClassMixins(t *testing.T) {
+	program := mustParse(t, "kelas Orang campur Sapa, Penghitung { fungsi sapa() { kembalikan \"hai\" } }")
+	class, ok := program.Statements[0].(*ast.ClassStmt)
+	if !ok {
+		t.Fatalf("got %T, want *ast.ClassStmt", program.Statements[0])
+	}
+	if len(class.Mixins) != 2 || class.Mixins[0].Value != "Sapa" || class.Mixins[1].Value != "Penghitung" {
+		t.Fatalf("unexpected mixins: %#v", class.Mixins)
+	}
+}
+
 func TestParseNewAndSelf(t *testing.T) {
 	program := mustParse(t, "var t = baru Titik(1, 2)\nkelas A { fungsi f() { kembalikan diri } }")
 	if got := exprString(program.Statements[0].(*ast.VarStmt).Value); got != "baru Titik(1, 2)" {
