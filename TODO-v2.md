@@ -192,8 +192,8 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 - [x] 19.7 `CONTRIBUTING.md` diperbarui dengan gate versi, alur rilis v2, verifikasi, dan aturan tag/tidak force push.
 - [x] 19.8 `docs/arsitektur.md` diperbarui dengan gate versi, test kompatibilitas, migrasi, dan kebijakan kompatibilitas v2.
 - [x] 19.9 `AGENTS.md` diperbarui dengan aturan IDN v2 untuk fase, verifikasi, versi, migrasi, rilis, dan pelaporan.
-- [ ] 19.10 Buat laporan `docs/laporan/fase-19-dokumentasi-v2.md`.
-- [ ] 19.11 Commit: `docs: dokumentasi dan contoh v2`.
+- [x] 19.10 Buat laporan `docs/laporan/fase-19-dokumentasi-v2.md`.
+- [x] 19.11 Commit: `docs: dokumentasi dan contoh v2`.
 
 ### Fase 20: Rilis v2.0.0
 
