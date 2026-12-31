@@ -133,8 +133,8 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 - [x] 15.5 Pastikan validasi jumlah/tipe argumen konsisten dan pesan error berbahasa Indonesia.
 - [x] 15.6 Tambahkan test regresi kompatibilitas stdlib; `stdlib/*_test.go` tetap lulus.
 - [x] 15.7 Perbarui dokumentasi fungsi bawaan.
-- [ ] 15.8 Buat laporan `docs/laporan/fase-15-stdlib-v2.md`.
-- [ ] 15.9 Commit: `test(stdlib): tambahkan test regresi kompatibilitas v2`.
+- [x] 15.8 Buat laporan `docs/laporan/fase-15-stdlib-v2.md`.
+- [x] 15.9 Commit: `test(stdlib): tambahkan test regresi kompatibilitas v2`.
 
 ### Fase 16: Package Manager v2
 
