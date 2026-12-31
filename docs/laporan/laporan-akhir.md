@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
-- **Tanggal:** 2026-12-30
-- **Status:** Selesai untuk Fase 0–9; Fase 10 tidak dikerjakan karena opsional dan tidak diminta.
+- **Tanggal:** 2026-12-31
+- **Status:** Selesai untuk Fase 0–10.
 
 ## Ringkasan Fase
 
@@ -17,18 +17,20 @@
 | 7 Contoh dan dokumentasi | Selesai | `1f2872d` | `docs/laporan/fase-07-contoh-dokumentasi.md` |
 | 8 Pengujian dan kualitas | Selesai | `27920a7` | `docs/laporan/fase-08-pengujian.md` |
 | 9 Rilis v1.0.0 | Selesai | `8dc8ebe` | `docs/laporan/fase-09-rilis.md` |
+| 10 Peningkatan pasca-1.0 | Selesai | `76a614f` | `docs/laporan/fase-10-peningkatan.md` |
 
 ## Hasil Terakhir
 
 - `go test ./...`: lulus semua paket.
 - `golangci-lint run`: 0 isu.
-- Coverage total: **86,8%** (target minimal 80%).
-- Fuzz lexer 30 detik: lulus.
-- Fuzz parser 30 detik: lulus.
-- Benchmark `BenchmarkFibonacci`: sekitar 106,3 ms/op pada mesin uji.
-- CI `master` terakhir: run `52827321214`, sukses.
-- GoReleaser snapshot: sukses untuk 6 target.
-- GoReleaser check: konfigurasi valid.
+- Coverage total: **84,3%** setelah penambahan paket Phase 10 (target minimal 80%).
+- Fuzz lexer 30 detik: lulus (Fase 8).
+- Fuzz parser 30 detik: lulus (Fase 8).
+- Benchmark `BenchmarkFibonacci`: sekitar 106,3 ms/op pada mesin uji (Fase 8).
+- CI `master` untuk v1.0.0 terakhir: run `52827321214`, sukses.
+- Push Phase 10 ke `origin/master`: `76a614f`; status CI belum diverifikasi karena `gh` tidak tersedia.
+- GoReleaser snapshot: sukses untuk 6 target (Fase 9).
+- GoReleaser check: konfigurasi valid (Fase 9).
 
 ## Status Rilis
 
@@ -43,16 +45,18 @@
 - Semua checksum aset diunduh dan diverifikasi; hasil cocok.
 - Binary Linux amd64 dari Release dijalankan: `idn version` -> `IDN v1.0.0`; `idn eval "6 * 7"` -> `42`.
 - Tag tidak dipindahkan setelah publikasi.
+- Phase 10 belum memiliki tag atau rilis baru; perubahan tersedia di `master` setelah `v1.0.0`.
 
 ## Masalah yang Belum Selesai
 
 - Branch recovery `release-v1.0.0` masih tersedia sebagai jejak diagnosis; workflow pada `master` sudah dirapikan menjadi trigger tag saja.
 - GitHub Actions memberi warning deprecation Node.js 20 untuk action yang dipakai (`checkout@v4`, `setup-go@v5`, `upload-artifact@v4`); tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Fase 10 (Bytecode VM, mixin, refleksi, package manager, LSP, formatter, debugger) belum dikerjakan karena opsional dan tidak diminta.
+- Status CI untuk commit Phase 10 `76a614f` belum diverifikasi karena `gh` tidak tersedia di lingkungan pengujian.
+- Tag/rilis baru untuk Phase 10 belum dibuat; diperlukan persetujuan pengguna bila ingin merilis.
 
 ## Catatan Teknis
 
 - Tool Go dan golangci-lint dipulihkan ke `/tmp/opencode/tools` setelah lingkungan sementara dibersihkan; versi tetap Go 1.27.5 dan golangci-lint v2.16.0.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag.
-- Semua artefak build lokal berada di direktori yang diabaikan Git; working tree proyek bersih.
+- Semua artefak build lokal berada di direktori yang diabaikan Git; setelah commit laporan Phase 10, working tree proyek bersih.
