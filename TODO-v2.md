@@ -1,0 +1,272 @@
+# Todo List Upgrade IDN ke v2
+
+- **Versi target:** `2.0.0`
+- **Mulai dari:** Fase 11
+- **Status:** Sedang dikerjakan (Fase 11)
+
+## 1. Tujuan
+
+Meningkatkan IDN dari rilis **v1.1.2** ke **v2.0.0** secara terencana, termasuk perubahan bahasa, runtime, VM, pustaka bawaan, package manager, tooling, dokumentasi, contoh, pengujian, installer, dan rilis.
+
+Karena ini rilis mayor, perubahan yang tidak kompatibel dengan v1 diperbolehkan asalkan:
+
+- daftar breaking change jelas dan terdokumentasi;
+- **migrasi v1 → v2 tersedia melalui `idn migrasi`, bukan dual-runtime permanen**;
+- `--kompatibel-v1` hanya fallback terbatas bila benar-benar diperlukan;
+- manifest/lock v1 dibaca lalu dimigrasi; cache `.idn/paket/` boleh dibangun ulang;
+- seluruh fitur memiliki test yang lulus;
+- rilis artefak diverifikasi sebelum tag diumumkan.
+
+## 2. Pertanyaan Awal
+
+Sebelum mulai Fase 11, jawab dan catat keputusannya:
+
+1. Fitur atau perubahan breaking apa yang wajib ada di v2?
+2. Perubahan apa yang diperlukan pada skema `idn.toml`/`idn.lock` v2? Migrasi v1 ke v2 wajib tersedia.
+3. Apakah ada fitur v1 yang benar-benar membutuhkan `--kompatibel-v1`, atau cukup diselesaikan lewat `idn migrasi`? Default kebijakan: tanpa dual-runtime.
+4. Apakah API Go internal/ekspor boleh berubah tanpa menjaga kompatibilitas?
+5. Apakah ikon, nama aplikasi, dan perilaku installer Windows berubah?
+6. Apakah rilis v2 tetap memakai GoReleaser, Inno Setup 6.7.1, dan target Linux/macOS/Windows amd64+arm64?
+
+## 3. Prinsip Upgrade
+
+- **Satu sumber kebenaran:** semua versi aplikasi berasal dari `version/version.go`; CLI, LSP, installer, dan dokumen tidak boleh menulis versi terbaru secara manual.
+- **Versi turunan wajib sinkron:** `version.Version` = `2.0.0`, tag `v2.0.0`, output CLI `IDN v2.0.0`, `serverInfo.version` LSP `2.0.0`, default `AppVersion` installer `2.0.0`, nama aset `idn_2.0.0_*`, dan versi di dokumen rilis.
+- **Jangan mencampur jenis versi:** versi aplikasi IDN, versi paket (`idn.toml`), versi skema manifest/lock, versi protokol LSP, dan versi format bytecode/VM (bila ada) adalah hal berbeda dan harus memiliki nama/field yang jelas serta aturan kompatibilitas sendiri.
+- **Kebijakan kompatibilitas v1 → v2:**
+  - v2 menjadi default; sintaks/perilaku v1 yang tidak breaking dipertahankan sebisa mungkin.
+  - **Tidak ada dual-runtime permanen.** Migrasi kode/manifest/lock dilakukan dengan `idn migrasi [--check]`.
+  - `--kompatibel-v1` hanya boleh ditambahkan sebagai fallback terbatas untuk fitur yang disepakati, dengan batas jelas di dokumentasi; fitur tersebut tidak dijamin setara runtime v1.
+  - Package manager v2 membaca manifest/lock v1 lalu memigrasikannya ke skema v2; cache `.idn/paket/` v1 boleh dihapus dan dipasang ulang, tidak perlu format kompatibel.
+  - Format bytecode/VM internal tidak dijamin kompatibel antarversi selama tidak disimpan atau dibagikan sebagai format publik.
+  - Evaluator dan VM harus memakai semantik bahasa yang sama; installer dan workflow memakai nomor versi dari tag/`version.Version`.
+- Test CLI, end-to-end, dan LSP memakai `version.Version`.
+- Selama pengembangan Fase 12–19, catat perubahan di `CHANGELOG.md` bagian `[Unreleased]`; naikkan versi ke `2.0.0` hanya pada Fase 20.
+- Setiap perubahan bahasa/runtime harus diterapkan di evaluator **dan** VM, atau VM harus melaporkan fitur yang belum didukung dengan jelas.
+- Jangan memindahkan tag rilis yang sudah dipublikasikan dan jangan force push.
+- Setiap fase selesai harus dicatat di laporan fase dan memiliki commit Conventional Commit.
+- Perubahan versi wajib melewati gate otomatis (`verify-version`) dan tidak boleh mengandalkan pengecekan manual saja.
+- Aturan commit, laporan, persetujuan tag, larangan force push, dan verifikasi CI mengikuti `AGENTS.md`.
+- Jangan mengklaim test/push/rilis berhasil jika belum dijalankan.
+
+### 3.1 Matriks Kompatibilitas Versi
+
+| Komponen | Sumber versi | Aturan kompatibilitas |
+|---|---|---|
+| Rilis/tag Git | tag anotasi `v2.0.0` | Tag harus sama dengan `v` + `version.Version`; tag tidak boleh dipindahkan setelah publikasi |
+| CLI/binary | `version.Version` | `idn version` mencetak `IDN v2.0.0`; tidak ada literal versi di paket lain |
+| LSP | `version.Version` | `serverInfo.version` sama dengan versi aplikasi; versi protokol LSP dicatat terpisah bila berubah |
+| Installer Windows | `AppVersion` dari tag/`version.Version` | `idn_2.0.0_windows_amd64_setup.exe`, shortcut dan perilaku `PATH` dipertahankan |
+| Bahasa, evaluator, VM | versi mayor `2.x` | Semua fitur v2 wajib punya parity test evaluator vs VM |
+| Migrasi v1 → v2 | `idn migrasi [--check]` | Tidak ada dual-runtime permanen; `--kompatibel-v1` hanya fallback terbatas bila disepakati |
+| Package manager | versi aplikasi vs skema manifest/lock | Manifest/lock v1 dibaca dan dimigrasi ke v2; cache `.idn/paket/` v1 boleh dibangun ulang |
+| Format bytecode/VM | internal | Tidak dijamin kompatibel antarversi; jangan diekspos sebagai format publik tanpa versi sendiri |
+| Toolchain Go | `go.mod` dan CI | Versi minimum di `go.mod` harus kompatibel dengan CI dan dokumentasi; tidak ada dependensi eksternal baru tanpa persetujuan |
+| Release/docs | tag `v2.0.0` | README, `docs/instalasi.md`, `CHANGELOG.md`, dan aset rilis harus menunjuk versi yang sama; referensi rilis lama tetap historis |
+
+## 4. Fase 11–20
+
+### Fase 11: Audit Baseline dan Spesifikasi v2
+
+- [x] 11.1 Bekukan baseline v1.1.2 sebagai acuan.
+- [x] 11.2 Jalankan baseline: `go test ./...`, `golangci-lint run`, coverage, snapshot GoReleaser, dan catat hasilnya.
+- [x] 11.3 Inventaris semua referensi versi dan rilis:
+  - `version/version.go`
+  - `cmd/idn/cli.go`, test CLI, test e2e
+  - `lsp/lsp.go`, test LSP
+  - `installer/idn.iss`
+  - `.goreleaser.yml`, `.github/workflows/release.yml`, `.github/workflows/ci.yml`
+  - `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`
+  - `docs/cli.md`, `docs/instalasi.md`, `docs/arsitektur.md`, `docs/tutorial.md`, `docs/paket.md`, `docs/bahasa.md`
+  - `docs/laporan/` dan `examples/README.md`
+- [x] 11.4 Pisahkan referensi versi rilis dari versi fixture/paket (misalnya `1.0.0` di manifest paket bukan versi IDN).
+- [ ] 11.5 Tentukan daftar breaking change, fitur baru, fitur deprecated, dan fitur dihapus.
+- [ ] 11.6 Kunci kebijakan kompatibilitas: v2 default, **tanpa dual-runtime permanen**, migrasi kode/manifest/lock lewat `idn migrasi`, `--kompatibel-v1` hanya fallback terbatas, dan cache `.idn/paket/` v1 boleh dibangun ulang.
+- [ ] 11.7 Definisikan pemisahan versi aplikasi (`2.0.0`), versi paket di manifest, versi skema manifest/lock, versi protokol LSP, dan versi format bytecode/VM (jika ada).
+- [ ] 11.8 Buat matriks fitur v1/v2; untuk setiap breaking change tentukan apakah bisa dimigrasi otomatis oleh `idn migrasi` atau harus manual, dan dokumentasikan.
+- [ ] 11.9 Tentukan matriks target: Linux/macOS/Windows amd64+arm64, versi Go minimum/CI, dan Inno Setup 6.7.1.
+- [ ] 11.10 Tulis spesifikasi di `docs/bahasa.md` atau `docs/v2/` dan buat keputusan desain singkat.
+- [ ] 11.11 Buat laporan `docs/laporan/fase-11-audit-v2.md`.
+- [ ] 11.12 Commit: `docs(v2): spesifikasi upgrade v2`.
+
+### Fase 12: Bahasa, Token, Lexer, Parser, dan AST v2
+
+- [ ] 12.1 Implementasikan perubahan sintaks/grammar v2 sesuai spesifikasi.
+- [ ] 12.2 Perbarui `token/`, `lexer/`, `parser/`, dan `ast/`.
+- [ ] 12.3 Pastikan pesan error sintaks dan posisi baris/kolom tetap akurat.
+- [ ] 12.4 Perbarui format kanonik dan aturan formatter untuk sintaks baru.
+- [ ] 12.5 Tambahkan test parser/lexer dan fuzz seed untuk kasus v2.
+- [ ] 12.6 Perbarui `docs/bahasa.md` dan contoh sintaks baru.
+- [ ] 12.7 Pastikan test lama yang masih berlaku tetap lulus; tandai test v1 yang sengaja berubah.
+- [ ] 12.8 Catat setiap perubahan sintaks/breakage yang memerlukan transformasi agar dapat diimplementasikan oleh `idn migrasi` di Fase 17.
+- [ ] 12.9 Buat laporan `docs/laporan/fase-12-bahasa-v2.md`.
+- [ ] 12.10 Commit: `feat(language): perubahan bahasa v2`.
+
+### Fase 13: Object, Environment, dan Evaluator v2
+
+- [ ] 13.1 Perbarui nilai runtime, environment, scope, konstanta, dan assignment bila spesifikasi berubah.
+- [ ] 13.2 Perbarui kelas, pewarisan, mixin, `diri`, `induk`, refleksi, dan `baru`.
+- [ ] 13.3 Perbarui error runtime, `coba`/`tangkap`/`lempar`, stack trace, dan batas eksekusi.
+- [ ] 13.4 Perbarui impor modul lokal, modul bawaan, paket, dan cache modul.
+- [ ] 13.5 Pastikan referensi/immutability, closure, iterasi, dan urutan peta tetap sesuai spesifikasi.
+- [ ] 13.6 Tambahkan test regresi dan test migrasi perilaku v1 ke v2.
+- [ ] 13.7 Buat laporan `docs/laporan/fase-13-evaluator-v2.md`.
+- [ ] 13.8 Commit: `feat(evaluator): dukungan semantik v2`.
+
+### Fase 14: Bytecode VM v2
+
+- [ ] 14.1 Perluas compiler dan opcode VM untuk seluruh fitur bahasa v2.
+- [ ] 14.2 Samakan perilaku VM dengan evaluator: operator, kontrol alur, fungsi, kelas, mixin, error, impor, refleksi, paket.
+- [ ] 14.3 Pertahankan stack trace dan format error yang konsisten.
+- [ ] 14.4 Buat test parity evaluator vs VM untuk fitur v2.
+- [ ] 14.5 Pastikan `idn run`, `idn run --vm`, `idn vm`, dan debugger bekerja dengan semantik yang sama.
+- [ ] 14.6 Ukur benchmark sebelum/sesudah dan catat regresi performa.
+- [ ] 14.7 Buat laporan `docs/laporan/fase-14-vm-v2.md`.
+- [ ] 14.8 Commit: `feat(vm): dukungan bytecode v2`.
+
+### Fase 15: Pustaka Bawaan dan Modul v2
+
+- [ ] 15.1 Perbarui modul `matematika`, `waktu`, `berkas`, dan `refleksi` bila kontraknya berubah.
+- [ ] 15.2 Tambahkan atau ubah modul/fungsi bawaan yang disepakati untuk v2.
+- [ ] 15.3 Pertahankan injeksi `io.Reader`/`io.Writer` untuk `masukan`/`cetak`.
+- [ ] 15.4 Pastikan `acak()` dan fungsi waktu tetap dapat dikontrol saat test.
+- [ ] 15.5 Pastikan validasi jumlah/tipe argumen konsisten dan pesan error berbahasa Indonesia.
+- [ ] 15.6 Perbarui `stdlib/` dan `stdlib/*_test.go`.
+- [ ] 15.7 Perbarui dokumentasi fungsi bawaan.
+- [ ] 15.8 Buat laporan `docs/laporan/fase-15-stdlib-v2.md`.
+- [ ] 15.9 Commit: `feat(stdlib): pembaruan pustaka bawaan v2`.
+
+### Fase 16: Package Manager v2
+
+- [ ] 16.1 Tentukan dan implementasikan skema manifest `idn.toml` dan lock `idn.lock` v2; pastikan versi aplikasi tidak tertukar dengan versi paket atau versi skema.
+- [ ] 16.2 Implementasikan pembaca manifest/lock v1 dan migrasi satu arah ke skema v2; cache `.idn/paket/` v1 boleh dihapus/dibangun ulang, jangan membuat format cache ganda.
+- [ ] 16.3 Perbarui resolver dependensi, deteksi siklus, sumber `path:` dan `git:`, serta validasi nama.
+- [ ] 16.4 Perbarui perintah `idn paket init|tambah|hapus|daftar|pasang` dan pesan error kompatibilitas; integrasikan dengan `idn migrasi`.
+- [ ] 16.5 Pastikan keamanan path traversal, sanitasi nama paket, dan perilaku gagal jaringan.
+- [ ] 16.6 Perbarui `paket/` dan test dengan fixture v1/v2, termasuk proyek v1 yang dimigrasi lalu dipasang ulang di v2.
+- [ ] 16.7 Perbarui `docs/paket.md` dan contoh `examples/paket/`.
+- [ ] 16.8 Buat laporan `docs/laporan/fase-16-paket-v2.md`.
+- [ ] 16.9 Commit: `feat(paket): package manager v2`.
+
+### Fase 17: CLI, REPL, Formatter, Debugger, dan LSP v2
+
+- [ ] 17.1 Tambahkan perintah `idn migrasi [--check]` untuk memigrasi kode `.idn`, `idn.toml`, dan `idn.lock` v1 ke v2; tampilkan laporan perubahan dan jangan mengubah berkas saat `--check`.
+- [ ] 17.2 Bila benar-benar diperlukan, tambahkan flag terbatas `--kompatibel-v1` hanya untuk fitur yang disepakati; dokumentasikan batasnya dan jangan menjadikannya runtime v1 penuh.
+- [ ] 17.3 Perbarui `cmd/idn` untuk perintah/opsi baru dan perilaku v2.
+- [ ] 17.4 Perbarui REPL: input multi-baris, riwayat, perintah keluar, error, dan warna ANSI bersyarat.
+- [ ] 17.5 Perbarui `format/` untuk sintaks dan gaya v2.
+- [ ] 17.6 Perbarui debugger: breakpoint, langkah, info, dan kompatibilitas dengan VM/evaluator.
+- [ ] 17.7 Perbarui LSP: diagnostik, hover, completion, sinkronisasi dokumen, dan `serverInfo`.
+- [ ] 17.8 Pastikan `idn version` dan `serverInfo.version` sama-sama memakai `version.Version`.
+- [ ] 17.9 Tambahkan test CLI/REPL/formatter/debugger/LSP untuk v2 dan test `idn migrasi`.
+- [ ] 17.10 Perbarui `docs/cli.md`, `docs/tutorial.md`, dan `docs/arsitektur.md`.
+- [ ] 17.11 Buat laporan `docs/laporan/fase-17-tooling-v2.md`.
+- [ ] 17.12 Commit: `feat(tooling): CLI dan tooling v2`.
+
+### Fase 18: Kompatibilitas, Migrasi, dan Pengujian Menyeluruh
+
+- [ ] 18.1 Siapkan fixture program, modul, manifest, dan lock v1; fixture non-breaking harus tetap lulus tanpa perubahan, sedangkan fixture breaking harus lulus setelah dimigrasi.
+- [ ] 18.2 Uji `idn migrasi --check` dan `idn migrasi` pada seluruh fixture; verifikasi idempotensi, perubahan yang dilaporkan, kegagalan yang jelas sebelum migrasi, dan hasil setelah migrasi. Uji `--kompatibel-v1` hanya jika flag tersebut diimplementasikan.
+- [ ] 18.3 Uji seluruh contoh `.idn`, termasuk `examples/modul/` dan `examples/paket/`.
+- [ ] 18.4 Jalankan `go test ./... -coverprofile=coverage.out` dan capai minimal 80%.
+- [ ] 18.5 Jalankan `golangci-lint run` dan perbaiki semua isu.
+- [ ] 18.6 Jalankan fuzz lexer dan parser masing-masing minimal 30 detik.
+- [ ] 18.7 Jalankan benchmark evaluator/VM dan bandingkan dengan baseline v1.1.2.
+- [ ] 18.8 Uji test end-to-end binary untuk `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, dan `version`.
+- [ ] 18.9 Uji skenario error: berkas tidak ada, sintaks salah, runtime error, impor melingkar, error paket, dan input EOF.
+- [ ] 18.10 Uji batas eksekusi: rekursi dalam, struktur siklus, dan input tidak valid agar tidak crash.
+- [ ] 18.11 Verifikasi semua versi turunan sinkron: `version.Version`, output CLI, `serverInfo.version` LSP, default installer, nama aset/docs, dan tag rilis.
+- [ ] 18.12 Buat test/skrip `verify-version` (misalnya target Makefile + test Go) yang gagal bila versi aplikasi/installer/dokumen kunci tidak cocok; lengkapi CI agar menjalankannya.
+- [ ] 18.13 Pastikan matriks kompatibilitas v1/v2 (program, modul, paket, lock, cache) lulus atau memiliki kegagalan yang terdokumentasi.
+- [ ] 18.14 Buat laporan `docs/laporan/fase-18-pengujian-v2.md`.
+- [ ] 18.15 Commit: `test: pengujian menyeluruh v2`.
+
+### Fase 19: Dokumentasi, Contoh, dan Panduan Migrasi
+
+- [ ] 19.1 Perbarui `README.md`: fitur v2, instalasi, contoh, dan bagian rilis.
+- [ ] 19.2 Perbarui `docs/bahasa.md`, `docs/tutorial.md`, `docs/arsitektur.md`, `docs/cli.md`, `docs/instalasi.md`, dan `docs/paket.md`.
+- [ ] 19.3 Buat `docs/migrasi-v1-ke-v2.md` berisi breaking change, contoh `idn migrasi [--check]`, langkah migrasi manual, batas `--kompatibel-v1` bila ada, matriks kompatibilitas v1/v2, serta daftar versi komponen (aplikasi, schema manifest/lock, protokol LSP, format VM). Tegaskan v2 default dan tidak ada dual-runtime permanen.
+- [ ] 19.4 Perbarui atau tambah contoh di `examples/`; daftarkan di `examples/README.md`.
+- [ ] 19.5 Pastikan semua contoh diverifikasi test otomatis.
+- [ ] 19.6 Tambahkan entri `[Unreleased]` di `CHANGELOG.md` selama pengembangan.
+- [ ] 19.7 Perbarui `CONTRIBUTING.md` untuk alur kontribusi dan rilis v2.
+- [ ] 19.8 Perbarui `docs/arsitektur.md` untuk arsitektur dan perilaku baru.
+- [ ] 19.9 Perbarui `AGENTS.md` atau buat `AGENTS-v2.md` agar aturan prompt, fase, dan rilis sesuai v2.
+- [ ] 19.10 Buat laporan `docs/laporan/fase-19-dokumentasi-v2.md`.
+- [ ] 19.11 Commit: `docs: dokumentasi dan contoh v2`.
+
+### Fase 20: Rilis v2.0.0
+
+- [ ] 20.1 Jalankan ulang `go test ./...`, coverage, `golangci-lint run`, fuzz, benchmark, dan `verify-version`; pastikan semua lulus.
+- [ ] 20.2 Naikkan `version/version.go` menjadi `2.0.0`.
+- [ ] 20.3 Perbarui default `AppVersion` di `installer/idn.iss` menjadi `2.0.0`.
+- [ ] 20.4 Perbarui versi terbaru di `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/cli.md`, `docs/instalasi.md`, `docs/arsitektur.md`, serta tautan unduhan dan nama aset `idn_2.0.0_*`.
+- [ ] 20.5 Pastikan `cmd/idn` dan `lsp` tidak memiliki versi literal; test memakai `version.Version`; default installer dan dokumen kunci lulus `verify-version`.
+- [ ] 20.6 Tambahkan guard di workflow Release yang memastikan tag (`v` + `version.Version`) sama dengan nama ref tag sebelum build dan installer; workflow harus gagal jika tidak cocok.
+- [ ] 20.7 Jalankan `goreleaser check` dan `goreleaser release --snapshot --clean`; verifikasi 6 target terbangun dengan versi `2.0.0-next`.
+- [ ] 20.8 Commit: `chore(release): v2.0.0`.
+- [ ] 20.9 Minta persetujuan pengguna sebelum membuat dan mendorong tag `v2.0.0`.
+- [ ] 20.10 Buat tag anotasi `v2.0.0` pada commit rilis, push `master` dan tag ke remote.
+- [ ] 20.11 Pantau workflow Release; pastikan job `release` dan `installer` sukses.
+- [ ] 20.12 Verifikasi aset rilis: 6 arsip target, `idn_2.0.0_windows_amd64_setup.exe`, dan `checksums.txt`; unduh dan cocokkan checksum.
+- [ ] 20.13 Jalankan binary Linux hasil rilis: `idn version` -> `IDN v2.0.0`, `eval "6 * 7"` -> `42`, dan LSP `serverInfo.version` -> `2.0.0`.
+- [ ] 20.14 Verifikasi installer Windows: PE32 valid, shortcut membuka REPL, `PATH` ditambahkan saat install dan dihapus saat uninstall.
+- [ ] 20.15 Buat branch `release-v2.0.0` pada commit tag dan push ke `origin`; verifikasi CI branch.
+- [ ] 20.16 Perbarui `docs/laporan/fase-10-peningkatan.md` (bagian rilis v2) atau buat laporan rilis v2, serta `docs/laporan/laporan-akhir.md`.
+- [ ] 20.17 Commit dan push `docs(laporan): perbarui laporan rilis v2.0.0`; verifikasi CI.
+- [ ] 20.18 Jangan pindahkan tag atau menulis ulang riwayat yang sudah di-push.
+
+## 5. Berkas Wajib Diperbarui Saat Versi 2.0.0
+
+| Berkas | Yang diperbarui |
+|---|---|
+| `version/version.go` | Konstanta `Version = "2.0.0"` |
+| `cmd/idn/cli.go`, `cmd/idn/migrasi.go` | Tetap memakai `version.Version`; implementasikan `idn migrasi [--check]`; flag `--kompatibel-v1` terbatas bila disepakati |
+| `cmd/idn/cli_test.go`, `cmd/idn/e2e_test.go` | Test versi memakai `version.Version`; ekspektasi `IDN v2.0.0` |
+| `lsp/lsp.go`, `lsp/lsp_test.go` | `serverInfo.version` memakai `version.Version`; test versi v2 |
+| `installer/idn.iss` | Default `AppVersion` 2.0.0; shortcut REPL dan `PATH` dipertahankan |
+| `go.mod`, dokumentasi/CI | Pastikan versi Go minimum, Makefile, CI, dan dokumentasi saling kompatibel |
+| `Makefile`, test versi | Tambahkan target `verify-version` yang memeriksa kesinkronan versi aplikasi/installer/dokumen kunci |
+| `.goreleaser.yml` | Verifikasi template versi/arsip tetap dinamis untuk tag v2.0.0 |
+| `.github/workflows/release.yml` | Guard tag == `v` + `version.Version`; verifikasi job `release` dan `installer` memakai tag dinamis |
+| `.github/workflows/ci.yml` | Jalankan `verify-version` dan test kesinkronan versi |
+| `README.md` | Tautan rilis v2.0.0, nama installer, fitur, bagian rilis |
+| `CHANGELOG.md` | Entri `[2.0.0]` dan tautan release |
+| `CONTRIBUTING.md` | Contoh commit rilis menjadi `v2.0.0` |
+| `docs/cli.md` | Judul, contoh output versi, `serverInfo.version` |
+| `docs/instalasi.md` | URL rilis, nama aset `idn_2.0.0_*`, output versi, `/DAppVersion=2.0.0` |
+| `docs/arsitektur.md` | Perubahan arsitektur, versi, perilaku installer/tooling |
+| `docs/tutorial.md`, `docs/paket.md`, `docs/bahasa.md` | Fitur, contoh, dan migrasi v2 |
+| `docs/migrasi-v1-ke-v2.md` | Panduan breaking change dan langkah migrasi |
+| `AGENTS.md` atau `AGENTS-v2.md` | Aturan kerja dan fase untuk v2 |
+| `examples/` | Contoh diperbarui/ditambah dan diverifikasi test |
+| `docs/laporan/` | Laporan fase 11–20 dan laporan rilis/akhir |
+
+Catatan: referensi `v1.1.1`, `v1.1.2`, dan `v1.0.0` di `CHANGELOG.md`, pengumuman rilis lama di `README.md`, laporan fase lama, dan fixture manifest paket tidak ikut diubah kecuali memang bagian dari migrasi data.
+
+## 6. Laporan Fase
+
+Simpan laporan terpisah di `docs/laporan/`:
+
+| Fase | Nama berkas |
+|---|---|
+| 11 | `fase-11-audit-v2.md` |
+| 12 | `fase-12-bahasa-v2.md` |
+| 13 | `fase-13-evaluator-v2.md` |
+| 14 | `fase-14-vm-v2.md` |
+| 15 | `fase-15-stdlib-v2.md` |
+| 16 | `fase-16-paket-v2.md` |
+| 17 | `fase-17-tooling-v2.md` |
+| 18 | `fase-18-pengujian-v2.md` |
+| 19 | `fase-19-dokumentasi-v2.md` |
+| 20 | `fase-20-rilis-v2.md` |
+
+Setiap laporan memuat tanggal, status, pekerjaan selesai, berkas yang diubah, hasil test/lint/coverage, bug yang diperbaiki, commit, kendala, dan langkah berikutnya.
+
+## 7. Fase 21 (Opsional): Pasca-v2
+
+- [ ] 21.1 Hapus flag `--kompatibel-v1` dan kode fallback terbatas setelah masa deprecation berakhir; pertahankan `idn migrasi` untuk proyek lama.
+- [ ] 21.2 Optimasi performa VM berdasarkan hasil benchmark v2.
+- [ ] 21.3 Tingkatkan LSP (inkremental sync, fitur editor lanjutan) bila diperlukan.
+- [ ] 21.4 Dokumentasikan prosedur rilis patch `v2.x`.
+- [ ] 21.5 Evaluasi umpan balik pengguna dan susun rilis `v2.1.0`.
