@@ -178,8 +178,8 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 - [x] 18.11 Semua versi turunan sinkron: `version.Version`, output CLI, `serverInfo.version`, default installer, nama aset/docs, dan tautan tag rilis.
 - [x] 18.12 Dibuat `TestVersionConsistency` di `version/version_test.go`, target Makefile `verify-version`, dan langkah CI `make verify-version`.
 - [x] 18.13 Matriks kompatibilitas program, modul, paket, lock, dan rebuild cache lulus tanpa kegagalan.
-- [ ] 18.14 Buat laporan `docs/laporan/fase-18-pengujian-v2.md`.
-- [ ] 18.15 Commit: `test: pengujian menyeluruh v2`.
+- [x] 18.14 Buat laporan `docs/laporan/fase-18-pengujian-v2.md`.
+- [x] 18.15 Commit: `test: pengujian menyeluruh v2`.
 
 ### Fase 19: Dokumentasi, Contoh, dan Panduan Migrasi
 
