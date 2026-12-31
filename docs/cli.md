@@ -3,7 +3,7 @@
 Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, package manager, dan REPL.
 
 ```text
-Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|version> [argumen]
+Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|version> [argumen]
 ```
 
 `idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v1.1.2`.
@@ -125,9 +125,23 @@ idn paket help
 
 `<sumber>` harus diawali `path:` atau `git:`. Lihat `docs/paket.md` untuk format manifest, lock, cache, dan alur lengkap.
 
+## `migrasi`
+
+```bash
+idn migrasi --check .
+idn migrasi .
+idn migrasi --check main.idn idn.toml
+```
+
+Memeriksa dan memigrasikan berkas `.idn`, `idn.toml`, dan `idn.lock` ke format IDN v2. Tanpa path, direktori kerja saat ini diperiksa secara rekursif; direktori `.git`, `.idn`, dan `vendor` dilewati.
+
+- `--check` atau `-c` hanya memeriksa dan tidak mengubah berkas.
+- Untuk IDN v2.0.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
+- Berkas yang tidak didukung atau error validasi menghasilkan exit code `1`.
+
 ## Exit Code
 
 | Kode | Arti |
 |---|---|
 | `0` | Berhasil |
-| `1` | Kesalahan penggunaan, berkas tidak ditemukan, error sintaks/runtime, check format gagal, atau error LSP/paket |
+| `1` | Kesalahan penggunaan, berkas tidak ditemukan, error sintaks/runtime, check format gagal, error LSP/paket, atau validasi migrasi gagal |

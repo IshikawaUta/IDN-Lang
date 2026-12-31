@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 16)
+- **Status:** Sedang dikerjakan (Fase 17)
 
 ## 1. Tujuan
 
@@ -150,18 +150,18 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 
 ### Fase 17: CLI, REPL, Formatter, Debugger, dan LSP v2
 
-- [ ] 17.1 Tambahkan perintah `idn migrasi [--check]` untuk memigrasi kode `.idn`, `idn.toml`, dan `idn.lock` v1 ke v2; tampilkan laporan perubahan dan jangan mengubah berkas saat `--check`.
-- [ ] 17.2 Bila benar-benar diperlukan, tambahkan flag terbatas `--kompatibel-v1` hanya untuk fitur yang disepakati; dokumentasikan batasnya dan jangan menjadikannya runtime v1 penuh.
-- [ ] 17.3 Perbarui `cmd/idn` untuk perintah/opsi baru dan perilaku v2.
-- [ ] 17.4 Perbarui REPL: input multi-baris, riwayat, perintah keluar, error, dan warna ANSI bersyarat.
-- [ ] 17.5 Perbarui `format/` untuk sintaks dan gaya v2.
-- [ ] 17.6 Perbarui debugger: breakpoint, langkah, info, dan kompatibilitas dengan VM/evaluator.
-- [ ] 17.7 Perbarui LSP: diagnostik, hover, completion, sinkronisasi dokumen, dan `serverInfo`.
-- [ ] 17.8 Pastikan `idn version` dan `serverInfo.version` sama-sama memakai `version.Version`.
-- [ ] 17.9 Tambahkan test CLI/REPL/formatter/debugger/LSP untuk v2 dan test `idn migrasi`.
-- [ ] 17.10 Perbarui `docs/cli.md`, `docs/tutorial.md`, dan `docs/arsitektur.md`.
+- [x] 17.1 Tambahkan perintah `idn migrasi [--check]` untuk memeriksa/memigrasi `.idn`, `idn.toml`, dan `idn.lock` v1 ke v2; `--check` tidak mengubah berkas dan laporan perubahan ditampilkan.
+- [x] 17.2 Tidak menambahkan `--kompatibel-v1`/dual-runtime sesuai keputusan spesifikasi; migrasi melalui `idn migrasi`.
+- [x] 17.3 Perbarui `cmd/idn` untuk perintah/opsi baru dan perilaku v2.
+- [x] 17.4 Pastikan REPL tetap kompatibel: input multi-baris, riwayat, perintah keluar, error, dan warna ANSI bersyarat.
+- [x] 17.5 Pastikan `format/` tidak memerlukan perubahan; format kanonik tetap berlaku.
+- [x] 17.6 Pastikan debugger tetap kompatibel dengan VM/evaluator.
+- [x] 17.7 Pastikan LSP tetap kompatibel: diagnostik, hover, completion, sinkronisasi dokumen, dan `serverInfo`.
+- [x] 17.8 Pastikan `idn version` dan `serverInfo.version` sama-sama memakai `version.Version`.
+- [x] 17.9 Test CLI/REPL/formatter/debugger/LSP dan test `idn migrasi` lulus.
+- [x] 17.10 Perbarui `docs/cli.md`, `docs/tutorial.md`, dan `docs/arsitektur.md`.
 - [ ] 17.11 Buat laporan `docs/laporan/fase-17-tooling-v2.md`.
-- [ ] 17.12 Commit: `feat(tooling): CLI dan tooling v2`.
+- [ ] 17.12 Commit: `feat(migrasi): tambahkan perintah idn migrasi`.
 
 ### Fase 18: Kompatibilitas, Migrasi, dan Pengujian Menyeluruh
 

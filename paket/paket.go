@@ -635,6 +635,10 @@ func LoadLock(dir string) (*Lock, error) {
 	if err != nil {
 		return nil, err
 	}
+	return ParseLock(data)
+}
+
+func ParseLock(data []byte) (*Lock, error) {
 	lock := &Lock{}
 	for number, line := range strings.Split(string(data), "\n") {
 		line = strings.TrimSuffix(line, "\r")

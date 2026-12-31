@@ -318,7 +318,18 @@ idn paket pasang
 idn run main.idn
 ```
 
-## 13. Lanjut Membaca
+## 13. Migrasi ke IDN v2
+
+IDN v2.0.0 mempertahankan sintaks bahasa serta skema `idn.toml`/`idn.lock` v1. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
+
+```bash
+idn migrasi --check .
+idn migrasi .
+```
+
+`--check` tidak mengubah berkas. Pada v2.0.0 belum ada transformasi wajib; perintah memvalidasi `.idn`, `idn.toml`, dan `idn.lock`, lalu melaporkan berkas yang kompatibel atau error yang perlu diperbaiki.
+
+## 14. Lanjut Membaca
 
 - `docs/instalasi.md` untuk instalasi dari rilis, installer Windows, checksum, dan build dari sumber.
 - `docs/cli.md` untuk referensi lengkap seluruh perintah CLI, REPL, debugger, formatter, VM, dan LSP.

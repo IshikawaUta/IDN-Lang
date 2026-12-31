@@ -140,6 +140,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - `debug` menjalankan program dengan prompt debugger interaktif.
 - `lsp` menjalankan server LSP melalui stdio.
 - `paket` mengelola `idn.toml`, `idn.lock`, dan `.idn/paket/`.
+- `migrasi` memeriksa/memigrasikan `.idn`, `idn.toml`, dan `idn.lock`; `--check` tidak menulis berkas.
 - Warna ANSI hanya aktif jika stream tujuan TTY dan `NO_COLOR` tidak ada.
 - Exit code non-nol untuk error pada `run`/`eval` dan kesalahan penggunaan.
 
@@ -187,6 +188,13 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - `installer/idn.iss` adalah skrip Inno Setup 6.7.1 yang memasang `idn.exe` dan `idn.ico`, membuat shortcut Start Menu/Desktop yang membuka REPL (`idn repl`), menambahkan direktori instalasi ke `PATH` sistem secara otomatis, menghapus entri `PATH` saat uninstall, serta menulis uninstaller.
 - Workflow `Release` memiliki job `release` (GoReleaser membangun 6 arsip target dan `checksums.txt`) dan job `installer` (Windows) yang mengunduh arsip Windows amd64, menjalankan `ISCC.exe`, menambahkan checksum installer ke `checksums.txt`, lalu mengunggah keduanya ke GitHub Release.
 - `examples/examples_test.go` memverifikasi seluruh contoh `.idn` dan menyalin `examples/paket/` ke direktori sementara untuk menguji alur `paket.Install` dan `RegisterPackageModule`.
+
+### 9.8 Migrasi
+
+- `cmd/idn/migrasi.go` menyediakan `idn migrasi [--check] [path...]`.
+- Direktori dipindai rekursif untuk berkas `.idn`, `idn.toml`, dan `idn.lock`; `.git`, `.idn`, dan `vendor` dilewati.
+- Validasi `.idn` memakai lexer/parser, `idn.toml` memakai `paket.ParseManifest`, dan `idn.lock` memakai `paket.ParseLock`.
+- `--check` tidak menulis berkas. Pada v2.0.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
 
 ## 10. Pengujian
 
