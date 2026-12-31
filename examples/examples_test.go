@@ -111,6 +111,7 @@ func TestExamples(t *testing.T) {
 		{"refleksi.idn", "", nil,
 			"Produk\n[\"harga\", \"nama\"]\n[\"diskon\", \"init\", \"label\"]\nbenar\nBuku: 80000\n60000\nBuku: 100000\n"},
 		{"modul/main.idn", "", nil, "Halo, IDN!\nKuadrat 7: 49\nVersi modul: 1.0\n"},
+		{"kompatibel_v2.idn", "", nil, "IDN v2 kompatibel: program, modul, paket\n"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

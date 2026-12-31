@@ -13,13 +13,25 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Penanganan error: `coba`, `tangkap`, `lempar`.
 - Impor modul bawaan (`matematika`, `waktu`, `berkas`, `refleksi`), modul lokal relatif, dan paket.
 - Pustaka bawaan untuk daftar, teks, peta, input/output, dan berkas.
-- CLI `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, dan `version`; REPL mendukung input multi-baris dan riwayat.
+- CLI `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, dan `version`; REPL mendukung input multi-baris dan riwayat.
 - Pesan error sintaks dan runtime berbahasa Indonesia dengan jejak pemanggilan.
 - Batas kedalaman rekursi, kedalaman parsing, dan penanganan struktur data siklus.
 - Mixin kelas melalui `campur` dengan urutan pencarian metode yang deterministik.
 - Modul `refleksi` untuk inspeksi kelas, metode, field, dan pemanggilan metode dinamis.
 - Package manager sederhana (`idn paket`) dengan manifest `idn.toml`, lock `idn.lock`, dan cache `.idn/paket/`.
 - Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp`.
+- Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
+
+## Persiapan v2.0.0
+
+Rilis stabil terbaru saat ini adalah **v1.1.2**. IDN **v2.0.0** sedang disiapkan dengan cakupan minimal: tidak ada breaking change sintaks/semantik bahasa dan skema `idn.toml`/`idn.lock` tetap v1, sehingga program v1 berjalan tanpa perubahan.
+
+Fitur transisi yang sudah tersedia di kode sumber:
+
+- Perintah `idn migrasi --check .` untuk validasi tanpa mengubah berkas dan `idn migrasi .` untuk menjalankan migrasi yang idempoten.
+- Fixture dan test kompatibilitas program, modul, paket, lock, serta rebuild cache.
+- `make verify-version` untuk memastikan `version.Version`, installer, dan dokumen kunci sinkron.
+- Panduan lengkap: [`docs/migrasi-v1-ke-v2.md`](docs/migrasi-v1-ke-v2.md).
 
 ## Instalasi
 
@@ -48,6 +60,8 @@ Atau gunakan `make build`.
 ./bin/idn debug examples/halo.idn
 ./bin/idn lsp
 ./bin/idn paket init
+./bin/idn migrasi --check .
+./bin/idn migrasi .
 ./bin/idn version
 ```
 
@@ -91,6 +105,7 @@ cetak(t.jumlah())
 
 - `make build` - membangun binary `bin/idn`.
 - `make test` - menjalankan semua test Go.
+- `make verify-version` - memeriksa sinkronisasi versi aplikasi, installer, dan dokumen kunci.
 - `make lint` - menjalankan `golangci-lint run`.
 - `make run FILE=examples/halo.idn` - menjalankan contoh.
 - `make repl` - menjalankan REPL.
@@ -111,7 +126,7 @@ format/       formatter sumber IDN
 paket/        package manager (manifest, lock, cache)
 vm/           compiler dan bytecode VM
 lsp/          server Language Server Protocol
-version/      sumber versi tunggal untuk CLI dan LSP
+version/      sumber versi tunggal untuk CLI/LSP dan test gate versi
 assets/       ikon dan aset rilis
 installer/    skrip installer Windows (Inno Setup)
 examples/     contoh program .idn dan test otomatis
@@ -126,7 +141,8 @@ docs/         dokumentasi dan laporan per fase
 - [`docs/tutorial.md`](docs/tutorial.md) - tutorial bertahap.
 - [`docs/paket.md`](docs/paket.md) - panduan package manager, manifest, lock, dan cache.
 - [`docs/arsitektur.md`](docs/arsitektur.md) - panduan kontributor dan arsitektur interpreter.
-- [`examples/README.md`](examples/README.md) - daftar lengkap contoh program dan cara menjalankannya.
+- [`docs/migrasi-v1-ke-v2.md`](docs/migrasi-v1-ke-v2.md) - panduan migrasi v1 ke v2, `idn migrasi`, dan matriks kompatibilitas.
+- [`examples/README.md`](examples/README.md) - daftar lengkap contoh program dan cara menjalankannya, termasuk `examples/kompatibel_v2.idn`.
 - [`CHANGELOG.md`](CHANGELOG.md) - riwayat perubahan setiap versi.
 
 ## Pengujian dan Lint
@@ -134,8 +150,13 @@ docs/         dokumentasi dan laporan per fase
 ```bash
 go test ./...
 go test ./... -cover -coverprofile=coverage.out
+make verify-version
 golangci-lint run
 ```
+
+Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`.
+
+Rilis stabil terbaru adalah **v1.1.2**. Rilis **v2.0.0** masih dalam pengembangan dan belum diterbitkan; pantau `docs/migrasi-v1-ke-v2.md`, `CHANGELOG.md` bagian `[Unreleased]`, dan `TODO-v2.md`.
 
 ## Rilis v1.1.2
 

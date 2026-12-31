@@ -329,11 +329,22 @@ idn migrasi .
 
 `--check` tidak mengubah berkas. Pada v2.0.0 belum ada transformasi wajib; perintah memvalidasi `.idn`, `idn.toml`, dan `idn.lock`, lalu melaporkan berkas yang kompatibel atau error yang perlu diperbaiki.
 
+Setelah lolos `--check`, bangun ulang cache bila perlu dan verifikasi program di kedua backend:
+
+```bash
+idn paket pasang
+idn run main.idn
+idn vm main.idn
+```
+
+Jika memakai proyek paket, hapus `.idn/paket/` sebelum `idn paket pasang` saat ragu terhadap cache lama. Langkah lengkap, breaking change (tidak ada untuk v2.0.0), daftar versi komponen, dan batas `--kompatibel-v1` ada di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Contoh program v2 yang tetap kompatibel tersedia di [`examples/kompatibel_v2.idn`](../examples/kompatibel_v2.idn).
+
 ## 14. Lanjut Membaca
 
 - `docs/instalasi.md` untuk instalasi dari rilis, installer Windows, checksum, dan build dari sumber.
 - `docs/cli.md` untuk referensi lengkap seluruh perintah CLI, REPL, debugger, formatter, VM, dan LSP.
 - `docs/paket.md` untuk panduan package manager.
+- `docs/migrasi-v1-ke-v2.md` untuk panduan migrasi v1 ke v2 dan matriks kompatibilitas.
 - `docs/bahasa.md` untuk referensi bahasa lengkap.
 - `docs/arsitektur.md` untuk kontributor.
 - `examples/README.md` untuk daftar seluruh contoh yang sudah diverifikasi.

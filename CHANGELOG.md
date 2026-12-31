@@ -4,6 +4,23 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Ditambahkan
+
+- Perintah `idn migrasi [--check] [path...]` untuk memeriksa dan memvalidasi `.idn`, `idn.toml`, dan `idn.lock`; mode `--check` tidak mengubah berkas dan pada v2.0.0 belum ada transformasi wajib.
+- Fixture kompatibilitas v1 di `cmd/idn/testdata/v1/` untuk program, modul, manifest, lock, paket, rebuild cache, serta test migrasi dan error.
+- Test end-to-end binary untuk `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, `version`, dan skenario error.
+- Gate `verify-version`: `TestVersionConsistency`, target Makefile `make verify-version`, dan langkah CI yang memeriksa sinkronisasi versi aplikasi, installer, serta dokumen kunci.
+- Panduan migrasi `docs/migrasi-v1-ke-v2.md`, contoh `examples/kompatibel_v2.idn`, dan fixture/kompatibilitas v2.
+- Kebijakan kompatibilitas v2 di `docs/bahasa.md`, `docs/paket.md`, `docs/arsitektur.md`, `CONTRIBUTING.md`, dan `AGENTS.md`.
+
+### Diubah
+
+- CI menjalankan `make verify-version` sebelum `go test ./...`.
+- Dokumentasi README, tutorial, CLI, instalasi, paket, arsitektur, dan kontribusi diperbarui untuk transisi v1 ke v2.
+- Tidak ada perubahan breaking pada sintaks bahasa, modul lokal, maupun skema `idn.toml`/`idn.lock` v1; cache `.idn/paket/` boleh dibangun ulang dan format bytecode/VM internal tidak dijamin kompatibel.
+
 ## [1.1.2] - 2026-12-31
 
 ### Diperbaiki
@@ -73,6 +90,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[Unreleased]: https://github.com/IshikawaUta/IDN-Lang/compare/v1.1.2...HEAD
 [1.1.2]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2
 [1.1.1]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1
 [1.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.0

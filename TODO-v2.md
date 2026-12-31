@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 18)
+- **Status:** Sedang dikerjakan (Fase 19)
 
 ## 1. Tujuan
 
@@ -183,15 +183,15 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 
 ### Fase 19: Dokumentasi, Contoh, dan Panduan Migrasi
 
-- [ ] 19.1 Perbarui `README.md`: fitur v2, instalasi, contoh, dan bagian rilis.
-- [ ] 19.2 Perbarui `docs/bahasa.md`, `docs/tutorial.md`, `docs/arsitektur.md`, `docs/cli.md`, `docs/instalasi.md`, dan `docs/paket.md`.
-- [ ] 19.3 Buat `docs/migrasi-v1-ke-v2.md` berisi breaking change, contoh `idn migrasi [--check]`, langkah migrasi manual, batas `--kompatibel-v1` bila ada, matriks kompatibilitas v1/v2, serta daftar versi komponen (aplikasi, schema manifest/lock, protokol LSP, format VM). Tegaskan v2 default dan tidak ada dual-runtime permanen.
-- [ ] 19.4 Perbarui atau tambah contoh di `examples/`; daftarkan di `examples/README.md`.
-- [ ] 19.5 Pastikan semua contoh diverifikasi test otomatis.
-- [ ] 19.6 Tambahkan entri `[Unreleased]` di `CHANGELOG.md` selama pengembangan.
-- [ ] 19.7 Perbarui `CONTRIBUTING.md` untuk alur kontribusi dan rilis v2.
-- [ ] 19.8 Perbarui `docs/arsitektur.md` untuk arsitektur dan perilaku baru.
-- [ ] 19.9 Perbarui `AGENTS.md` atau buat `AGENTS-v2.md` agar aturan prompt, fase, dan rilis sesuai v2.
+- [x] 19.1 `README.md` diperbarui: fitur migrasi/gate v2, persiapan v2.0.0, instalasi tetap menunjuk rilis stabil v1.1.2, contoh, perintah make, struktur, dokumentasi, dan bagian rilis.
+- [x] 19.2 `docs/bahasa.md`, `docs/tutorial.md`, `docs/arsitektur.md`, `docs/cli.md`, `docs/instalasi.md`, dan `docs/paket.md` diperbarui untuk v2 dan migrasi.
+- [x] 19.3 `docs/migrasi-v1-ke-v2.md` dibuat: breaking change, contoh `idn migrasi`, langkah manual, batas `--kompatibel-v1`, matriks kompatibilitas, versi komponen, v2 default tanpa dual-runtime.
+- [x] 19.4 Contoh `examples/kompatibel_v2.idn` ditambahkan dan didaftarkan di `examples/README.md`.
+- [x] 19.5 Semua contoh `.idn`, modul, dan paket diverifikasi test otomatis; contoh v2 baru lulus.
+- [x] 19.6 Entri `[Unreleased]` ditambahkan di `CHANGELOG.md` beserta tautan perbandingan.
+- [x] 19.7 `CONTRIBUTING.md` diperbarui dengan gate versi, alur rilis v2, verifikasi, dan aturan tag/tidak force push.
+- [x] 19.8 `docs/arsitektur.md` diperbarui dengan gate versi, test kompatibilitas, migrasi, dan kebijakan kompatibilitas v2.
+- [x] 19.9 `AGENTS.md` diperbarui dengan aturan IDN v2 untuk fase, verifikasi, versi, migrasi, rilis, dan pelaporan.
 - [ ] 19.10 Buat laporan `docs/laporan/fase-19-dokumentasi-v2.md`.
 - [ ] 19.11 Commit: `docs: dokumentasi dan contoh v2`.
 

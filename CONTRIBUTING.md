@@ -27,10 +27,13 @@ make build
 ## Menjalankan Test
 
 ```bash
+make verify-version
 go test ./...
 go test ./... -cover -coverprofile=coverage.out
 go tool cover -func=coverage.out
 ```
+
+`make verify-version` harus lulus sebelum perubahan yang mengubah versi, installer, atau dokumen rilis.
 
 Test fuzz:
 
@@ -62,7 +65,8 @@ go test ./evaluator -run '^$' -bench BenchmarkFibonacci -benchmem
 - `format` dan `paket` hanya bergantung pada pustaka standar Go.
 - `vm` boleh memakai `ast`, `object`, `evaluator`, `parser`, `lexer`, dan `token`.
 - `lsp` memakai `lexer`, `parser`, dan `version`; CLI menggabungkan semua paket di `cmd/idn`.
-- `version` adalah sumber tunggal nomor versi untuk CLI dan LSP; jangan menulis versi literal di paket lain.
+- `version` adalah sumber tunggal nomor versi untuk CLI dan LSP; jangan menulis versi literal di paket lain. Jalankan `make verify-version` setelah mengubah versi atau dokumen rilis.
+- v2.0.0 tidak memiliki dual-runtime atau flag `--kompatibel-v1`; perubahan kompatibilitas didokumentasikan di `docs/migrasi-v1-ke-v2.md` dan divalidasi oleh `idn migrasi`.
 - `assets/` menyimpan ikon resmi; `installer/idn.iss` adalah sumber installer Windows.
 - Jaga agar `lexer`, `parser`, `object`, dan `evaluator` tetap terpisah sesuai tanggung jawabnya.
 - Jelaskan keputusan desain yang ambigu di `docs/bahasa.md`.
@@ -77,20 +81,31 @@ fix(parser): perbaiki ...
 docs: perbarui ...
 test: tambahkan ...
 chore(release): v1.1.2
+chore(release): v2.0.0
 ```
+
+## Alur Rilis v2
+
+1. Pastikan `make verify-version`, `go test ./...`, `golangci-lint run`, fuzz, benchmark, dan snapshot GoReleaser lulus.
+2. Naikkan `version/version.go`, default `AppVersion` di `installer/idn.iss`, serta versi terbaru di `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/cli.md`, `docs/instalasi.md`, dan `docs/arsitektur.md`.
+3. Buat commit rilis `chore(release): v2.0.0` dan pastikan `make verify-version` lulus.
+4. Minta persetujuan pengguna sebelum membuat atau mendorong tag. Tag rilis wajib `v` + `version.Version` (`v2.0.0`) dan dipasang pada commit rilis; jangan memindahkan tag yang sudah terbit atau force push.
+5. Workflow Release harus memverifikasi kecocokan tag sebelum build; jangan merilis bila tag dan `version.Version` berbeda.
+6. Untuk rilis v2, aset memakai nama `idn_2.0.0_*`; perbarui tautan unduhan dan nama aset installer di dokumentasi pada commit rilis.
 
 ## Pull Request
 
 1. Buat branch dari `master`.
 2. Sertakan test untuk perubahan fitur atau perbaikan bug.
-3. Jalankan `go test ./...` dan `golangci-lint run`.
+3. Jalankan `make verify-version`, `go test ./...`, dan `golangci-lint run`.
 4. Perbarui dokumentasi bila perilaku bahasa atau CLI berubah.
 5. Jelaskan perubahan dan hasil test pada deskripsi PR.
 
 ## Laporan Perubahan
 
 - Perubahan perilaku bahasa wajib dicatat di `docs/bahasa.md` bila relevan.
-- Perubahan besar dicatat di `CHANGELOG.md`.
+- Perubahan kompatibilitas dan migrasi dicatat di `docs/migrasi-v1-ke-v2.md`.
+- Perubahan besar dicatat di `CHANGELOG.md`; selama pengembangan v2 tambahkan entri di bagian `[Unreleased]`.
 - Jangan meng-commit kredensial atau berkas rahasia.
 
 ## Lisensi

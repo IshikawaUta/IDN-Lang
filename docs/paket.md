@@ -4,6 +4,15 @@ Package manager IDN tersedia melalui perintah `idn paket`. Implementasinya berad
 
 Skema `idn.toml` dan `idn.lock` v1 tetap dipakai pada IDN v2.0.0. Cache `.idn/paket/` boleh dihapus dan dibangun ulang dengan `idn paket pasang`; jangan menyimpan data permanen di dalam cache.
 
+Untuk memeriksa proyek sebelum upgrade ke v2.0.0:
+
+```bash
+idn migrasi --check .
+idn migrasi .
+```
+
+`idn migrasi` memvalidasi manifest dan lock tanpa mengubah schema; lihat [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md).
+
 ## 1. Mulai Cepat
 
 Dari direktori proyek:

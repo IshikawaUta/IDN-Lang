@@ -6,6 +6,8 @@ Dokumen ini menjelaskan sintaks, keyword, operator, tipe, semantik, dan keputusa
 
 Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.0.0. Rilis v2.0.0 tidak merencanakan perubahan sintaks atau semantik bahasa; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
 
+Panduan transisi, perintah `idn migrasi`, dan matriks kompatibilitas lengkap tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v2.0.0 adalah runtime default.
+
 ## 1. Berkas dan Komentar
 
 Berkas sumber IDN berekstensi `.idn`. Komentar satu baris diawali `#` atau `//` dan berlaku sampai akhir baris.
@@ -354,3 +356,4 @@ Keputusan untuk hal yang ambigu:
 - LSP `idn lsp` menyediakan sinkronisasi dokumen penuh, diagnostik sintaks, hover, dan completion.
 - Debugger `idn debug` memakai hook per statement dengan perintah `langkah`, `lanjut`, breakpoint, `info`, dan `keluar`.
 - VM bytecode tersedia melalui `idn vm <berkas>` atau `idn run --vm <berkas>`.
+- Migrasi v2 memakai `idn migrasi [--check]`; tidak ada `--kompatibel-v1` atau dual-runtime. Rincian ada di `docs/migrasi-v1-ke-v2.md`.

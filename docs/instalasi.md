@@ -131,6 +131,18 @@ Halo, dunia!
 
 `idn lsp` melaporkan `serverInfo.version` yang sama dengan `idn version`.
 
+### 6.1 Menyiapkan Proyek untuk v2.0.0
+
+Rilis stabil yang diunduh dari halaman rilis saat ini adalah v1.1.2. Jika kode sumber atau binary v2.0.0 sudah tersedia, periksa proyek sebelum menjalankannya:
+
+```bash
+idn migrasi --check .
+idn migrasi .
+idn paket pasang
+```
+
+`--check` tidak mengubah berkas. Pada v2.0.0 sintaks bahasa serta skema `idn.toml`/`idn.lock` tetap kompatibel dengan v1; cache `.idn/paket/` boleh dihapus dan dibangun ulang. Panduan lengkap ada di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md).
+
 ## 7. Membangun Installer Windows
 
 Sumber installer berada di `installer/idn.iss`, dengan ikon di `assets/icon.ico` (sumber `assets/icon.svg`, pratinjau `assets/icon.png`).

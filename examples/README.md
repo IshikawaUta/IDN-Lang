@@ -40,6 +40,7 @@ idn run halo.idn
 | `json_sederhana.idn` | Representasi data bersarang dan `ke_teks` |
 | `mixin.idn` | Mixin kelas dengan `campur` |
 | `refleksi.idn` | Modul `refleksi` untuk inspeksi dan pemanggilan metode |
+| `kompatibel_v2.idn` | Contoh program yang tetap kompatibel di IDN v2.0.0 |
 | `modul/main.idn` | Impor modul lokal `./bantu` |
 | `paket/` | Proyek package manager dengan dependensi `path:` |
 

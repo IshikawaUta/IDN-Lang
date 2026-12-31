@@ -1,0 +1,2 @@
+var fitur = ["program", "modul", "paket"]
+cetak("IDN v2 kompatibel:", gabung(fitur, ", "))

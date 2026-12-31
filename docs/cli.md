@@ -138,6 +138,8 @@ Memeriksa dan memigrasikan berkas `.idn`, `idn.toml`, dan `idn.lock` ke format I
 - `--check` atau `-c` hanya memeriksa dan tidak mengubah berkas.
 - Untuk IDN v2.0.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
 - Berkas yang tidak didukung atau error validasi menghasilkan exit code `1`.
+- Perintah dapat dijalankan berulang (idempoten); pada v2.0.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
+- Lihat [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) untuk langkah migrasi lengkap, matriks kompatibilitas, dan daftar versi komponen.
 
 ## Exit Code
 

@@ -184,6 +184,8 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 ### 9.7 Versi, Ikon, dan Installer
 
 - `version.Version` adalah sumber tunggal versi; `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
+- `version/version_test.go` (`TestVersionConsistency`) memeriksa keselarasan versi dengan default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; kegagalan gate menandakan dokumen atau konfigurasi rilis perlu diperbarui.
+- Target `make verify-version` menjalankan test tersebut dan dipanggil sebagai langkah awal job CI sebelum `go test ./...`.
 - `assets/icon.svg` adalah sumber vektor ikon merah putih dengan bendera Indonesia; `assets/icon.png` dan `assets/icon.ico` dihasilkan dari desain yang sama.
 - `installer/idn.iss` adalah skrip Inno Setup 6.7.1 yang memasang `idn.exe` dan `idn.ico`, membuat shortcut Start Menu/Desktop yang membuka REPL (`idn repl`), menambahkan direktori instalasi ke `PATH` sistem secara otomatis, menghapus entri `PATH` saat uninstall, serta menulis uninstaller.
 - Workflow `Release` memiliki job `release` (GoReleaser membangun 6 arsip target dan `checksums.txt`) dan job `installer` (Windows) yang mengunduh arsip Windows amd64, menjalankan `ISCC.exe`, menambahkan checksum installer ke `checksums.txt`, lalu mengunggah keduanya ke GitHub Release.
@@ -195,18 +197,29 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - Direktori dipindai rekursif untuk berkas `.idn`, `idn.toml`, dan `idn.lock`; `.git`, `.idn`, dan `vendor` dilewati.
 - Validasi `.idn` memakai lexer/parser, `idn.toml` memakai `paket.ParseManifest`, dan `idn.lock` memakai `paket.ParseLock`.
 - `--check` tidak menulis berkas. Pada v2.0.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
+- Fixture v1 berada di `cmd/idn/testdata/v1/`; test `cmd/idn/kompatibilitas_test.go` memverifikasi program, modul, paket, lock, rebuild cache, idempotensi migrasi, dan error fixture.
+
+### 9.9 Kebijakan Kompatibilitas v2
+
+- v2.0.0 mempertahankan sintaks/semantik bahasa, modul lokal, dan skema `idn.toml`/`idn.lock` v1.
+- Cache `.idn/paket/` tidak dijamin stabil dan boleh dihapus lalu dibangun ulang.
+- Format bytecode/VM internal bukan format publik; API Go internal/ekspor bebas berubah.
+- Tidak ada dual-runtime permanen atau flag `--kompatibel-v1`; migrasi resmi melalui `idn migrasi [--check]`.
+- Matriks kompatibilitas, langkah migrasi, dan daftar versi komponen didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
 
 ## 10. Pengujian
 
 - Unit test per paket: lexer, parser, object, evaluator, stdlib, format, paket, VM, LSP, dan CLI.
-- Test contoh program di `examples/examples_test.go` menjalankan seluruh `.idn` dengan injeksi input dan sumber acak deterministik, termasuk mixin, refleksi, dan proyek package manager.
-- Fuzz test lexer/parser, benchmark evaluator, dan test end-to-end tersedia sejak Fase 8.
-- CI menjalankan `go test ./...` dan `golangci-lint run` dengan versi tool yang dikunci.
+- Test kompatibilitas v2: `evaluator/v2_compat_test.go`, `vm/v2_parity_test.go`, `stdlib/v2_compat_test.go`, `paket/v2_compat_test.go`, serta fixture dan test migrasi di `cmd/idn/`.
+- Test contoh program di `examples/examples_test.go` menjalankan seluruh `.idn` dengan injeksi input dan sumber acak deterministik, termasuk mixin, refleksi, `kompatibel_v2.idn`, dan proyek package manager.
+- Fuzz test lexer/parser, benchmark evaluator/VM, dan test end-to-end binary tersedia; test binary mencakup `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, `version`, dan skenario error.
+- Gate versi `make verify-version` memeriksa sinkronisasi `version.Version` dengan installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
+- CI menjalankan `make verify-version`, `go test ./...`, dan `golangci-lint run` dengan versi tool yang dikunci.
 - Workflow Release menjalankan GoReleaser dan membangun installer Windows; lihat `docs/instalasi.md` dan `installer/idn.iss`.
 
 ## 11. Kontribusi
 
 - Gunakan identifier Go berbahasa Inggris; pengecualian tipe runtime `Angka`, `Teks`, `Boolean`, `Kosong`, `Daftar`, `Peta`, `Fungsi`, `Kelas`, `Instans`, `Modul`.
 - Gunakan keyword, pesan error, dan nama stdlib berbahasa Indonesia.
-- Jelaskan keputusan desain ambigu di `docs/bahasa.md`.
-- Pastikan `go test ./...` dan `golangci-lint run` lulus sebelum commit.
+- Jelaskan keputusan desain ambigu di `docs/bahasa.md`; kebijakan kompatibilitas v2 dan migrasi ada di `docs/migrasi-v1-ke-v2.md`.
+- Pastikan `make verify-version`, `go test ./...`, dan `golangci-lint run` lulus sebelum commit.
