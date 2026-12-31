@@ -110,8 +110,8 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 - [x] 13.4 Perbarui impor modul lokal, modul bawaan, paket, dan cache modul (tidak ada perubahan).
 - [x] 13.5 Pastikan referensi/immutability, closure, iterasi, dan urutan peta tetap sesuai spesifikasi.
 - [x] 13.6 Tambahkan test regresi kompatibilitas semantik v1/v2; tidak ada transformasi migrasi yang diperlukan pada v2.0.0.
-- [ ] 13.7 Buat laporan `docs/laporan/fase-13-evaluator-v2.md`.
-- [ ] 13.8 Commit: `test(evaluator): tambahkan test regresi kompatibilitas v2`.
+- [x] 13.7 Buat laporan `docs/laporan/fase-13-evaluator-v2.md`.
+- [x] 13.8 Commit: `test(evaluator): tambahkan test regresi kompatibilitas v2`.
 
 ### Fase 14: Bytecode VM v2
 
