@@ -11,9 +11,9 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Tipe dinamis: Angka, Teks, Boolean, Kosong, Daftar, Peta, Fungsi, Kelas, Instans, Modul.
 - OOP: `kelas`, `induk`, `baru`, `diri`, `induk`, pewarisan tunggal, dan polimorfisme.
 - Penanganan error: `coba`, `tangkap`, `lempar`.
-- Impor modul bawaan (`matematika`, `waktu`, `berkas`) dan modul lokal relatif.
+- Impor modul bawaan (`matematika`, `waktu`, `berkas`, `refleksi`), modul lokal relatif, dan paket.
 - Pustaka bawaan untuk daftar, teks, peta, input/output, dan berkas.
-- CLI `run`, `eval`, `repl`, dan `version`; REPL mendukung input multi-baris dan riwayat.
+- CLI `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, dan `version`; REPL mendukung input multi-baris dan riwayat.
 - Pesan error sintaks dan runtime berbahasa Indonesia dengan jejak pemanggilan.
 - Batas kedalaman rekursi, kedalaman parsing, dan penanganan struktur data siklus.
 - Mixin kelas melalui `campur` dengan urutan pencarian metode yang deterministik.
@@ -23,7 +23,11 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 
 ## Instalasi
 
-Butuh Go 1.22 atau lebih baru.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1). Windows juga tersedia installer `idn_1.1.1_windows_amd64_setup.exe`.
+
+Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
+
+Dari kode sumber (Butuh Go 1.22 atau lebih baru):
 
 ```bash
 go build -o bin/idn ./cmd/idn
@@ -57,7 +61,7 @@ idn paket daftar
 idn paket hapus bantu
 ```
 
-Dependensi dipasang ke `.idn/paket/<nama>` dan dapat diimpor dengan `impor "bantu"` setelah `pasang`.
+Dependensi dipasang ke `.idn/paket/<nama>` dan dapat diimpor dengan `impor "bantu"` setelah `pasang`. Panduan lengkap ada di [`docs/paket.md`](docs/paket.md).
 
 Contoh `examples/halo.idn`:
 
@@ -107,16 +111,23 @@ format/       formatter sumber IDN
 paket/        package manager (manifest, lock, cache)
 vm/           compiler dan bytecode VM
 lsp/          server Language Server Protocol
+version/      sumber versi tunggal untuk CLI dan LSP
+assets/       ikon dan aset rilis
+installer/    skrip installer Windows (Inno Setup)
 examples/     contoh program .idn dan test otomatis
 docs/         dokumentasi dan laporan per fase
 ```
 
 ## Dokumentasi
 
-- `docs/bahasa.md` - referensi sintaks, keyword, operator, dan semantik.
-- `docs/tutorial.md` - tutorial bertahap.
-- `docs/arsitektur.md` - panduan kontributor dan arsitektur interpreter.
-- `examples/` - contoh program yang seluruhnya diverifikasi lewat test otomatis.
+- [`docs/instalasi.md`](docs/instalasi.md) - instalasi dari rilis, build dari sumber, checksum, installer Windows, dan uninstall.
+- [`docs/cli.md`](docs/cli.md) - referensi seluruh perintah CLI, REPL, debugger, formatter, VM, dan LSP.
+- [`docs/bahasa.md`](docs/bahasa.md) - referensi sintaks, keyword, operator, tipe, dan semantik.
+- [`docs/tutorial.md`](docs/tutorial.md) - tutorial bertahap.
+- [`docs/paket.md`](docs/paket.md) - panduan package manager, manifest, lock, dan cache.
+- [`docs/arsitektur.md`](docs/arsitektur.md) - panduan kontributor dan arsitektur interpreter.
+- [`examples/README.md`](examples/README.md) - daftar lengkap contoh program dan cara menjalankannya.
+- [`CHANGELOG.md`](CHANGELOG.md) - riwayat perubahan setiap versi.
 
 ## Pengujian dan Lint
 
@@ -125,6 +136,10 @@ go test ./...
 go test ./... -cover -coverprofile=coverage.out
 golangci-lint run
 ```
+
+## Rilis v1.1.1
+
+IDN **v1.1.1** dirilis pada 31 Desember 2026. Rilis ini menyinkronkan versi `serverInfo` LSP melalui paket `version/`, menambahkan ikon resmi, installer Windows berbasis Inno Setup (`installer/idn.iss`), dokumentasi instalasi/CLI/package manager, dan contoh mixin, refleksi, serta proyek package manager.
 
 ## Rilis v1.1.0
 

@@ -4,6 +4,26 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-31
+
+### Ditambahkan
+
+- Ikon resmi IDN di `assets/icon.svg`, `assets/icon.png`, dan `assets/icon.ico` dengan warna merah putih dan bendera Indonesia.
+- Skrip installer Windows Inno Setup di `installer/idn.iss` beserta job workflow `installer` untuk membangun dan mengunggah `idn_1.1.1_windows_amd64_setup.exe`.
+- Integrasi checksum installer ke `checksums.txt` pada GitHub Release.
+- Dokumentasi `docs/instalasi.md`, `docs/cli.md`, dan `docs/paket.md`.
+- Contoh `examples/mixin.idn`, `examples/refleksi.idn`, proyek `examples/paket/`, dan daftar lengkap di `examples/README.md`.
+- Paket Go `version/` sebagai sumber tunggal versi CLI dan LSP.
+
+### Diperbaiki
+
+- `serverInfo.version` pada LSP kini mengikuti versi rilis (`1.1.1`), tidak lagi tertinggal di `1.0.0`.
+- Test LSP menambahkan pemeriksaan `serverInfo.name` dan `serverInfo.version`.
+
+### Diubah
+
+- Versi CLI, LSP, dokumentasi rilis, dan tautan unduhan dinaikkan ke `1.1.1`.
+
 ## [1.1.0] - 2026-12-31
 
 ### Ditambahkan
@@ -42,5 +62,6 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[1.1.1]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1
 [1.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.0
 [1.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.0.0
