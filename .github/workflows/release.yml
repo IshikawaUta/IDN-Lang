@@ -57,3 +57,60 @@ jobs:
           name: goreleaser-log-${{ github.run_id }}
           path: /tmp/goreleaser.log
           if-no-files-found: error
+
+  installer:
+    needs: release
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unduh binary Windows amd64
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          $url = "https://github.com/${{ github.repository }}/releases/download/$tag/idn_${version}_windows_amd64.tar.gz"
+          New-Item -ItemType Directory -Force -Path dist-win | Out-Null
+          Invoke-WebRequest -Uri $url -OutFile idn_windows_amd64.tar.gz
+          tar -xzf idn_windows_amd64.tar.gz -C dist-win
+
+      - name: Pasang Inno Setup
+        shell: pwsh
+        run: choco install innosetup --version=6.7.1 --no-progress -y
+
+      - name: Bangun installer
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          $root = (Get-Location).Path
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=$version" "/DSourceDir=$root\dist-win" "/DOutputDir=$root\dist-installer" "/DIconFile=$root\assets\icon.ico" "installer\idn.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Perbarui checksums
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          $asset = "idn_${version}_windows_amd64_setup.exe"
+          $base = "https://github.com/${{ github.repository }}/releases/download/$tag"
+          $root = (Get-Location).Path
+          Invoke-WebRequest -Uri "$base/checksums.txt" -OutFile checksums-original.txt
+          $existing = [System.IO.File]::ReadAllText("$root\checksums-original.txt").TrimEnd("`r", "`n")
+          $hash = (Get-FileHash -Algorithm SHA256 "dist-installer\$asset").Hash.ToLower()
+          $content = $existing + "`n" + $hash + "  " + $asset + "`n"
+          [System.IO.File]::WriteAllText("$root\dist-installer\checksums.txt", $content, [System.Text.UTF8Encoding]::new($false))
+
+      - name: Unggah installer ke Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          $asset = "idn_${version}_windows_amd64_setup.exe"
+          gh release upload $tag "dist-installer\$asset" "dist-installer\checksums.txt" --clobber

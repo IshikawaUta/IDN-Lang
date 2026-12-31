@@ -60,6 +60,10 @@ func TestServeInitializeShutdownExit(t *testing.T) {
 	if !ok || result["capabilities"] == nil {
 		t.Fatalf("unexpected initialize result: %#v", messages[0])
 	}
+	serverInfo, ok := result["serverInfo"].(map[string]any)
+	if !ok || serverInfo["name"] != "idn-lsp" || serverInfo["version"] != "1.1.1" {
+		t.Fatalf("unexpected serverInfo: %#v", result["serverInfo"])
+	}
 	if messages[1]["id"] != "dua" {
 		t.Fatalf("unexpected shutdown id: %#v", messages[1]["id"])
 	}

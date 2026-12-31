@@ -3,6 +3,7 @@ package examples
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"github.com/IshikawaUta/IDN-Lang/evaluator"
 	"github.com/IshikawaUta/IDN-Lang/lexer"
 	"github.com/IshikawaUta/IDN-Lang/object"
+	"github.com/IshikawaUta/IDN-Lang/paket"
 	"github.com/IshikawaUta/IDN-Lang/parser"
 	"github.com/IshikawaUta/IDN-Lang/stdlib"
 )
@@ -104,6 +106,10 @@ func TestExamples(t *testing.T) {
 		{"bank.idn", "", nil, "Ani: 150000\nGagal: saldo tidak cukup\nAni: 120000\n"},
 		{"json_sederhana.idn", "", nil,
 			"{\"nama\":\"IDN\",\"versi\":1,\"aktif\":true,\"fitur\":[\"oop\",\"closure\",\"modul\"],\"meta\":{\"kunci\":\"nilai\",\"kosong\":null}}\n"},
+		{"mixin.idn", "", nil,
+			"Boni terbang tinggi\nBoni berenang cepat\nBoni terbang tinggi dan Boni berenang cepat\n"},
+		{"refleksi.idn", "", nil,
+			"Produk\n[\"harga\", \"nama\"]\n[\"diskon\", \"init\", \"label\"]\nbenar\nBuku: 80000\n60000\nBuku: 100000\n"},
 		{"modul/main.idn", "", nil, "Halo, IDN!\nKuadrat 7: 49\nVersi modul: 1.0\n"},
 	}
 	for _, tc := range cases {
@@ -134,5 +140,75 @@ func TestTebakAngkaEOF(t *testing.T) {
 	want := "Tebak angka 1-10: Permainan selesai.\n"
 	if got != want {
 		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func copyExampleTree(t *testing.T, source, target string) {
+	t.Helper()
+	if err := filepath.Walk(source, func(path string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		relative, err := filepath.Rel(source, path)
+		if err != nil {
+			return err
+		}
+		if info.IsDir() {
+			return os.MkdirAll(filepath.Join(target, relative), 0o755)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(filepath.Join(target, relative), data, info.Mode().Perm())
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPaketExample(t *testing.T) {
+	root := t.TempDir()
+	copyExampleTree(t, "paket", root)
+	if _, err := paket.Install(root); err != nil {
+		t.Fatal(err)
+	}
+	modules, err := paket.ModulePaths(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mainPath := filepath.Join(root, "main.idn")
+	data, err := os.ReadFile(mainPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := evaluator.New()
+	ev.SetFilename(mainPath)
+	var out bytes.Buffer
+	cfg := stdlib.Config{
+		In:        strings.NewReader(""),
+		Out:       &out,
+		RandFloat: func() float64 { return 0.5 },
+	}
+	cfg.Call = ev.CallFromBuiltin
+	builtins := stdlib.NewEnvironment(cfg)
+	ev.RegisterModules(stdlib.NewModules(cfg))
+	for name, path := range modules {
+		ev.RegisterPackageModule(name, path)
+	}
+	ev.SetGlobalEnvironment(builtins)
+	env := object.NewEnclosedEnvironment(builtins)
+	p := parser.New(lexer.New(string(data)))
+	p.SetFilename(mainPath)
+	program := p.ParseProgram()
+	if errs := p.Errors(); len(errs) > 0 {
+		t.Fatalf("parse error: %s", errs[0].Error())
+	}
+	value := ev.Eval(program, env)
+	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+		t.Fatal(runtimeErr.Error())
+	}
+	want := "Halo dari paket, IDN!\nHasil 6 * 7: 42\n"
+	if out.String() != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", out.String(), want)
 	}
 }

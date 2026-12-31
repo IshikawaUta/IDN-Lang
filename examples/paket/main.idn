@@ -1,0 +1,4 @@
+impor "pustaka"
+
+cetak(pustaka.sapa("IDN"))
+cetak("Hasil 6 * 7:", pustaka.kali(6, 7))

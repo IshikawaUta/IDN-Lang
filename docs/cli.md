@@ -1,0 +1,133 @@
+# Referensi CLI IDN v1.1.1
+
+Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, package manager, dan REPL.
+
+```text
+Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|version> [argumen]
+```
+
+`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v1.1.1`.
+
+Warna ANSI pada error (merah) dan hasil (hijau) hanya aktif jika stream tujuan adalah TTY dan variabel lingkungan `NO_COLOR` tidak diset. Error dan kesalahan penggunaan menghasilkan exit code non-nol.
+
+## `run`
+
+```bash
+idn run program.idn
+idn run --vm program.idn
+```
+
+Menjalankan berkas `.idn` dengan evaluator tree-walking. Opsi `--vm` memakai bytecode VM.
+
+- `idn run` membaca berkas, mem-parse, lalu mengevaluasi.
+- Error baca berkas, sintaks, atau runtime ditulis ke stderr dan exit code `1`.
+- Program tanpa `kembalikan` di tingkat atas selesai dengan exit code `0`.
+- Package manager proyek otomatis dideteksi dengan mencari `idn.toml` dari direktori berkas ke atas; `idn.lock` dan `.idn/paket/` dipakai untuk `impor "nama_paket"`.
+
+## `eval`
+
+```bash
+idn eval "1 + 2 * 3"
+idn eval 'cetak("halo")'
+```
+
+Mengevaluasi satu potong kode. Argumen harus satu string. Hasil yang bukan `kosong` ditampilkan ke stdout; `kosong` tidak ditampilkan. Error menghasilkan exit code `1`.
+
+## `repl`
+
+```bash
+idn repl
+```
+
+Prompt `idn> ` dan lanjutan `...> `. Parser menjadi penentu input lengkap: jika error berisi `akhir berkas`, REPL meminta baris lanjutan.
+
+Perintah REPL:
+
+| Perintah | Fungsi |
+|---|---|
+| `keluar`, `exit`, `quit` | Keluar dari REPL |
+| `riwayat` | Menampilkan riwayat input |
+| `ulang N` | Menjalankan ulang input riwayat nomor `N` |
+| `bantuan`, `help` | Menampilkan bantuan |
+
+Riwayat disimpan in-memory. Error ditampilkan tanpa menghentikan sesi.
+
+## `vm`
+
+```bash
+idn vm program.idn
+```
+
+Menjalankan berkas dengan bytecode VM. Mendukung literal, operator, kontrol alur, fungsi/closures, kelas, mixin, refleksi, error, impor lokal/paket, dan modul bawaan. Format error dan stack trace sama dengan evaluator.
+
+## `fmt`
+
+```bash
+idn fmt program.idn
+idn fmt --check program.idn
+idn fmt --check a.idn b.idn
+idn fmt < program.idn
+cat program.idn | idn fmt --check
+```
+
+- Tanpa berkas, membaca stdin dan menulis hasil ke stdout.
+- Dengan berkas, menulis ulang berkas di tempat (in-place) dengan mode berkas yang dipertahankan.
+- `--check` atau `-c` tidak menulis; menampilkan nama berkas yang belum terformat ke stdout dan keluar dengan kode `1` jika ada yang belum terformat.
+- `--help` atau `-h` menampilkan bantuan formatter.
+- Format kanonik: indentasi empat spasi, normalisasi spasi operator, penghapusan titik koma, komentar dan baris kosong dipertahankan.
+
+## `debug`
+
+```bash
+idn debug program.idn
+```
+
+Menjalankan program dengan debugger interaktif. Debugger berhenti sebelum statement pertama dan pada setiap statement saat mode langkah aktif.
+
+Perintah debugger:
+
+| Perintah | Fungsi |
+|---|---|
+| `langkah`, `s`, `n`, `next` | Lanjut ke statement berikutnya |
+| `lanjut`, `c`, `continue` | Lanjut sampai breakpoint atau program selesai |
+| `b <baris>`, `break <baris>`, `breakpoint <baris>` | Pasang breakpoint pada baris |
+| `hapus <baris>`, `delete <baris>` | Hapus breakpoint |
+| `info`, `i` | Tampilkan jejak pemanggilan dan daftar breakpoint |
+| `bantuan`, `h`, `help` | Tampilkan bantuan |
+| `keluar`, `q`, `quit` | Hentikan sesi debug |
+
+Menekan Enter tanpa perintah mengulang perintah terakhir; jika belum ada, menjalankan `langkah`. Stdin dibagi per baris antara perintah debugger dan `masukan` program sehingga keduanya tidak saling merebut input.
+
+## `lsp`
+
+```bash
+idn lsp
+```
+
+Menjalankan server Language Server Protocol melalui stdin/stdout dengan framing `Content-Length`. Kemampuan:
+
+- Sinkronisasi dokumen penuh (`textDocumentSync: 1`).
+- Diagnostik sintaks melalui `textDocument/publishDiagnostics`.
+- Hover untuk keyword dan fungsi bawaan.
+- Completion untuk keyword dan fungsi bawaan.
+- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"1.1.1"}`.
+
+## `paket`
+
+```bash
+idn paket init
+idn paket tambah <nama> <sumber> [versi]
+idn paket hapus <nama>
+idn paket daftar
+idn paket pasang
+idn paket help
+```
+
+`<sumber>` harus diawali `path:` atau `git:`. Lihat `docs/paket.md` untuk format manifest, lock, cache, dan alur lengkap.
+
+## Exit Code
+
+| Kode | Arti |
+|---|---|
+| `0` | Berhasil |
+| `1` | Kesalahan penggunaan, berkas tidak ditemukan, error sintaks/runtime, check format gagal, atau error LSP/paket |

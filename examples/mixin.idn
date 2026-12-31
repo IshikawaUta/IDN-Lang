@@ -1,0 +1,28 @@
+kelas BisaTerbang {
+    fungsi terbang() {
+        kembalikan diri.nama + " terbang tinggi"
+    }
+}
+
+kelas BisaBerenang {
+    fungsi berenang() {
+        kembalikan diri.nama + " berenang cepat"
+    }
+}
+
+kelas Bebek {
+    fungsi init(nama) {
+        diri.nama = nama
+    }
+}
+
+kelas BebekSerbaBisa induk Bebek campur BisaTerbang, BisaBerenang {
+    fungsi aksi() {
+        kembalikan diri.terbang() + " dan " + diri.berenang()
+    }
+}
+
+var bebek = baru BebekSerbaBisa("Boni")
+cetak(bebek.terbang())
+cetak(bebek.berenang())
+cetak(bebek.aksi())

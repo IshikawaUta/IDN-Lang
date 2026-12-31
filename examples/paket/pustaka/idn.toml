@@ -1,0 +1,5 @@
+[paket]
+nama = "pustaka"
+versi = "1.0.0"
+deskripsi = "Paket lokal contoh untuk IDN"
+utama = "index.idn"

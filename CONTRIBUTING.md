@@ -7,6 +7,7 @@ Terima kasih telah tertarik berkontribusi pada IDN. Panduan ini menjelaskan cara
 - Go 1.22 atau lebih baru (proyek dikembangkan dan diuji dengan Go 1.27.5).
 - `golangci-lint` v2.16.0.
 - `goreleaser` v2.20.7 untuk uji rilis.
+- Inno Setup 6.7.1 untuk membangun installer Windows (`installer/idn.iss`).
 
 ## Menyiapkan Lingkungan
 
@@ -60,7 +61,9 @@ go test ./evaluator -run '^$' -bench BenchmarkFibonacci -benchmem
 - Paket `stdlib` tidak boleh mengimpor `evaluator`; pemanggilan fungsi IDN memakai callback `stdlib.Config.Call`.
 - `format` dan `paket` hanya bergantung pada pustaka standar Go.
 - `vm` boleh memakai `ast`, `object`, `evaluator`, `parser`, `lexer`, dan `token`.
-- `lsp` memakai `lexer` dan `parser`; CLI menggabungkan semua paket di `cmd/idn`.
+- `lsp` memakai `lexer`, `parser`, dan `version`; CLI menggabungkan semua paket di `cmd/idn`.
+- `version` adalah sumber tunggal nomor versi untuk CLI dan LSP; jangan menulis versi literal di paket lain.
+- `assets/` menyimpan ikon resmi; `installer/idn.iss` adalah sumber installer Windows.
 - Jaga agar `lexer`, `parser`, `object`, dan `evaluator` tetap terpisah sesuai tanggung jawabnya.
 - Jelaskan keputusan desain yang ambigu di `docs/bahasa.md`.
 
@@ -73,7 +76,7 @@ feat(evaluator): tambahkan dukungan ...
 fix(parser): perbaiki ...
 docs: perbarui ...
 test: tambahkan ...
-chore(release): v1.0.0
+chore(release): v1.1.1
 ```
 
 ## Pull Request

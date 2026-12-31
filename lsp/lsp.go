@@ -13,6 +13,7 @@ import (
 
 	"github.com/IshikawaUta/IDN-Lang/lexer"
 	"github.com/IshikawaUta/IDN-Lang/parser"
+	"github.com/IshikawaUta/IDN-Lang/version"
 )
 
 const maxMessageSize = 16 * 1024 * 1024
@@ -157,7 +158,7 @@ func (s *Server) handle(request *rpcRequest, w io.Writer) error {
 			},
 			"serverInfo": map[string]any{
 				"name":    "idn-lsp",
-				"version": "1.0.0",
+				"version": version.Version,
 			},
 		}
 		return writeResponse(w, request.ID, result, nil)

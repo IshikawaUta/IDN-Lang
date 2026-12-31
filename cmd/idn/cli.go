@@ -11,9 +11,10 @@ import (
 	"github.com/IshikawaUta/IDN-Lang/object"
 	"github.com/IshikawaUta/IDN-Lang/parser"
 	"github.com/IshikawaUta/IDN-Lang/stdlib"
+	"github.com/IshikawaUta/IDN-Lang/version"
 )
 
-const Version = "1.1.0"
+const Version = version.Version
 
 type envLookup func(string) (string, bool)
 type ttyCheck func(io.Writer) bool

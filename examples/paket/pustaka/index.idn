@@ -1,0 +1,7 @@
+fungsi sapa(nama) {
+    kembalikan "Halo dari paket, " + nama + "!"
+}
+
+fungsi kali(a, b) {
+    kembalikan a * b
+}

@@ -2,9 +2,13 @@
 /idn
 /bin/
 /dist/
+/dist-installer/
 *.exe
 *.test
 *.out
+
+# Cache package manager dan installer
+.idn/
 
 # Coverage
 coverage.out

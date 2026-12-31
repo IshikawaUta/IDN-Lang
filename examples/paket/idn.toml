@@ -1,0 +1,8 @@
+[paket]
+nama = "contoh_paket"
+versi = "0.1.0"
+deskripsi = "Contoh proyek yang memakai paket lokal"
+utama = "main.idn"
+
+[dependensi]
+pustaka = { path = "pustaka", versi = "1.0.0" }

@@ -1,0 +1,26 @@
+impor "refleksi"
+
+kelas Produk {
+    fungsi init(nama, harga) {
+        diri.nama = nama
+        diri.harga = harga
+    }
+
+    fungsi label() {
+        kembalikan diri.nama + ": " + ke_teks(diri.harga)
+    }
+
+    fungsi diskon(persen) {
+        kembalikan diri.harga - diri.harga * persen / 100
+    }
+}
+
+var produk = baru Produk("Buku", 80000)
+cetak(refleksi.nama_kelas(produk))
+cetak(refleksi.field(produk))
+cetak(refleksi.metode(produk))
+cetak(refleksi.punya_metode(produk, "diskon"))
+cetak(refleksi.panggil(produk, "label"))
+cetak(refleksi.panggil(produk, "diskon", 25))
+refleksi.atur_field(produk, "harga", 100000)
+cetak(refleksi.panggil(produk, "label"))

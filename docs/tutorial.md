@@ -261,7 +261,7 @@ Perintah REPL: `keluar`/`exit`/`quit`, `riwayat`, `ulang N`, dan `bantuan`.
 
 ## 12. Mixin, Refleksi, dan Perkakas
 
-Mixin menambahkan metode dari kelas lain tanpa pewarisan berganda:
+Mixin menambahkan metode dari kelas lain tanpa pewarisan berganda. Contoh lengkap tersedia di `examples/mixin.idn`:
 
 ```idn
 kelas Sapa {
@@ -276,7 +276,7 @@ kelas Orang campur Sapa {
 cetak((baru Orang("IDN")).perkenalan())
 ```
 
-Modul `refleksi` memeriksa dan memanggil metode secara dinamis:
+Modul `refleksi` memeriksa dan memanggil metode secara dinamis. Contoh lengkap tersedia di `examples/refleksi.idn`:
 
 ```idn
 impor "refleksi"
@@ -310,10 +310,19 @@ idn paket tambah bantu path:deps/bantu 1.0.0
 idn paket pasang
 ```
 
-Setelah `pasang`, kode dapat memakai `impor "bantu"`.
+Setelah `pasang`, kode dapat memakai `impor "bantu"`. Contoh proyek siap pakai ada di `examples/paket/`:
+
+```bash
+cd examples/paket
+idn paket pasang
+idn run main.idn
+```
 
 ## 13. Lanjut Membaca
 
-- `docs/bahasa.md` untuk referensi lengkap.
+- `docs/instalasi.md` untuk instalasi dari rilis, installer Windows, checksum, dan build dari sumber.
+- `docs/cli.md` untuk referensi lengkap seluruh perintah CLI, REPL, debugger, formatter, VM, dan LSP.
+- `docs/paket.md` untuk panduan package manager.
+- `docs/bahasa.md` untuk referensi bahasa lengkap.
 - `docs/arsitektur.md` untuk kontributor.
-- `examples/` untuk contoh yang sudah diverifikasi.
+- `examples/README.md` untuk daftar seluruh contoh yang sudah diverifikasi.

@@ -20,6 +20,8 @@ Kode sumber -> Lexer -> Parser -> AST -> Evaluator -> Hasil
 - `paket` mengelola manifest, lock, cache, dan pemasangan dependensi.
 - `vm` mengompilasi AST menjadi instruksi lalu mengeksekusinya pada stack VM.
 - `lsp` menyediakan server Language Server Protocol (JSON-RPC) dengan diagnostik, hover, dan completion.
+- `version` menyimpan konstanta versi tunggal yang dipakai CLI dan LSP.
+- `assets/` berisi ikon resmi; `installer/` berisi skrip Inno Setup untuk installer Windows.
 
 ## 2. Aturan Dependensi
 
@@ -31,7 +33,8 @@ Kode sumber -> Lexer -> Parser -> AST -> Evaluator -> Hasil
 - `format` hanya bergantung pada pustaka standar Go (`unicode`, `os`, dan sejenisnya).
 - `paket` hanya bergantung pada pustaka standar Go.
 - `vm` boleh mengimpor `ast`, `object`, `evaluator` (untuk `RuntimeError` dan `StackFrame`), `parser`, `lexer`, dan `token`.
-- `lsp` mengimpor `lexer` dan `parser` untuk diagnostik, hover, dan completion.
+- `lsp` mengimpor `lexer`, `parser`, dan `version` untuk diagnostik, hover, completion, dan `serverInfo.version`.
+- `version` tidak mengimpor paket internal proyek.
 
 Alur ketergantungan utama:
 
@@ -41,8 +44,8 @@ ast <- object
 object, ast <- evaluator
 object <- stdlib
 ast, object, evaluator, lexer, parser, token <- vm
-lexer, parser <- lsp
-evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp <- cmd/idn
+lexer, parser, version <- lsp
+evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd/idn
 ```
 
 ## 3. Lexer
@@ -177,12 +180,21 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp <- cmd/idn
 - Perintah: `langkah`/`s`, `lanjut`/`c`, `b <baris>`, `hapus <baris>`, `info`/`i`, `bantuan`/`h`, dan `keluar`/`q`.
 - `lineReader` membagi stdin per baris agar perintah debugger dan `masukan` program tidak saling merebut buffer.
 
+### 9.7 Versi, Ikon, dan Installer
+
+- `version.Version` adalah sumber tunggal versi; `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
+- `assets/icon.svg` adalah sumber vektor ikon merah putih dengan bendera Indonesia; `assets/icon.png` dan `assets/icon.ico` dihasilkan dari desain yang sama.
+- `installer/idn.iss` adalah skrip Inno Setup 6.7.1 yang memasang `idn.exe` dan `idn.ico`, membuat shortcut Start Menu/Desktop, serta menulis uninstaller.
+- Workflow `Release` memiliki job `release` (GoReleaser membangun 6 arsip target dan `checksums.txt`) dan job `installer` (Windows) yang mengunduh arsip Windows amd64, menjalankan `ISCC.exe`, menambahkan checksum installer ke `checksums.txt`, lalu mengunggah keduanya ke GitHub Release.
+- `examples/examples_test.go` memverifikasi seluruh contoh `.idn` dan menyalin `examples/paket/` ke direktori sementara untuk menguji alur `paket.Install` dan `RegisterPackageModule`.
+
 ## 10. Pengujian
 
-- Unit test per paket: lexer, parser, object, evaluator, stdlib, CLI.
-- Test contoh program di `examples/examples_test.go` menjalankan seluruh `.idn` dengan injeksi input dan sumber acak deterministik.
-- Fuzz test lexer/parser, benchmark evaluator, dan test end-to-end ditambahkan pada Fase 8.
+- Unit test per paket: lexer, parser, object, evaluator, stdlib, format, paket, VM, LSP, dan CLI.
+- Test contoh program di `examples/examples_test.go` menjalankan seluruh `.idn` dengan injeksi input dan sumber acak deterministik, termasuk mixin, refleksi, dan proyek package manager.
+- Fuzz test lexer/parser, benchmark evaluator, dan test end-to-end tersedia sejak Fase 8.
 - CI menjalankan `go test ./...` dan `golangci-lint run` dengan versi tool yang dikunci.
+- Workflow Release menjalankan GoReleaser dan membangun installer Windows; lihat `docs/instalasi.md` dan `installer/idn.iss`.
 
 ## 11. Kontribusi
 
