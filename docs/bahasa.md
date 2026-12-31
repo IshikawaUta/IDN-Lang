@@ -2,6 +2,10 @@
 
 Dokumen ini menjelaskan sintaks, keyword, operator, tipe, semantik, dan keputusan desain interpreter IDN.
 
+## Kompatibilitas Versi 2
+
+Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.0.0. Rilis v2.0.0 tidak merencanakan perubahan sintaks atau semantik bahasa; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
+
 ## 1. Berkas dan Komentar
 
 Berkas sumber IDN berekstensi `.idn`. Komentar satu baris diawali `#` atau `//` dan berlaku sampai akhir baris.

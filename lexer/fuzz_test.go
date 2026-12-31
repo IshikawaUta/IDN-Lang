@@ -17,6 +17,7 @@ func FuzzLexer(f *testing.F) {
 		"é λ 变量",
 		"&& || & | @",
 		"}\n){[;",
+		"cetak(\"IDN v2\") # kompatibel",
 	}
 	for _, seed := range seeds {
 		f.Add(seed)

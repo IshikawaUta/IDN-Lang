@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 11)
+- **Status:** Sedang dikerjakan (Fase 12)
 
 ## 1. Tujuan
 
@@ -91,16 +91,16 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 
 ### Fase 12: Bahasa, Token, Lexer, Parser, dan AST v2
 
-- [ ] 12.1 Implementasikan perubahan sintaks/grammar v2 sesuai spesifikasi.
-- [ ] 12.2 Perbarui `token/`, `lexer/`, `parser/`, dan `ast/`.
-- [ ] 12.3 Pastikan pesan error sintaks dan posisi baris/kolom tetap akurat.
-- [ ] 12.4 Perbarui format kanonik dan aturan formatter untuk sintaks baru.
-- [ ] 12.5 Tambahkan test parser/lexer dan fuzz seed untuk kasus v2.
-- [ ] 12.6 Perbarui `docs/bahasa.md` dan contoh sintaks baru.
-- [ ] 12.7 Pastikan test lama yang masih berlaku tetap lulus; tandai test v1 yang sengaja berubah.
-- [ ] 12.8 Catat setiap perubahan sintaks/breakage yang memerlukan transformasi agar dapat diimplementasikan oleh `idn migrasi` di Fase 17.
-- [ ] 12.9 Buat laporan `docs/laporan/fase-12-bahasa-v2.md`.
-- [ ] 12.10 Commit: `feat(language): perubahan bahasa v2`.
+- [x] 12.1 Implementasikan perubahan sintaks/grammar v2 sesuai spesifikasi (tidak ada perubahan pada v2.0.0 minimal).
+- [x] 12.2 Perbarui `token/`, `lexer/`, `parser/`, dan `ast/` (tidak diperlukan; kompatibilitas v1 dipertahankan).
+- [x] 12.3 Pastikan pesan error sintaks dan posisi baris/kolom tetap akurat.
+- [x] 12.4 Perbarui format kanonik dan aturan formatter untuk sintaks baru (tidak ada sintaks baru; formatter tidak berubah).
+- [x] 12.5 Tambahkan test parser/lexer dan fuzz seed untuk kasus kompatibilitas v2.
+- [x] 12.6 Perbarui `docs/bahasa.md` dan contoh sintaks baru (dokumentasi kompatibilitas ditambahkan; tidak ada contoh baru).
+- [x] 12.7 Pastikan test lama tetap lulus; tidak ada test v1 yang diubah.
+- [x] 12.8 Catat perubahan sintaks/breakage yang memerlukan transformasi: tidak ada untuk v2.0.0.
+- [x] 12.9 Buat laporan `docs/laporan/fase-12-bahasa-v2.md`.
+- [x] 12.10 Commit: `test(language): tambahkan seed fuzz kompatibilitas v2`.
 
 ### Fase 13: Object, Environment, dan Evaluator v2
 

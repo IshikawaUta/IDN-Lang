@@ -18,6 +18,7 @@ func FuzzParser(f *testing.F) {
 		"var x = (",
 		"fungsi f(a { }",
 		"}}{){",
+		"kelas A campur M { fungsi init() { diri.nilai = 1 } }",
 	}
 	for _, seed := range seeds {
 		f.Add(seed)
