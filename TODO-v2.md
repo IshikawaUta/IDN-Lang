@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 12)
+- **Status:** Sedang dikerjakan (Fase 13)
 
 ## 1. Tujuan
 
@@ -104,14 +104,14 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 
 ### Fase 13: Object, Environment, dan Evaluator v2
 
-- [ ] 13.1 Perbarui nilai runtime, environment, scope, konstanta, dan assignment bila spesifikasi berubah.
-- [ ] 13.2 Perbarui kelas, pewarisan, mixin, `diri`, `induk`, refleksi, dan `baru`.
-- [ ] 13.3 Perbarui error runtime, `coba`/`tangkap`/`lempar`, stack trace, dan batas eksekusi.
-- [ ] 13.4 Perbarui impor modul lokal, modul bawaan, paket, dan cache modul.
-- [ ] 13.5 Pastikan referensi/immutability, closure, iterasi, dan urutan peta tetap sesuai spesifikasi.
-- [ ] 13.6 Tambahkan test regresi dan test migrasi perilaku v1 ke v2.
+- [x] 13.1 Perbarui nilai runtime, environment, scope, konstanta, dan assignment bila spesifikasi berubah (tidak ada perubahan pada v2.0.0 minimal).
+- [x] 13.2 Perbarui kelas, pewarisan, mixin, `diri`, `induk`, refleksi, dan `baru` (tidak ada perubahan; parity dipertahankan).
+- [x] 13.3 Perbarui error runtime, `coba`/`tangkap`/`lempar`, stack trace, dan batas eksekusi (tidak ada perubahan).
+- [x] 13.4 Perbarui impor modul lokal, modul bawaan, paket, dan cache modul (tidak ada perubahan).
+- [x] 13.5 Pastikan referensi/immutability, closure, iterasi, dan urutan peta tetap sesuai spesifikasi.
+- [x] 13.6 Tambahkan test regresi kompatibilitas semantik v1/v2; tidak ada transformasi migrasi yang diperlukan pada v2.0.0.
 - [ ] 13.7 Buat laporan `docs/laporan/fase-13-evaluator-v2.md`.
-- [ ] 13.8 Commit: `feat(evaluator): dukungan semantik v2`.
+- [ ] 13.8 Commit: `test(evaluator): tambahkan test regresi kompatibilitas v2`.
 
 ### Fase 14: Bytecode VM v2
 
