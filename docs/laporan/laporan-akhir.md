@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
-- **Tanggal:** 2026-12-31
-- **Status:** Selesai untuk Fase 0–20, termasuk rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, dan v2.0.0.
+- **Tanggal:** 2026-01-01
+- **Status:** Selesai untuk Fase 0–20, termasuk rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, dan v2.0.0; Fase 21 (pasca-v2) disiapkan dan menunggu persetujuan tag v2.1.0.
 
 ## Ringkasan Fase
 
@@ -28,25 +28,28 @@
 | 18 Pengujian menyeluruh v2 | Selesai | `b972810` | `docs/laporan/fase-18-pengujian-v2.md` |
 | 19 Dokumentasi dan contoh v2 | Selesai | `fe9f311` | `docs/laporan/fase-19-dokumentasi-v2.md` |
 | 20 Rilis v2.0.0 | Selesai | `1c55955` | `docs/laporan/fase-20-rilis-v2.md` |
+| 21 Pasca-v2 / v2.1.0 | Sebagian (menunggu tag) | `8d323d6` | `docs/laporan/fase-21-pasca-v2.md` |
 
 ## Hasil Terakhir
 
-- `make verify-version`: lulus untuk `version.Version` = `2.0.0`.
-- `go test ./... -count=1 -coverprofile=coverage.out`: lulus semua paket.
-- Coverage total: **84,4%** (target minimal 80%).
+- `make verify-version`: lulus untuk `version.Version` = `2.1.0`.
+- `go test ./... -count=1`: seluruh paket lulus.
+- Coverage total: **84,7%** (target minimal 80%; Fase 21).
 - `golangci-lint run`: 0 isu.
-- Fuzz lexer 30 detik: lulus (365.698 eksekusi, 42 interesting baru; Fase 20).
-- Fuzz parser 30 detik: lulus (184.626 eksekusi, 32 interesting baru; Fase 20).
-- Benchmark Fase 20: evaluator median sekitar 33,8 ms/op (allocs 155.590), VM median sekitar 31,1 ms/op (allocs 128.663); tidak ada regresi alokasi dibanding baseline.
+- Fuzz lexer 30 detik: lulus (644.436 eksekusi, 35 interesting baru; Fase 21).
+- Fuzz parser 30 detik: lulus (442.844 eksekusi, 50 interesting baru; Fase 21).
+- Benchmark Fase 21: evaluator 22,7–23,9 ms/op (allocs 115.000), VM 23,1–26,5 ms/op (allocs 74.546); alokasi VM turun dari 128.663 dan evaluator dari 155.590.
 - `goreleaser check`: valid.
-- `goreleaser release --snapshot --clean`: sukses, 6 arsip `idn_2.0.0-next_*` dengan metadata `2.0.0-next`.
-- GoReleaser snapshot historis: Fase 9, Phase 10, v1.1.1, v1.1.2, dan `2.0.0-next` (Fase 20) semuanya sukses untuk 6 target.
+- `goreleaser release --snapshot --clean`: sukses, 6 arsip `idn_2.1.0-next_*`; binary snapshot melaporkan `IDN v2.1.0`.
+- GoReleaser snapshot historis: Fase 9, Phase 10, v1.1.1, v1.1.2, `2.0.0-next` (Fase 20), dan `2.1.0-next` (Fase 21) semuanya sukses untuk 6 target.
 - CI:
   - `master` `f28b995` (laporan fase 20): run `52941046799` sukses.
   - tag `v2.0.0` / commit `1c55955`: CI run `52941185118` sukses.
   - branch `release-v2.0.0`: CI run `52941588808` sukses.
+  - commit Fase 21 (`8d323d6` dan seterusnya): belum diverifikasi pada saat laporan ini dibuat.
 - Workflow Release `v2.0.0`: run `52941185110`, sukses pada job `guard`, `release`, dan `installer`.
 - Verifikasi aset rilis v2.0.0: 8 aset (6 arsip target, installer, `checksums.txt`) diunduh dan seluruh checksum cocok.
+- Tag `v2.1.0`: belum dibuat; menunggu persetujuan pengguna.
 
 ## Status Rilis
 
@@ -109,7 +112,8 @@
 
 ## Masalah yang Belum Selesai
 
-- Fase 21 (Pasca-v2, opsional) belum dimulai: optimasi VM, peningkatan LSP, prosedur rilis patch v2.x, dan evaluasi rilis v2.1.0.
+- Fase 21 sudah diimplementasikan dan commit rilis `chore(release): v2.1.0` dibuat, tetapi tag `v2.1.0` belum dibuat/didorong karena menunggu persetujuan pengguna; CI hasil push dan aset rilis v2.1.0 belum diverifikasi.
+- Filesystem workspace `/media/ishikawauta/.../IDN` mengalami I/O error USB dan read-only saat sesi Fase 21; pekerjaan dilanjutkan dari mirror `/tmp/opencode/idn-backup`. Perlu pemulihan mount/disk agar salinan workspace sinkron.
 - Branch `release-v1.0.0` dan `release-v1.1.2` tetap tersedia sebagai jejak rilis historis; branch aktif rilis v2 adalah `release-v2.0.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
@@ -118,10 +122,10 @@
 ## Catatan Teknis
 
 - Tool Go 1.27.5, `golangci-lint` v2.16.0, dan GoReleaser v2.20.7 tersedia di `/tmp/opencode/tools` untuk verifikasi lokal; tidak ditambahkan ke repository.
-- `version/version.go` adalah sumber tunggal versi CLI dan LSP; rilis aktif `2.0.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
+- `version/version.go` adalah sumber tunggal versi CLI dan LSP; rilis aktif yang disiapkan `2.1.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
 - `make verify-version` menjalankan `TestVersionConsistency` yang memeriksa default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; langkah ini dijalankan di CI dan workflow Release.
 - Workflow Release memiliki job `guard` yang menolak tag yang tidak sama dengan `v` + `version.Version`; job `release` dan `installer` memakai izin minimal dengan `contents: write` hanya di job yang membutuhkan.
-- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag tetap memakai versi tag (`2.0.0`).
-- Inno Setup 6.7.1 digunakan oleh job `installer` di Windows runner untuk membangun `idn_2.0.0_windows_amd64_setup.exe`.
+- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`2.1.0` setelah tag dibuat).
+- Inno Setup 6.7.1 digunakan oleh job `installer` di Windows runner untuk membangun `idn_2.1.0_windows_amd64_setup.exe`.
 - `docs/migrasi-v1-ke-v2.md` dan `idn migrasi [--check]` menjadi pintu migrasi resmi; tidak ada `--kompatibel-v1` atau dual-runtime permanen.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag yang sudah diterbitkan.
