@@ -38,8 +38,9 @@
   - `make verify-version`: lulus untuk `version.Version` = `2.3.0`.
   - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
   - Coverage total: **82,8%**; `golangci-lint run`: 0 isu; `git diff --check`: lulus.
-  - Fuzz diferensial evaluator/VM 5 menit: lulus, 3.881.770 eksekusi, 222 interesting baru, tanpa perbedaan/panic/hang.
+  - Fuzz diferensial evaluator/VM 5 menit final: lulus, 3.630.696 eksekusi, 124 interesting baru, tanpa perbedaan/panic/hang (fuzz sebelumnya juga lulus 3.881.770 eksekusi).
   - Fitur v2.3: operator gabungan, interpolasi teks, parameter default/bernama/variadik, `akhirnya`, `rentang` lazy, destrukturisasi, dan `pilih`/`kasus`; contoh `examples/kenyamanan_sintaks.idn` dan golden konformansi ditambahkan.
+  - CI run `53104622952` pada `master` `ff0d3a8`: sukses seluruh 7 job (Test Linux/macOS/Windows, Race, Lint, Govulncheck, Benchmark); run sebelumnya `53103528526` gagal Benchmark karena regresi alokasi parameter binding dan sudah diperbaiki dengan `ff0d3a8`.
 - Fase 22 (`32873ca`):
   - `make verify-version`: lulus untuk `version.Version` = `2.2.0`.
   - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
@@ -71,10 +72,11 @@
 ### v2.3.0
 
 - Version `2.3.0` disiapkan di `version.Version`, installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
-- Commit implementasi fase: `23e5118` (`feat(syntax): tambahkan kenyamanan sintaks fase 23`), berada di branch `feat/fase-23` pada saat laporan dibuat.
+- Commit implementasi fase: `23e5118` (`feat(syntax): tambahkan kenyamanan sintaks fase 23`), laporan `5f563ea`, perbaikan performa `ff0d3a8`; sudah di-push ke `master`.
 - Verifikasi lokal lulus: `go test ./...`, `go test -race ./...`, `golangci-lint run` 0 isu, fuzz diferensial 5 menit lulus, coverage 82,8%, `make verify-version` lulus.
+- CI run `53104622952` sukses seluruh 7 job termasuk matriks Linux/macOS/Windows, race, lint, govulncheck, dan benchmark.
 - Tag `v2.3.0` belum dibuat dan belum di-push; menunggu persetujuan pengguna.
-- CI dan workflow Release v2.3.0 belum diverifikasi karena branch belum di-push.
+- Workflow Release v2.3.0 belum dijalankan karena tag belum dibuat.
 
 ### v2.2.0
 
@@ -149,7 +151,7 @@
 - Branch `release-v1.0.0` dan `release-v1.1.2` tetap tersedia sebagai jejak rilis historis; branch aktif rilis v2 adalah `release-v2.0.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Tag `v2.3.0` menunggu persetujuan pengguna; implementasi Fase 23 perlu di-merge/push ke `master` sebelum CI/rilis diverifikasi.
+- Tag `v2.3.0` menunggu persetujuan pengguna; CI sudah sukses (`53104622952`), workflow Release baru dijalankan setelah tag dibuat.
 
 ## Catatan Teknis
 

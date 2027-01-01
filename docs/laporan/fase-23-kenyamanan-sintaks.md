@@ -1,7 +1,7 @@
 # Laporan Fase 23: Kenyamanan Sintaks (v2.3)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Implementasi dan verifikasi lokal selesai; tag `v2.3.0` menunggu persetujuan pengguna.
+- **Status:** Implementasi, verifikasi lokal, dan CI selesai; tag `v2.3.0` menunggu persetujuan pengguna.
 
 ## Pekerjaan Selesai
 
@@ -39,8 +39,10 @@
 - `golangci-lint run`: **0 isu**.
 - `git diff --check`: lulus.
 - Coverage: **82,8%** (`go test ./... -coverprofile=/tmp/opencode/coverage23.out`).
-- Fuzz diferensial 5 menit (`go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m`): **PASS**, 3.881.770 eksekusi, 222 interesting baru, tanpa perbedaan/panic/hang.
-- CI dan workflow Release v2.3.0 belum dijalankan sampai commit di-push/tag disetujui.
+- Fuzz diferensial 5 menit final setelah perbaikan performa (`go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m`): **PASS**, 3.630.696 eksekusi, 124 interesting baru, tanpa perbedaan/panic/hang. Fuzz 5 menit sebelumnya juga lulus (3.881.770 eksekusi, 222 interesting baru).
+- CI GitHub Actions run `53104622952` pada `master` `ff0d3a8`: **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, dan Benchmark.
+- Catatan: CI run `53103528526` pada `5f563ea` gagal pada job Benchmark karena gate mendeteksi regresi alokasi parameter binding; diperbaiki dengan jalur cepat dan CI run berikutnya lulus.
+- Workflow Release v2.3.0 belum dijalankan karena tag belum dibuat.
 
 ## Bug yang Diperbaiki
 
@@ -50,18 +52,20 @@
 - VM `opTry` membedakan `tangkap` kosong dari tidak ada `tangkap` melalui `hasCatch`.
 - Formatter diperbaiki untuk `...`, operator gabungan, postfix indeks, dan pola destrukturisasi peta agar hasil format tetap dapat diparse dan idempoten.
 - Keyword kontekstual `akhirnya` hanya diperlakukan sebagai blok jika diikuti `{`, sehingga identifier `akhirnya` tetap valid.
+- Gate benchmark CI mendeteksi regresi alokasi pada pemanggilan fungsi akibat alokasi map parameter binding untuk fungsi sederhana. Ditambahkan jalur cepat binding parameter sederhana di evaluator/VM dan parser mengembalikan nama argumen `nil` bila tidak ada argumen bernama; local `benchstat` dan CI Benchmark lulus.
 
 ## Commit
 
 - `23e5118` — `feat(syntax): tambahkan kenyamanan sintaks fase 23`
-- Laporan fase dibuat pada commit terpisah `docs(laporan): laporan fase 23`.
+- `5f563ea` — `docs(laporan): laporan fase 23`
+- `ff0d3a8` — `perf: jalur cepat binding parameter sederhana` (mengaktifkan lulusnya gate Benchmark CI)
+- Branch `feat/fase-23` sudah di-fast-forward ke `master` dan di-push. Tag `v2.3.0` belum dibuat.
 
 ## Kendala atau Pertanyaan
 
-- Tag `v2.3.0` belum dibuat dan belum di-push; diperlukan persetujuan pengguna sebelum membuat tag.
-- Implementasi berada di branch `feat/fase-23` dan belum di-push/merge ke `master` pada saat laporan ini dibuat.
+- Tag `v2.3.0` belum dibuat dan belum di-push; diperlukan persetujuan pengguna sebelum membuat tag pada commit rilis.
 
 ## Langkah Berikutnya
 
-1. Setelah persetujuan, merge/commit ke `master`, tunggu CI sukses, lalu buat dan dorong tag anotasi `v2.3.0` pada commit rilis yang sesuai.
+1. Setelah persetujuan, buat dan dorong tag anotasi `v2.3.0` pada commit rilis yang sesuai (`ff0d3a8` atau commit rilis berikutnya).
 2. Verifikasi workflow Release dan artefak `idn_2.3.0_*`; jangan mulai Fase 24 sebelum persetujuan pengguna.
