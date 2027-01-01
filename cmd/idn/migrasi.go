@@ -15,7 +15,8 @@ import (
 )
 
 const migrasiUsage = `Penggunaan: idn migrasi [--check] [path...]
-Memeriksa dan memigrasikan berkas .idn, idn.toml, dan idn.lock ke IDN v2.
+Memeriksa dan memigrasikan berkas .idn, idn.toml, dan idn.lock ke IDN v3
+(dengan peringatan potensi perubahan breaking dari v2).
 Tanpa path, direktori kerja saat ini diperiksa secara rekursif.
 Opsi:
   --check   periksa tanpa mengubah berkas
@@ -55,6 +56,7 @@ func migrasiCommand(args []string, out, errOut io.Writer, lookupEnv envLookup, t
 	}
 
 	failed := false
+	warnings := 0
 	for _, path := range files {
 		if err := validateMigrasiFile(path); err != nil {
 			writeError(errOut, fmt.Sprintf("Kesalahan migrasi pada %s: %v", path, err), lookupEnv, tty)
@@ -62,15 +64,19 @@ func migrasiCommand(args []string, out, errOut io.Writer, lookupEnv envLookup, t
 			continue
 		}
 		fmt.Fprintf(out, "kompatibel: %s\n", path)
+		for _, warning := range migrasiV3Warnings(path) {
+			fmt.Fprintf(out, "potensi v3: %s: %s\n", path, warning)
+			warnings++
+		}
 	}
 	if failed {
 		return 1
 	}
 	if checkOnly {
-		fmt.Fprintf(out, "Selesai: %d berkas kompatibel dengan IDN v2 (mode --check, tidak ada perubahan).\n", len(files))
+		fmt.Fprintf(out, "Selesai: %d berkas kompatibel dengan IDN v2 (mode --check, tidak ada perubahan; potensi v3: %d).\n", len(files), warnings)
 		return 0
 	}
-	fmt.Fprintf(out, "Selesai: %d berkas kompatibel dengan IDN v2; 0 diubah.\n", len(files))
+	fmt.Fprintf(out, "Selesai: %d berkas kompatibel dengan IDN v2; 0 diubah (potensi v3: %d).\n", len(files), warnings)
 	return 0
 }
 
@@ -160,4 +166,41 @@ func validateMigrasiFile(path string) error {
 	default:
 		return fmt.Errorf("berkas tidak didukung untuk migrasi: %s", path)
 	}
+}
+
+func migrasiV3Warnings(path string) []string {
+	if !strings.EqualFold(filepath.Ext(path), ".idn") {
+		return nil
+	}
+	data, err := os.ReadFile(path) //nolint:gosec // path diberikan pengguna
+	if err != nil {
+		return nil
+	}
+	var warnings []string
+	seen := make(map[string]bool)
+	add := func(warning string) {
+		if !seen[warning] {
+			seen[warning] = true
+			warnings = append(warnings, warning)
+		}
+	}
+	for _, line := range strings.Split(string(data), "\n") {
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") || strings.HasPrefix(trimmed, "//") {
+			continue
+		}
+		if strings.Contains(trimmed, "%") {
+			add("operator '%' v3 hanya untuk Bulat; periksa pemakaian Angka")
+		}
+		if strings.Contains(trimmed, "tipe(") && strings.Contains(trimmed, "\"angka\"") {
+			add("tipe literal integer kini \"bulat\"; perbarui perbandingan \"angka\"")
+		}
+		if strings.Contains(trimmed, "ke_angka(") {
+			add("ke_angka selalu menghasilkan Angka; pertimbangkan ke_bulat")
+		}
+		if strings.Contains(trimmed, "matematika.bulat(") {
+			add("matematika.bulat kini menghasilkan Bulat")
+		}
+	}
+	return warnings
 }

@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 26 sebagian (26.6 migrasi otomatis belum selesai); tag v3.0.0 belum dibuat; Fase 27 belum dimulai
+- **Status:** Fase 26 selesai diimplementasikan; verifikasi coverage 76,8% (di bawah 80%) dan fuzz/CI/tag v3.0.0 belum selesai
 
 ## Tujuan dan Batasan
 
@@ -104,7 +104,7 @@ Berkas: `evaluator/benchmark_test.go`, `vm/benchmark_test.go`, `.github/workflow
 - [x] 26.3 Pastikan environment, modul, dan koleksi aman dari *data race*.
 - [x] 26.4 Timeout, pembatalan, dan penanganan error antar tugas.
 - [x] 26.5 Operasi I/O dan HTTP yang tidak memblokir tugas lain.
-- [ ] 26.6 Perbarui `idn migrasi` untuk v2 ke v3.
+- [x] 26.6 Perbarui `idn migrasi` untuk v2 ke v3.
 
 ## Fase 27: Performa (v3.x)
 - [ ] 27.1 Profil evaluator dan VM untuk mencari titik lambat.
