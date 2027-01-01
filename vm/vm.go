@@ -403,9 +403,11 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 		case opSet:
 			value := popValue(&stack)
 			name := code.names[ins.a]
-			if typeName, ok := env.TypeOf(name); ok && typeName != "" {
-				if err := v.checkType(ins.pos, value, typeName, env); err != nil {
-					return result{err: err}
+			if env.HasTypes() {
+				if typeName, ok := env.TypeOf(name); ok && typeName != "" {
+					if err := v.checkType(ins.pos, value, typeName, env); err != nil {
+						return result{err: err}
+					}
 				}
 			}
 			if err := env.Set(name, value); err != nil {
@@ -1379,32 +1381,52 @@ func (v *VM) makeClass(pos position, data *classData, env *object.Environment) (
 		method := data.methods[name]
 		methods[name] = &object.Fungsi{Name: name, Params: method.params, ParamSpecs: method.paramSpecs, Body: method.body, Env: env, File: v.currentFile(), Chunk: method, Static: method.static, Private: method.private, ReturnType: method.returnType}
 	}
-	staticMethods := make(map[string]*object.Fungsi, len(data.staticMethods))
+	var staticMethods map[string]*object.Fungsi
+	if len(data.staticMethods) > 0 {
+		staticMethods = make(map[string]*object.Fungsi, len(data.staticMethods))
+	}
 	for _, name := range data.staticMethodOrder {
 		method := data.staticMethods[name]
 		staticMethods[name] = &object.Fungsi{Name: name, Params: method.params, ParamSpecs: method.paramSpecs, Body: method.body, Env: env, File: v.currentFile(), Chunk: method, Static: method.static, Private: method.private, ReturnType: method.returnType}
 	}
 	kelas := object.NewKelasWithMixins(data.name, parent, mixins, methods)
-	kelas.StaticMethods = staticMethods
-	for _, method := range staticMethods {
-		method.Owner = kelas
+	if len(staticMethods) > 0 {
+		kelas.StaticMethods = staticMethods
+		for _, method := range staticMethods {
+			method.Owner = kelas
+		}
 	}
 	for _, field := range data.fields {
 		if field.static {
+			if kelas.StaticFields == nil {
+				kelas.StaticFields = make(map[string]object.Value)
+			}
 			kelas.StaticFields[field.name] = object.Kosong{}
 			if field.typeName != "" {
+				if kelas.StaticFieldTypes == nil {
+					kelas.StaticFieldTypes = make(map[string]string)
+				}
 				kelas.StaticFieldTypes[field.name] = field.typeName
 			}
 			if field.private {
+				if kelas.StaticPrivate == nil {
+					kelas.StaticPrivate = make(map[string]bool)
+				}
 				kelas.StaticPrivate[field.name] = true
 			}
 			continue
 		}
 		kelas.InstanceFields = append(kelas.InstanceFields, field.name)
 		if field.typeName != "" {
+			if kelas.FieldTypes == nil {
+				kelas.FieldTypes = make(map[string]string)
+			}
 			kelas.FieldTypes[field.name] = field.typeName
 		}
 		if field.private {
+			if kelas.PrivateFields == nil {
+				kelas.PrivateFields = make(map[string]bool)
+			}
 			kelas.PrivateFields[field.name] = true
 		}
 	}

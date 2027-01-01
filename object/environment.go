@@ -9,12 +9,12 @@ type binding struct {
 	name     string
 	value    Value
 	constant bool
-	typeName string
 }
 
 type Environment struct {
 	bindings []binding
 	index    map[string]int
+	types    map[string]string
 	Outer    *Environment
 }
 
@@ -93,25 +93,49 @@ func (e *Environment) DefineConst(name string, value Value) error {
 }
 
 func (e *Environment) DefineTyped(name string, value Value, typeName string) error {
-	if e.find(name) >= 0 {
-		return fmt.Errorf("variabel '%s' sudah dideklarasikan di scope ini", name) //nolint:misspell // istilah bahasa Indonesia
+	if typeName == "" {
+		return e.Define(name, value)
 	}
-	e.addBinding(binding{name: name, value: value, typeName: typeName})
+	if err := e.Define(name, value); err != nil {
+		return err
+	}
+	if e.types == nil {
+		e.types = make(map[string]string)
+	}
+	e.types[name] = typeName
 	return nil
 }
 
 func (e *Environment) DefineConstTyped(name string, value Value, typeName string) error {
-	if e.find(name) >= 0 {
-		return fmt.Errorf("konstanta '%s' sudah dideklarasikan di scope ini", name)
+	if typeName == "" {
+		return e.DefineConst(name, value)
 	}
-	e.addBinding(binding{name: name, value: value, constant: true, typeName: typeName})
+	if err := e.DefineConst(name, value); err != nil {
+		return err
+	}
+	if e.types == nil {
+		e.types = make(map[string]string)
+	}
+	e.types[name] = typeName
 	return nil
+}
+
+func (e *Environment) HasTypes() bool {
+	for current := e; current != nil; current = current.Outer {
+		if current.types != nil {
+			return true
+		}
+	}
+	return false
 }
 
 func (e *Environment) TypeOf(name string) (string, bool) {
 	for current := e; current != nil; current = current.Outer {
 		if position := current.find(name); position >= 0 {
-			return current.bindings[position].typeName, true
+			if current.types != nil {
+				return current.types[name], true
+			}
+			return "", true
 		}
 	}
 	return "", false

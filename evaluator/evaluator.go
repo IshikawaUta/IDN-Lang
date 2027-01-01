@@ -338,9 +338,11 @@ func (e *Evaluator) evalAssignStmt(stmt *ast.AssignStmt, env *object.Environment
 		if isAbrupt(value) {
 			return value
 		}
-		if typeName, ok := env.TypeOf(target.Value); ok && typeName != "" {
-			if errValue := e.checkType(target, value, typeName, env); errValue != nil {
-				return errValue
+		if env.HasTypes() {
+			if typeName, ok := env.TypeOf(target.Value); ok && typeName != "" {
+				if errValue := e.checkType(target, value, typeName, env); errValue != nil {
+					return errValue
+				}
 			}
 		}
 		if err := env.Set(target.Value, value); err != nil {

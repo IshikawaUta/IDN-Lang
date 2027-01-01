@@ -223,12 +223,10 @@ func compileTry(code *chunk, stmt *ast.TryStmt) {
 
 func compileClass(stmt *ast.ClassStmt) *classData {
 	data := &classData{
-		name:              stmt.Name.Value,
-		mixins:            make([]namedPosition, 0, len(stmt.Mixins)),
-		methods:           make(map[string]*functionData, len(stmt.Methods)),
-		methodOrder:       make([]string, 0, len(stmt.Methods)),
-		staticMethods:     make(map[string]*functionData),
-		staticMethodOrder: make([]string, 0),
+		name:        stmt.Name.Value,
+		mixins:      make([]namedPosition, 0, len(stmt.Mixins)),
+		methods:     make(map[string]*functionData, len(stmt.Methods)),
+		methodOrder: make([]string, 0, len(stmt.Methods)),
 	}
 	for _, field := range stmt.Fields {
 		data.fields = append(data.fields, fieldData{
@@ -253,6 +251,9 @@ func compileClass(stmt *ast.ClassStmt) *classData {
 		compiled.static = method.Static
 		compiled.private = method.Private
 		if method.Static {
+			if data.staticMethods == nil {
+				data.staticMethods = make(map[string]*functionData)
+			}
 			data.staticMethods[name] = compiled
 			data.staticMethodOrder = append(data.staticMethodOrder, name)
 		} else {

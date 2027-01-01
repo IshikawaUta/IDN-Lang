@@ -78,16 +78,10 @@ func NewKelasWithMixins(name string, parent *Kelas, mixins []*Kelas, methods map
 		methods = make(map[string]*Fungsi)
 	}
 	k := &Kelas{
-		Name:             name,
-		Parent:           parent,
-		Mixins:           mixins,
-		Methods:          methods,
-		StaticMethods:    make(map[string]*Fungsi),
-		StaticFields:     make(map[string]Value),
-		StaticFieldTypes: make(map[string]string),
-		StaticPrivate:    make(map[string]bool),
-		FieldTypes:       make(map[string]string),
-		PrivateFields:    make(map[string]bool),
+		Name:    name,
+		Parent:  parent,
+		Mixins:  mixins,
+		Methods: methods,
 	}
 	for methodName, method := range methods {
 		if method == nil {

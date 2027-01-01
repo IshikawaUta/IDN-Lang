@@ -152,7 +152,7 @@ func (e *Evaluator) evalClassStmt(stmt *ast.ClassStmt, env *object.Environment) 
 		}
 	}
 	methods := make(map[string]*object.Fungsi, len(stmt.Methods))
-	staticMethods := make(map[string]*object.Fungsi)
+	var staticMethods map[string]*object.Fungsi
 	for _, methodStmt := range stmt.Methods {
 		fn := &object.Fungsi{
 			Name:       methodStmt.Name.Value,
@@ -166,6 +166,9 @@ func (e *Evaluator) evalClassStmt(stmt *ast.ClassStmt, env *object.Environment) 
 			ReturnType: methodStmt.ReturnType,
 		}
 		if methodStmt.Static {
+			if staticMethods == nil {
+				staticMethods = make(map[string]*object.Fungsi)
+			}
 			staticMethods[methodStmt.Name.Value] = fn
 		} else {
 			methods[methodStmt.Name.Value] = fn
@@ -184,27 +187,44 @@ func (e *Evaluator) evalClassStmt(stmt *ast.ClassStmt, env *object.Environment) 
 		mixins = append(mixins, mixin)
 	}
 	kelas := object.NewKelasWithMixins(stmt.Name.Value, parent, mixins, methods)
-	kelas.StaticMethods = staticMethods
-	for _, method := range staticMethods {
-		method.Owner = kelas
+	if len(staticMethods) > 0 {
+		kelas.StaticMethods = staticMethods
+		for _, method := range staticMethods {
+			method.Owner = kelas
+		}
 	}
 	for _, field := range stmt.Fields {
 		name := field.Name.Value
 		if field.Static {
+			if kelas.StaticFields == nil {
+				kelas.StaticFields = make(map[string]object.Value)
+			}
 			kelas.StaticFields[name] = object.Kosong{}
 			if field.TypeName != "" {
+				if kelas.StaticFieldTypes == nil {
+					kelas.StaticFieldTypes = make(map[string]string)
+				}
 				kelas.StaticFieldTypes[name] = field.TypeName
 			}
 			if field.Private {
+				if kelas.StaticPrivate == nil {
+					kelas.StaticPrivate = make(map[string]bool)
+				}
 				kelas.StaticPrivate[name] = true
 			}
 			continue
 		}
 		kelas.InstanceFields = append(kelas.InstanceFields, name)
 		if field.TypeName != "" {
+			if kelas.FieldTypes == nil {
+				kelas.FieldTypes = make(map[string]string)
+			}
 			kelas.FieldTypes[name] = field.TypeName
 		}
 		if field.Private {
+			if kelas.PrivateFields == nil {
+				kelas.PrivateFields = make(map[string]bool)
+			}
 			kelas.PrivateFields[name] = true
 		}
 	}
