@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–25 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, v2.1.0, v2.2.0, v2.3.0, v2.4.0, dan v2.5.0 sudah terbit.
+- **Status:** Fase 0–25 selesai; Fase 26 sebagian (26.6 belum selesai, tag v3.0.0 belum dibuat); rilis terbit hingga v2.5.0.
 
 ## Ringkasan Fase
 
@@ -33,6 +33,7 @@
 | 23 Kenyamanan sintaks / v2.3.0 | Selesai | `23e5118` | `docs/laporan/fase-23-kenyamanan-sintaks.md` |
 | 24 Pustaka standar / v2.4.0 | Selesai | `c6c4b69` | `docs/laporan/fase-24-pustaka-standar.md` |
 | 25 Tipe dan OOP / v2.5.0 | Selesai | `cb2f515` | `docs/laporan/fase-25-tipe-oop.md` |
+| 26 Perubahan mayor / v3.0.0 | Sebagian | `69f8079` | `docs/laporan/fase-26-perubahan-mayor-konkurensi.md` |
 
 ## Hasil Terakhir
 
@@ -87,6 +88,10 @@
 - Tag `v2.1.0`: annotated, mendorong ke commit `8d323d6`; tidak dipindahkan setelah publikasi.
 
 ## Status Rilis
+
+### v3.0.0
+
+- Implementasi inti tipe `Bulat` dan konkurensi ada di `69f8079`; 26.6 `idn migrasi` v3, fuzz 5 menit, benchmark, coverage final, dan CI belum selesai. Tag `v3.0.0` belum dibuat.
 
 ### v2.5.0
 
