@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–23 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, v2.1.0, dan v2.2.0 sudah terbit; tag `v2.3.0` menunggu persetujuan pengguna.
+- **Status:** Fase 0–23 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, v2.1.0, v2.2.0, dan v2.3.0 sudah terbit.
 
 ## Ringkasan Fase
 
@@ -30,7 +30,7 @@
 | 20 Rilis v2.0.0 | Selesai | `1c55955` | `docs/laporan/fase-20-rilis-v2.md` |
 | 21 Pasca-v2 / v2.1.0 | Selesai | `8d323d6` | `docs/laporan/fase-21-pasca-v2.md` |
 | 22 Fondasi mutu / v2.2.0 | Selesai | `32873ca` | `docs/laporan/fase-22-fondasi-mutu.md` |
-| 23 Kenyamanan sintaks / v2.3.0 | Selesai (tag menunggu persetujuan) | `23e5118` | `docs/laporan/fase-23-kenyamanan-sintaks.md` |
+| 23 Kenyamanan sintaks / v2.3.0 | Selesai | `23e5118` | `docs/laporan/fase-23-kenyamanan-sintaks.md` |
 
 ## Hasil Terakhir
 
@@ -41,6 +41,7 @@
   - Fuzz diferensial evaluator/VM 5 menit final: lulus, 3.630.696 eksekusi, 124 interesting baru, tanpa perbedaan/panic/hang (fuzz sebelumnya juga lulus 3.881.770 eksekusi).
   - Fitur v2.3: operator gabungan, interpolasi teks, parameter default/bernama/variadik, `akhirnya`, `rentang` lazy, destrukturisasi, dan `pilih`/`kasus`; contoh `examples/kenyamanan_sintaks.idn` dan golden konformansi ditambahkan.
   - CI run `53104622952` pada `master` `ff0d3a8`: sukses seluruh 7 job (Test Linux/macOS/Windows, Race, Lint, Govulncheck, Benchmark); run sebelumnya `53103528526` gagal Benchmark karena regresi alokasi parameter binding dan sudah diperbaiki dengan `ff0d3a8`.
+  - Rilis v2.3.0: workflow Release run `53105919623` sukses (`guard`, `release`, `installer`); CI tag run `53105919658` sukses; 8 aset tersedia dan seluruh checksum cocok; binary Linux `IDN v2.3.0` dan `eval "6 * 7"` -> `42`.
 - Fase 22 (`32873ca`):
   - `make verify-version`: lulus untuk `version.Version` = `2.2.0`.
   - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
@@ -72,11 +73,12 @@
 ### v2.3.0
 
 - Version `2.3.0` disiapkan di `version.Version`, installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
-- Commit implementasi fase: `23e5118` (`feat(syntax): tambahkan kenyamanan sintaks fase 23`), laporan `5f563ea`, perbaikan performa `ff0d3a8`; sudah di-push ke `master`.
-- Verifikasi lokal lulus: `go test ./...`, `go test -race ./...`, `golangci-lint run` 0 isu, fuzz diferensial 5 menit lulus, coverage 82,8%, `make verify-version` lulus.
-- CI run `53104622952` sukses seluruh 7 job termasuk matriks Linux/macOS/Windows, race, lint, govulncheck, dan benchmark.
-- Tag `v2.3.0` belum dibuat dan belum di-push; menunggu persetujuan pengguna.
-- Workflow Release v2.3.0 belum dijalankan karena tag belum dibuat.
+- Tag: `v2.3.0`, annotated, menunjuk commit `ff0d3a8` (`perf: jalur cepat binding parameter sederhana`); tidak dipindahkan setelah terbit.
+- GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.3.0`.
+- Workflow Release sukses: run `53105919623` (job `guard`, `release`, `installer`); CI tag sukses: run `53105919658`.
+- Aset tersedia: 6 arsip target, `idn_2.3.0_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum diunduh dan diverifikasi cocok.
+- Binary Linux amd64 dari Release: `idn version` -> `IDN v2.3.0`; `idn eval "6 * 7"` -> `42`.
+- Commit fase: `23e5118`, laporan `5f563ea`, perbaikan performa `ff0d3a8`; sudah di-push ke `master`.
 
 ### v2.2.0
 
@@ -151,7 +153,7 @@
 - Branch `release-v1.0.0` dan `release-v1.1.2` tetap tersedia sebagai jejak rilis historis; branch aktif rilis v2 adalah `release-v2.0.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Tag `v2.3.0` menunggu persetujuan pengguna; CI sudah sukses (`53104622952`), workflow Release baru dijalankan setelah tag dibuat.
+- Tidak ada blocker rilis yang belum selesai; rilis v2.3.0 sudah terverifikasi dan tag tidak dipindahkan.
 
 ## Catatan Teknis
 

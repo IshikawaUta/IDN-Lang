@@ -1,7 +1,7 @@
 # Laporan Fase 23: Kenyamanan Sintaks (v2.3)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Implementasi, verifikasi lokal, dan CI selesai; tag `v2.3.0` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, CI, dan rilis `v2.3.0` terverifikasi.
 
 ## Pekerjaan Selesai
 
@@ -42,7 +42,7 @@
 - Fuzz diferensial 5 menit final setelah perbaikan performa (`go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m`): **PASS**, 3.630.696 eksekusi, 124 interesting baru, tanpa perbedaan/panic/hang. Fuzz 5 menit sebelumnya juga lulus (3.881.770 eksekusi, 222 interesting baru).
 - CI GitHub Actions run `53104622952` pada `master` `ff0d3a8`: **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, dan Benchmark.
 - Catatan: CI run `53103528526` pada `5f563ea` gagal pada job Benchmark karena gate mendeteksi regresi alokasi parameter binding; diperbaiki dengan jalur cepat dan CI run berikutnya lulus.
-- Workflow Release v2.3.0 belum dijalankan karena tag belum dibuat.
+- Rilis `v2.3.0`: workflow Release run `53105919623` sukses pada job `guard`, `release`, dan `installer`; CI tag run `53105919658` sukses. GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.3.0`. 8 aset tersedia (6 arsip target, `idn_2.3.0_windows_amd64_setup.exe`, `checksums.txt`); seluruh checksum diverifikasi cocok; binary Linux amd64 `idn version` -> `IDN v2.3.0` dan `idn eval "6 * 7"` -> `42`.
 
 ## Bug yang Diperbaiki
 
@@ -59,13 +59,13 @@
 - `23e5118` — `feat(syntax): tambahkan kenyamanan sintaks fase 23`
 - `5f563ea` — `docs(laporan): laporan fase 23`
 - `ff0d3a8` — `perf: jalur cepat binding parameter sederhana` (mengaktifkan lulusnya gate Benchmark CI)
-- Branch `feat/fase-23` sudah di-fast-forward ke `master` dan di-push. Tag `v2.3.0` belum dibuat.
+- Branch `feat/fase-23` sudah di-fast-forward ke `master` dan di-push. Tag anotasi `v2.3.0` dibuat pada `ff0d3a8` setelah persetujuan pengguna.
 
 ## Kendala atau Pertanyaan
 
-- Tag `v2.3.0` belum dibuat dan belum di-push; diperlukan persetujuan pengguna sebelum membuat tag pada commit rilis.
+- Tidak ada blocker. Tag `v2.3.0` tidak dipindahkan setelah diterbitkan.
 
 ## Langkah Berikutnya
 
-1. Setelah persetujuan, buat dan dorong tag anotasi `v2.3.0` pada commit rilis yang sesuai (`ff0d3a8` atau commit rilis berikutnya).
-2. Verifikasi workflow Release dan artefak `idn_2.3.0_*`; jangan mulai Fase 24 sebelum persetujuan pengguna.
+1. Lanjutkan ke Fase 24 hanya setelah persetujuan pengguna.
+2. Jangan memindahkan tag `v2.3.0` atau force push riwayat yang sudah terbit.
