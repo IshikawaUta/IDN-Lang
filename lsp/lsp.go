@@ -11,6 +11,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/IshikawaUta/IDN-Lang/ast"
 	"github.com/IshikawaUta/IDN-Lang/lexer"
 	"github.com/IshikawaUta/IDN-Lang/parser"
 	"github.com/IshikawaUta/IDN-Lang/version"
@@ -91,6 +92,19 @@ type hoverParams struct {
 	Position     position               `json:"position"`
 }
 
+type documentSymbolParams struct {
+	TextDocument textDocumentIdentifier `json:"textDocument"`
+}
+
+type documentSymbol struct {
+	Name           string           `json:"name"`
+	Detail         string           `json:"detail,omitempty"`
+	Kind           int              `json:"kind"`
+	Range          textRange        `json:"range"`
+	SelectionRange textRange        `json:"selectionRange"`
+	Children       []documentSymbol `json:"children,omitempty"`
+}
+
 type completionItem struct {
 	Label  string `json:"label"`
 	Kind   int    `json:"kind"`
@@ -150,11 +164,10 @@ func (s *Server) handle(request *rpcRequest, w io.Writer) error {
 	case "initialize":
 		result := map[string]any{
 			"capabilities": map[string]any{
-				"textDocumentSync": 1,
-				"hoverProvider":    true,
-				"completionProvider": map[string]any{
-					"triggerCharacters": []string{"."},
-				},
+				"textDocumentSync":       2,
+				"hoverProvider":          true,
+				"completionProvider":     map[string]any{"triggerCharacters": []string{"."}},
+				"documentSymbolProvider": true,
 			},
 			"serverInfo": map[string]any{
 				"name":    "idn-lsp",
@@ -183,11 +196,20 @@ func (s *Server) handle(request *rpcRequest, w io.Writer) error {
 			return nil
 		}
 		uri := params.TextDocument.URI
+		text := s.documents[uri]
 		for _, change := range params.ContentChanges {
 			if change.Range == nil {
-				s.documents[uri] = change.Text
+				text = change.Text
+				continue
 			}
+			start := offsetAt(text, change.Range.Start)
+			end := offsetAt(text, change.Range.End)
+			if end < start {
+				end = start
+			}
+			text = text[:start] + change.Text + text[end:]
 		}
+		s.documents[uri] = text
 		return s.publishDiagnostics(w, uri)
 	case "textDocument/didClose":
 		var params didCloseParams
@@ -209,6 +231,12 @@ func (s *Server) handle(request *rpcRequest, w io.Writer) error {
 		return s.handleHover(request, w)
 	case "textDocument/completion":
 		return writeResponse(w, request.ID, completionResult(), nil)
+	case "textDocument/documentSymbol":
+		var params documentSymbolParams
+		if err := json.Unmarshal(request.Params, &params); err != nil {
+			return writeResponse(w, request.ID, nil, nil)
+		}
+		return writeResponse(w, request.ID, documentSymbols(s.documents[params.TextDocument.URI]), nil)
 	default:
 		if len(request.ID) > 0 {
 			return writeResponse(w, request.ID, nil, &rpcError{Code: -32601, Message: "metode tidak dikenal: " + request.Method})
@@ -276,6 +304,151 @@ func (s *Server) handleHover(request *rpcRequest, w io.Writer) error {
 		},
 	}
 	return writeResponse(w, request.ID, result, nil)
+}
+
+func offsetAt(text string, pos position) int {
+	if pos.Line < 0 {
+		return 0
+	}
+	offset := 0
+	for line := 0; line < pos.Line; line++ {
+		next := strings.IndexByte(text[offset:], '\n')
+		if next < 0 {
+			return len(text)
+		}
+		offset += next + 1
+	}
+	lineEnd := len(text)
+	if next := strings.IndexByte(text[offset:], '\n'); next >= 0 {
+		lineEnd = offset + next
+	}
+	if lineEnd > offset && text[lineEnd-1] == '\r' {
+		lineEnd--
+	}
+	if pos.Character <= 0 {
+		return offset
+	}
+	units := 0
+	for i, r := range text[offset:lineEnd] {
+		if units >= pos.Character {
+			return offset + i
+		}
+		width := 1
+		if r > 0xFFFF {
+			width = 2
+		}
+		if units+width > pos.Character {
+			return offset + i
+		}
+		units += width
+	}
+	return lineEnd
+}
+
+func utf16Length(text string) int {
+	length := 0
+	for _, r := range text {
+		if r > 0xFFFF {
+			length += 2
+			continue
+		}
+		length++
+	}
+	return length
+}
+
+func symbolRange(text string, lineIndex, colIndex int, name string) (rangeValue, selection textRange) {
+	if lineIndex < 0 {
+		lineIndex = 0
+	}
+	lines := strings.Split(text, "\n")
+	lineText := ""
+	if lineIndex < len(lines) {
+		lineText = strings.TrimSuffix(lines[lineIndex], "\r")
+	}
+	lineLength := utf16Length(lineText)
+	if colIndex < 0 {
+		colIndex = 0
+	}
+	if colIndex > lineLength {
+		colIndex = lineLength
+	}
+	start := position{Line: lineIndex, Character: colIndex}
+	end := position{Line: lineIndex, Character: lineLength}
+	selectionEnd := colIndex + utf16Length(name)
+	if selectionEnd > lineLength {
+		selectionEnd = lineLength
+	}
+	selection = textRange{
+		Start: start,
+		End:   position{Line: lineIndex, Character: selectionEnd},
+	}
+	if end.Character < selection.End.Character {
+		end.Character = selection.End.Character
+	}
+	rangeValue = textRange{Start: start, End: end}
+	return rangeValue, selection
+}
+
+func documentSymbols(text string) []documentSymbol {
+	p := parser.New(lexer.New(text))
+	p.SetFilename("<lsp>")
+	program := p.ParseProgram()
+	symbols := make([]documentSymbol, 0)
+	add := func(nameNode *ast.Identifier, kind int, detail string) {
+		if nameNode == nil {
+			return
+		}
+		line, col := nameNode.Pos()
+		symbolRangeValue, selectionRange := symbolRange(text, line-1, col-1, nameNode.Value)
+		symbols = append(symbols, documentSymbol{
+			Name:           nameNode.Value,
+			Detail:         detail,
+			Kind:           kind,
+			Range:          symbolRangeValue,
+			SelectionRange: selectionRange,
+		})
+	}
+	for _, statement := range program.Statements {
+		switch node := statement.(type) {
+		case *ast.FuncStmt:
+			add(node.Name, 12, "fungsi")
+		case *ast.ClassStmt:
+			line, col := node.Name.Pos()
+			classRange, selectionRange := symbolRange(text, line-1, col-1, node.Name.Value)
+			children := make([]documentSymbol, 0, len(node.Methods))
+			for _, method := range node.Methods {
+				if method.Name == nil {
+					continue
+				}
+				methodLine, methodCol := method.Name.Pos()
+				methodRange, methodSelection := symbolRange(text, methodLine-1, methodCol-1, method.Name.Value)
+				children = append(children, documentSymbol{
+					Name:           method.Name.Value,
+					Detail:         "metode",
+					Kind:           6,
+					Range:          methodRange,
+					SelectionRange: methodSelection,
+				})
+			}
+			classSymbol := documentSymbol{
+				Name:           node.Name.Value,
+				Detail:         "kelas",
+				Kind:           5,
+				Range:          classRange,
+				SelectionRange: selectionRange,
+			}
+			if len(children) > 0 {
+				classSymbol.Children = children
+			}
+			symbols = append(symbols, classSymbol)
+		case *ast.VarStmt:
+			add(node.Name, 13, "variabel") //nolint:misspell // istilah bahasa Indonesia
+		case *ast.ConstStmt:
+			add(node.Name, 14, "konstanta")
+		}
+	}
+	return symbols
 }
 
 func wordAt(text string, pos position) string {

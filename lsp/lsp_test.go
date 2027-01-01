@@ -271,3 +271,135 @@ func TestHoverParamsErrorAndWordAt(t *testing.T) {
 		t.Fatalf("punctuation fallback word = %q", got)
 	}
 }
+
+func TestOffsetAtUTF16(t *testing.T) {
+	text := "a😀b\nc"
+	cases := []struct {
+		pos  position
+		want int
+	}{
+		{position{Line: 0, Character: 0}, 0},
+		{position{Line: 0, Character: 1}, 1},
+		{position{Line: 0, Character: 2}, 1},
+		{position{Line: 0, Character: 3}, 5},
+		{position{Line: 1, Character: 1}, 8},
+		{position{Line: 99, Character: 99}, len(text)},
+		{position{Line: -1, Character: 0}, 0},
+	}
+	for _, test := range cases {
+		if got := offsetAt(text, test.pos); got != test.want {
+			t.Fatalf("offsetAt(%+v) = %d, want %d", test.pos, got, test.want)
+		}
+	}
+}
+
+func TestIncrementalChangeAndDocumentSymbols(t *testing.T) {
+	var input bytes.Buffer
+	input.Write(encodeFrame(t, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      1,
+		"method":  "initialize",
+		"params":  map[string]any{},
+	}))
+	input.Write(encodeFrame(t, map[string]any{
+		"jsonrpc": "2.0",
+		"method":  "textDocument/didOpen",
+		"params": map[string]any{
+			"textDocument": map[string]any{
+				"uri":        "file:///simbol.idn",
+				"languageId": "idn",
+				"version":    1,
+				"text":       "fungsi halo() {\n}\nkelas Titik {\n  fungsi jarak() {\n  }\n}\nvar x = 1\ntetap y = \"😀\"\n",
+			},
+		},
+	}))
+	input.Write(encodeFrame(t, map[string]any{
+		"jsonrpc": "2.0",
+		"method":  "textDocument/didChange",
+		"params": map[string]any{
+			"textDocument": map[string]any{"uri": "file:///simbol.idn", "version": 2},
+			"contentChanges": []map[string]any{
+				{
+					"range": map[string]any{
+						"start": map[string]any{"line": 0, "character": 7},
+						"end":   map[string]any{"line": 0, "character": 11},
+					},
+					"text": "awal",
+				},
+				{
+					"range": map[string]any{
+						"start": map[string]any{"line": 6, "character": 8},
+						"end":   map[string]any{"line": 6, "character": 9},
+					},
+					"text": "42",
+				},
+			},
+		},
+	}))
+	input.Write(encodeFrame(t, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      2,
+		"method":  "textDocument/documentSymbol",
+		"params": map[string]any{
+			"textDocument": map[string]any{"uri": "file:///simbol.idn"},
+		},
+	}))
+	var output bytes.Buffer
+	if err := Serve(&input, &output); err != nil {
+		t.Fatal(err)
+	}
+	messages := decodeFrames(t, output.Bytes())
+	if len(messages) != 4 {
+		t.Fatalf("got %d messages, want 4: %#v", len(messages), messages)
+	}
+	initialize := messages[0]["result"].(map[string]any)["capabilities"].(map[string]any)
+	if initialize["textDocumentSync"] != float64(2) {
+		t.Fatalf("unexpected textDocumentSync: %#v", initialize["textDocumentSync"])
+	}
+	if initialize["documentSymbolProvider"] != true {
+		t.Fatalf("unexpected documentSymbolProvider: %#v", initialize["documentSymbolProvider"])
+	}
+	symbols, ok := messages[3]["result"].([]any)
+	if !ok || len(symbols) != 4 {
+		t.Fatalf("unexpected document symbols: %#v", messages[3])
+	}
+	first := symbols[0].(map[string]any)
+	if first["name"] != "awal" || first["kind"] != float64(12) {
+		t.Fatalf("unexpected first symbol: %#v", first)
+	}
+	classSymbol := symbols[1].(map[string]any)
+	if classSymbol["name"] != "Titik" || classSymbol["kind"] != float64(5) {
+		t.Fatalf("unexpected class symbol: %#v", classSymbol)
+	}
+	children, ok := classSymbol["children"].([]any)
+	if !ok || len(children) != 1 || children[0].(map[string]any)["name"] != "jarak" {
+		t.Fatalf("unexpected class children: %#v", classSymbol["children"])
+	}
+	if symbols[2].(map[string]any)["name"] != "x" || symbols[2].(map[string]any)["kind"] != float64(13) {
+		t.Fatalf("unexpected var symbol: %#v", symbols[2])
+	}
+	if symbols[3].(map[string]any)["name"] != "y" || symbols[3].(map[string]any)["kind"] != float64(14) {
+		t.Fatalf("unexpected const symbol: %#v", symbols[3])
+	}
+}
+
+func TestDocumentSymbolMalformedParams(t *testing.T) {
+	var input bytes.Buffer
+	input.Write(encodeFrame(t, map[string]any{
+		"jsonrpc": "2.0",
+		"id":      1,
+		"method":  "textDocument/documentSymbol",
+		"params":  "bukan objek",
+	}))
+	var output bytes.Buffer
+	if err := Serve(&input, &output); err != nil {
+		t.Fatal(err)
+	}
+	messages := decodeFrames(t, output.Bytes())
+	if len(messages) != 1 || messages[0]["result"] != nil {
+		t.Fatalf("unexpected malformed symbol response: %#v", messages)
+	}
+	if got := len(documentSymbols("")); got != 0 {
+		t.Fatalf("empty symbols = %d", got)
+	}
+}
