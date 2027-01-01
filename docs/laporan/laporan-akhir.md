@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–24 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, v2.1.0, v2.2.0, dan v2.3.0 sudah terbit; tag `v2.4.0` menunggu persetujuan pengguna.
+- **Status:** Fase 0–24 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, v2.1.0, v2.2.0, v2.3.0, dan v2.4.0 sudah terbit.
 
 ## Ringkasan Fase
 
@@ -31,7 +31,7 @@
 | 21 Pasca-v2 / v2.1.0 | Selesai | `8d323d6` | `docs/laporan/fase-21-pasca-v2.md` |
 | 22 Fondasi mutu / v2.2.0 | Selesai | `32873ca` | `docs/laporan/fase-22-fondasi-mutu.md` |
 | 23 Kenyamanan sintaks / v2.3.0 | Selesai | `23e5118` | `docs/laporan/fase-23-kenyamanan-sintaks.md` |
-| 24 Pustaka standar / v2.4.0 | Selesai (tag menunggu persetujuan) | `c6c4b69` | `docs/laporan/fase-24-pustaka-standar.md` |
+| 24 Pustaka standar / v2.4.0 | Selesai | `c6c4b69` | `docs/laporan/fase-24-pustaka-standar.md` |
 
 ## Hasil Terakhir
 
@@ -42,6 +42,7 @@
   - Fuzz diferensial evaluator/VM 5 menit: lulus, 1.376.344 eksekusi, 40 interesting baru, tanpa perbedaan/panic/hang.
   - Modul `json`, `sistem`, `path`, `berkas` diperluas, `regex`, `http`, `uji`, `kripto`; perintah `idn test`; argumen program; model izin `stdlib.Permissions`; contoh `examples/pustaka_standar.idn`.
   - CI run `53117591273` pada `master` `26a0b50`: sukses seluruh 7 job (Test Linux/macOS/Windows, Race, Lint, Govulncheck, Benchmark).
+  - Rilis v2.4.0: workflow Release run `53118919409` sukses (`guard`, `release`, `installer`); CI tag run `53118919254` sukses; 8 aset tersedia dan seluruh checksum cocok; binary Linux `IDN v2.4.0` dan `eval "6 * 7"` -> `42`.
 - Fase 23 (`23e5118`):
   - `make verify-version`: lulus untuk `version.Version` = `2.3.0`.
   - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
@@ -80,12 +81,12 @@
 
 ### v2.4.0
 
-- Version `2.4.0` disiapkan di `version.Version`, installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
-- Commit implementasi: `ffb08af`, `c6c4b69`; laporan fase dibuat terpisah.
-- Verifikasi lokal lulus: `go test ./...`, `go test -race ./...`, `golangci-lint run` 0 isu, fuzz diferensial 5 menit lulus, coverage 81,5%, `make verify-version` lulus.
-- CI run `53117591273` sukses seluruh 7 job termasuk matriks Linux/macOS/Windows, race, lint, govulncheck, dan benchmark.
-- Tag `v2.4.0` belum dibuat dan belum di-push; menunggu persetujuan pengguna.
-- Workflow Release v2.4.0 belum dijalankan karena tag belum dibuat.
+- Tag: `v2.4.0`, annotated, menunjuk commit `c6c4b69` (`feat(stdlib): lengkapi pustaka standar v2.4.0`); tidak dipindahkan setelah terbit.
+- GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.4.0`.
+- Workflow Release sukses: run `53118919409` (job `guard`, `release`, `installer`); CI tag sukses: run `53118919254`.
+- Aset tersedia: 6 arsip target, `idn_2.4.0_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum diunduh dan diverifikasi cocok.
+- Binary Linux amd64 dari Release: `idn version` -> `IDN v2.4.0`; `idn eval "6 * 7"` -> `42`.
+- Commit implementasi: `ffb08af`, `c6c4b69`; laporan `26a0b50`, `148756b`; sudah di-push ke `master`.
 
 ### v2.3.0
 

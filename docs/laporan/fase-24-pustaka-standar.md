@@ -1,7 +1,7 @@
 # Laporan Fase 24: Pustaka Standar (v2.4)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Implementasi, verifikasi lokal, dan CI selesai; tag `v2.4.0` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, CI, dan rilis `v2.4.0` terverifikasi.
 
 ## Pekerjaan Selesai
 
@@ -37,7 +37,7 @@
 - Coverage: **81,5%** (`go test ./... -coverprofile=/tmp/opencode/coverage24.out`).
 - Fuzz diferensial 5 menit (`go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m`): **PASS**, 1.376.344 eksekusi, 40 interesting baru, tanpa perbedaan/panic/hang. Konfigurasi fuzz menolak semua izin berkas/jaringan/lingkungan/keluar.
 - CI GitHub Actions run `53117591273` pada `master` `26a0b50`: **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, dan Benchmark.
-- Workflow Release v2.4.0 belum dijalankan sampai tag disetujui.
+- Rilis `v2.4.0`: workflow Release run `53118919409` sukses pada job `guard`, `release`, dan `installer`; CI tag run `53118919254` sukses. GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.4.0`. 8 aset tersedia (6 arsip target, `idn_2.4.0_windows_amd64_setup.exe`, `checksums.txt`); seluruh checksum diverifikasi cocok; binary Linux amd64 `idn version` -> `IDN v2.4.0` dan `idn eval "6 * 7"` -> `42`.
 
 ## Bug yang Diperbaiki
 
@@ -50,12 +50,14 @@
 - `ffb08af` — `feat(stdlib): tambahkan modul standar dan perintah uji` (commit awal modul/izin/CLI)
 - `c6c4b69` — `feat(stdlib): lengkapi pustaka standar v2.4.0` (test, contoh, dokumentasi, versi, TODO)
 - `26a0b50` — `docs(laporan): laporan fase 24` (di-push ke `master`; CI run `53117591273` sukses)
+- `148756b` — `docs(laporan): perbarui verifikasi CI fase 24`
+- Tag anotasi `v2.4.0` dibuat pada `c6c4b69` setelah persetujuan pengguna; tidak dipindahkan.
 
 ## Kendala atau Pertanyaan
 
-- Tag `v2.4.0` belum dibuat dan belum di-push; diperlukan persetujuan pengguna sebelum membuat tag pada commit rilis.
+- Tidak ada blocker. Tag `v2.4.0` tidak dipindahkan setelah diterbitkan.
 
 ## Langkah Berikutnya
 
-1. Setelah persetujuan, buat dan dorong tag anotasi `v2.4.0` pada commit rilis yang sesuai (`c6c4b69` atau commit rilis berikutnya).
-2. Verifikasi workflow Release dan artefak `idn_2.4.0_*`; jangan mulai Fase 25 sebelum persetujuan pengguna.
+1. Lanjutkan ke Fase 25 hanya setelah persetujuan pengguna.
+2. Jangan memindahkan tag `v2.4.0` atau force push riwayat yang sudah terbit.
