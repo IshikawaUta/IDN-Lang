@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -16,6 +17,9 @@ cetak("dari-build", sistem.argumen())`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	output := filepath.Join(dir, "program")
+	if runtime.GOOS == "windows" {
+		output += ".exe"
+	}
 	code, out, errOut := runBinary(t, bin, "", "build", "-o", output, sourcePath)
 	if code != 0 || out != "" || errOut != "" {
 		t.Fatalf("build: code=%d out=%q err=%q", code, out, errOut)

@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 )
@@ -61,6 +62,9 @@ func buildCommand(args []string, out, errOut io.Writer, lookupEnv envLookup, tty
 		output = strings.TrimSuffix(base, filepath.Ext(base))
 		if output == "" {
 			output = "program"
+		}
+		if runtime.GOOS == "windows" {
+			output += ".exe"
 		}
 	}
 	if absInput, err := filepath.Abs(input); err == nil {
