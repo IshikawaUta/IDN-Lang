@@ -4,9 +4,9 @@ Dokumen ini menjelaskan sintaks, keyword, operator, tipe, semantik, dan keputusa
 
 ## Kompatibilitas Versi 2
 
-Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.x hingga v3.1.0. Rilis v2.3.0–v2.5.0 aditif; v3.0.0 membawa breaking change angka dan konkurensi; v3.1.0 menambah optimasi VM, default VM pada `idn run`, dan `idn build`; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
+Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.x hingga v3.2.0. Rilis v2.3.0–v2.5.0 aditif; v3.0.0 membawa breaking change angka dan konkurensi; v3.1.0 menambah optimasi VM, default VM pada `idn run`, dan `idn build`; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
 
-Panduan transisi tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) dan [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v3.1.0 adalah runtime default.
+Panduan transisi tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) dan [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v3.2.0 adalah runtime default.
 
 ## 1. Berkas dan Komentar
 

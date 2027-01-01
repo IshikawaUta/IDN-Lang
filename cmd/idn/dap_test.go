@@ -58,3 +58,40 @@ func TestCLIDAPBasic(t *testing.T) {
 		}
 	}
 }
+
+func TestCLIDAPMissingProgram(t *testing.T) {
+	var input bytes.Buffer
+	input.Write(dapFrame(t, map[string]any{"seq": 1, "type": "request", "command": "initialize"}))
+	input.Write(dapFrame(t, map[string]any{"seq": 2, "type": "request", "command": "configurationDone"}))
+	input.Write(dapFrame(t, map[string]any{"seq": 3, "type": "request", "command": "terminate"}))
+	var out, errOut bytes.Buffer
+	if code := dapCommand(&input, &out, &errOut, nil, nil); code != 0 {
+		t.Fatalf("dap code=%d err=%q", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), `"event":"terminated"`) {
+		t.Fatalf("out=%q", out.String())
+	}
+}
+
+func TestCLIDAPSteps(t *testing.T) {
+	dir := t.TempDir()
+	program := filepath.Join(dir, "langkah.idn")
+	if err := os.WriteFile(program, []byte("var x = 1\nvar y = 2\ncetak(x + y)\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var input bytes.Buffer
+	input.Write(dapFrame(t, map[string]any{"seq": 1, "type": "request", "command": "initialize"}))
+	input.Write(dapFrame(t, map[string]any{"seq": 2, "type": "request", "command": "launch", "arguments": map[string]any{"program": program}}))
+	input.Write(dapFrame(t, map[string]any{"seq": 3, "type": "request", "command": "setBreakpoints", "arguments": map[string]any{"breakpoints": []map[string]any{{"line": 1}}}}))
+	input.Write(dapFrame(t, map[string]any{"seq": 4, "type": "request", "command": "configurationDone"}))
+	input.Write(dapFrame(t, map[string]any{"seq": 5, "type": "request", "command": "next"}))
+	input.Write(dapFrame(t, map[string]any{"seq": 6, "type": "request", "command": "stepIn"}))
+	input.Write(dapFrame(t, map[string]any{"seq": 7, "type": "request", "command": "stepOut"}))
+	var out, errOut bytes.Buffer
+	if code := dapCommand(&input, &out, &errOut, nil, nil); code != 0 {
+		t.Fatalf("dap steps code=%d err=%q", code, errOut.String())
+	}
+	if !strings.Contains(out.String(), `"event":"stopped"`) || !strings.Contains(out.String(), `"event":"terminated"`) {
+		t.Fatalf("out=%q", out.String())
+	}
+}

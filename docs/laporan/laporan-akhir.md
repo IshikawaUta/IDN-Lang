@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–27 selesai; rilis v1.0.0–v2.5.0, v3.0.0, dan v3.1.0 sudah terbit.
+- **Status:** Fase 0–28 selesai; rilis v1.0.0–v2.5.0, v3.0.0, dan v3.1.0 sudah terbit; tag v3.2.0 menunggu persetujuan pengguna.
 - CI Fase 26: run `53139302572` (`0d745f4`) dan `53142941692` (`65a4a98`) sukses seluruh 7 job.
 
 ## Ringkasan Fase
@@ -36,6 +36,7 @@
 | 25 Tipe dan OOP / v2.5.0 | Selesai | `cb2f515` | `docs/laporan/fase-25-tipe-oop.md` |
 | 26 Perubahan mayor / v3.0.0 | Selesai | `69f8079` | `docs/laporan/fase-26-perubahan-mayor-konkurensi.md` |
 | 27 Performa / v3.1.0 | Selesai | `dbba53a` | `docs/laporan/fase-27-performa.md` |
+| 28 Tooling dan ekosistem / v3.2.0 | Selesai (tag menunggu persetujuan) | `64ec73a` | `docs/laporan/fase-28-tooling-ekosistem.md` |
 
 ## Hasil Terakhir
 
@@ -92,6 +93,11 @@
 - Tag `v2.1.0`: annotated, mendorong ke commit `8d323d6`; tidak dipindahkan setelah publikasi.
 
 ## Status Rilis
+
+### v3.2.0
+
+- Implementasi: `64ec73a`, `9b62a1a`, `f016ce1`, `015fce0`; coverage 80,0%; fuzz 5 menit PASS.
+- Tag `v3.2.0` belum dibuat; CI terbaru belum diverifikasi pada laporan ini.
 
 ### v3.1.0
 

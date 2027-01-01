@@ -41,3 +41,37 @@ func TestCLIDocCommand(t *testing.T) {
 		t.Fatalf("bad: code=%d err=%q", code, errOut)
 	}
 }
+
+func TestCLIDocDirectoryAndKinds(t *testing.T) {
+	dir := t.TempDir()
+	source := `# konstanta penting
+tetap nilai = 1
+
+// antarmuka sapa
+antarmuka Sapa {
+    # method sapa
+    fungsi sapa(): Teks
+}
+
+# warna
+enum Warna { MERAH }
+
+# tidak dikomentari
+fungsi lain() { }
+`
+	if err := os.WriteFile(filepath.Join(dir, "semua.idn"), []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	code, out, errOut := runCLITest(t, []string{"doc", dir}, "", false, false)
+	if code != 0 || errOut != "" {
+		t.Fatalf("doc dir: code=%d out=%q err=%q", code, out, errOut)
+	}
+	for _, want := range []string{"## konstanta nilai", "## antarmuka Sapa", "## enum Warna", "## fungsi lain"} {
+		if !strings.Contains(out, want) {
+			t.Fatalf("missing %q in %q", want, out)
+		}
+	}
+	if code, _, errOut := runCLITest(t, []string{"doc", filepath.Join(dir, "kosong")}, "", false, false); code == 0 {
+		t.Fatalf("path hilang: %d %q", code, errOut)
+	}
+}
