@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–28 selesai; rilis v1.0.0–v2.5.0, v3.0.0, dan v3.1.0 sudah terbit; tag v3.2.0 menunggu persetujuan pengguna.
+- **Status:** Fase 0–28 selesai; rilis v1.0.0–v2.5.0, v3.0.0, v3.1.0, dan v3.2.0 sudah terbit.
 - CI Fase 26: run `53139302572` (`0d745f4`) dan `53142941692` (`65a4a98`) sukses seluruh 7 job.
 
 ## Ringkasan Fase
@@ -36,7 +36,7 @@
 | 25 Tipe dan OOP / v2.5.0 | Selesai | `cb2f515` | `docs/laporan/fase-25-tipe-oop.md` |
 | 26 Perubahan mayor / v3.0.0 | Selesai | `69f8079` | `docs/laporan/fase-26-perubahan-mayor-konkurensi.md` |
 | 27 Performa / v3.1.0 | Selesai | `dbba53a` | `docs/laporan/fase-27-performa.md` |
-| 28 Tooling dan ekosistem / v3.2.0 | Selesai (tag menunggu persetujuan) | `64ec73a` | `docs/laporan/fase-28-tooling-ekosistem.md` |
+| 28 Tooling dan ekosistem / v3.2.0 | Selesai | `64ec73a` | `docs/laporan/fase-28-tooling-ekosistem.md` |
 
 ## Hasil Terakhir
 
@@ -96,8 +96,8 @@
 
 ### v3.2.0
 
+- Tag: `v3.2.0`, annotated, menunjuk commit `0eb46da`; workflow Release run `53188739625` sukses (`guard`, `release`, `installer`); CI tag run `53188739556` sukses; 8 aset tersedia dan checksum cocok; binary Linux `IDN v3.2.0`, `eval "6 * 7"` -> `42`.
 - Implementasi: `64ec73a`, `9b62a1a`, `f016ce1`, `015fce0`; coverage 80,0%; fuzz 5 menit PASS; CI run `53186956138` sukses seluruh 7 job.
-- Tag `v3.2.0` belum dibuat; menunggu persetujuan pengguna.
 
 ### v3.1.0
 
@@ -211,18 +211,18 @@
 ## Masalah yang Belum Selesai
 
 - Filesystem workspace `/media/ishikawauta/.../IDN` pernah mengalami I/O error USB dan read-only saat sesi Fase 21; pekerjaan dilanjutkan dari mirror `/tmp/opencode/idn-backup` pada saat itu. Mount sudah dipulihkan dan renovasi berjalan kembali di workspace.
-- Branch rilis historis `release-v1.0.0`, `release-v1.1.0`, `release-v1.1.1`, `release-v1.1.2`, `release-v2.0.0`–`release-v3.1.0` tersedia sebagai jejak rilis; branch rilis terbaru adalah `release-v3.1.0`.
+- Branch rilis historis `release-v1.0.0`, `release-v1.1.0`, `release-v1.1.1`, `release-v1.1.2`, `release-v2.0.0`–`release-v3.2.0` tersedia sebagai jejak rilis; branch rilis terbaru adalah `release-v3.2.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Tidak ada blocker rilis yang belum selesai; rilis v3.1.0 sudah terverifikasi dan tag tidak dipindahkan.
+- Tidak ada blocker rilis yang belum selesai; rilis v3.2.0 sudah terverifikasi dan tag tidak dipindahkan.
 
 ## Catatan Teknis
 
 - Tool Go 1.27.5, `golangci-lint` v2.16.0, dan GoReleaser v2.20.7 tersedia di `/tmp/opencode/tools` untuk verifikasi lokal; tidak ditambahkan ke repository.
-- `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `3.1.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
+- `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `3.2.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
 - `make verify-version` menjalankan `TestVersionConsistency` yang memeriksa default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; langkah ini dijalankan di CI dan workflow Release.
 - Workflow Release memiliki job `guard` yang menolak tag yang tidak sama dengan `v` + `version.Version`; job `release` dan `installer` memakai izin minimal dengan `contents: write` hanya di job yang membutuhkan.
-- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`3.1.0`).
+- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`3.2.0`).
 - Inno Setup 6.7.1 digunakan oleh job `installer` di Windows runner untuk membangun `idn_2.1.0_windows_amd64_setup.exe`.
 - `docs/migrasi-v1-ke-v2.md` dan `idn migrasi [--check]` menjadi pintu migrasi resmi; tidak ada `--kompatibel-v1` atau dual-runtime permanen.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag yang sudah diterbitkan.

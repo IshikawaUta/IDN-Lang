@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 28 selesai (tag v3.2.0 belum dibuat)
+- **Status:** Fase 28 selesai dan tag v3.2.0 sudah terbit
 
 ## Tujuan dan Batasan
 

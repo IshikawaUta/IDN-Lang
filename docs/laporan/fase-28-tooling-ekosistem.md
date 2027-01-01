@@ -1,7 +1,7 @@
 # Laporan Fase 28: Tooling dan Ekosistem (v3.2)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Implementasi, verifikasi lokal, dan CI selesai; tag `v3.2.0` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, CI, dan rilis `v3.2.0` terverifikasi.
 
 ## Pekerjaan Selesai
 
@@ -23,7 +23,8 @@
 - Coverage: **80,0%**.
 - Fuzz diferensial 5 menit: **PASS**, 926.725 eksekusi, 37 interesting baru.
 - CI GitHub Actions run `53186956138` pada `master` `0eb46da`: sukses seluruh 7 job (Test Ubuntu/macOS/Windows, Race, Lint, Govulncheck, Benchmark).
-- Tag `v3.2.0` belum dibuat; menunggu persetujuan pengguna.
+- Rilis `v3.2.0`: tag anotasi `v3.2.0` pada `0eb46da`; workflow Release run `53188739625` sukses (`guard`, `release`, `installer`); CI tag run `53188739556` sukses; 8 aset tersedia dan seluruh checksum cocok; binary Linux `IDN v3.2.0`, `eval "6 * 7"` -> `42`.
+- Tidak ada blocker. Tag `v3.2.0` tidak dipindahkan setelah diterbitkan.
 
 ## Commit
 
@@ -34,7 +35,7 @@
 
 ## Kendala atau Pertanyaan
 
-- Tag `v3.2.0` belum dibuat; menunggu persetujuan pengguna setelah CI sukses.
+- Tidak ada blocker. Tag `v3.2.0` tidak dipindahkan.
 
 ## Langkah Berikutnya
 
