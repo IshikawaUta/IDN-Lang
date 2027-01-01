@@ -320,14 +320,14 @@ idn run main.idn
 
 ## 13. Migrasi ke IDN v2
 
-IDN v2.0.0 mempertahankan sintaks bahasa serta skema `idn.toml`/`idn.lock` v1. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
+IDN v2.1.0 mempertahankan sintaks bahasa serta skema `idn.toml`/`idn.lock` v1. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
 
 ```bash
 idn migrasi --check .
 idn migrasi .
 ```
 
-`--check` tidak mengubah berkas. Pada v2.0.0 belum ada transformasi wajib; perintah memvalidasi `.idn`, `idn.toml`, dan `idn.lock`, lalu melaporkan berkas yang kompatibel atau error yang perlu diperbaiki.
+`--check` tidak mengubah berkas. Pada v2.0.0 dan v2.1.0 belum ada transformasi wajib; perintah memvalidasi `.idn`, `idn.toml`, dan `idn.lock`, lalu melaporkan berkas yang kompatibel atau error yang perlu diperbaiki.
 
 Setelah lolos `--check`, bangun ulang cache bila perlu dan verifikasi program di kedua backend:
 
@@ -337,7 +337,7 @@ idn run main.idn
 idn vm main.idn
 ```
 
-Jika memakai proyek paket, hapus `.idn/paket/` sebelum `idn paket pasang` saat ragu terhadap cache lama. Langkah lengkap, breaking change (tidak ada untuk v2.0.0), daftar versi komponen, dan batas `--kompatibel-v1` ada di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Contoh program v2 yang tetap kompatibel tersedia di [`examples/kompatibel_v2.idn`](../examples/kompatibel_v2.idn).
+Jika memakai proyek paket, hapus `.idn/paket/` sebelum `idn paket pasang` saat ragu terhadap cache lama. Langkah lengkap, breaking change (tidak ada untuk v2.0.0 maupun v2.1.0), daftar versi komponen, dan batas `--kompatibel-v1` ada di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Contoh program v2 yang tetap kompatibel tersedia di [`examples/kompatibel_v2.idn`](../examples/kompatibel_v2.idn).
 
 ## 14. Lanjut Membaca
 

@@ -1,4 +1,4 @@
 package version
 
 // Version adalah versi rilis IDN yang dilaporkan CLI dan LSP.
-const Version = "2.0.0"
+const Version = "2.1.0"

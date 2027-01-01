@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Selesai — Fase 11–20 dan rilis v2.0.0 selesai
+- **Status:** Selesai — Fase 11–20 dan rilis v2.0.0 selesai; Fase 21 (patch v2.1.0) disiapkan dan menunggu persetujuan tag
 
 ## 1. Tujuan
 
@@ -265,8 +265,8 @@ Setiap laporan memuat tanggal, status, pekerjaan selesai, berkas yang diubah, ha
 
 ## 7. Fase 21 (Opsional): Pasca-v2
 
-- [ ] 21.1 Hapus flag `--kompatibel-v1` dan kode fallback terbatas setelah masa deprecation berakhir; pertahankan `idn migrasi` untuk proyek lama.
-- [ ] 21.2 Optimasi performa VM berdasarkan hasil benchmark v2.
-- [ ] 21.3 Tingkatkan LSP (inkremental sync, fitur editor lanjutan) bila diperlukan.
-- [ ] 21.4 Dokumentasikan prosedur rilis patch `v2.x`.
-- [ ] 21.5 Evaluasi umpan balik pengguna dan susun rilis `v2.1.0`.
+- [x] 21.1 Hapus flag `--kompatibel-v1` dan kode fallback terbatas setelah masa deprecation berakhir; pertahankan `idn migrasi` untuk proyek lama.
+- [x] 21.2 Optimasi performa VM berdasarkan hasil benchmark v2.
+- [x] 21.3 Tingkatkan LSP (inkremental sync, fitur editor lanjutan) bila diperlukan.
+- [x] 21.4 Dokumentasikan prosedur rilis patch `v2.x`.
+- [ ] 21.5 Evaluasi umpan balik pengguna dan susun rilis `v2.1.0` — source, dokumen, dan commit rilis sudah disiapkan; tag `v2.1.0` menunggu persetujuan pengguna.

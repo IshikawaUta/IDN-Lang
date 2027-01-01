@@ -4,6 +4,8 @@
 
 Panduan ini menjelaskan kompatibilitas IDN v1.1.x dengan IDN v2.0.0, penggunaan perintah `idn migrasi`, langkah migrasi manual, dan daftar versi komponen.
 
+> Catatan: rilis patch aktif saat ini adalah IDN **v2.1.0**. Panduan kompatibilitas dan `idn migrasi` untuk v2.0.0 tetap berlaku; v2.1.0 tidak membawa breaking change bahasa maupun skema `idn.toml`/`idn.lock`.
+
 ## 1. Ringkasan
 
 IDN v2.0.0 adalah rilis default baru dengan **tidak ada breaking change pada sintaks, semantik bahasa, modul lokal, maupun skema `idn.toml`/`idn.lock`**. Program dan proyek v1.1.2 yang kompatibel tetap berjalan tanpa perubahan.

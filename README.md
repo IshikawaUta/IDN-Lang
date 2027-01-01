@@ -19,8 +19,16 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Mixin kelas melalui `campur` dengan urutan pencarian metode yang deterministik.
 - Modul `refleksi` untuk inspeksi kelas, metode, field, dan pemanggilan metode dinamis.
 - Package manager sederhana (`idn paket`) dengan manifest `idn.toml`, lock `idn.lock`, dan cache `.idn/paket/`.
-- Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp`.
+- Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp` dengan sinkronisasi dokumen inkremental serta document symbol.
 - Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
+
+## Fitur v2.1.0
+
+IDN **v2.1.0** dirilis pada 1 Januari 2027 sebagai rilis patch v2.x: tidak ada breaking change sintaks/semantik bahasa maupun skema `idn.toml`/`idn.lock` v1.
+
+- VM lebih cepat dan hemat alokasi: `Environment` berbasis slice binding dengan indeks lazy, alokasi konstanta lazy, dan kapasitas environment pemanggilan fungsi yang sesuai parameter.
+- LSP mendukung sinkronisasi dokumen inkremental (`textDocumentSync: 2`) dengan posisi UTF-16 dan `textDocument/documentSymbol`.
+- Prosedur rilis patch `v2.x` didokumentasikan di [`docs/rilis-patch.md`](docs/rilis-patch.md).
 
 ## Fitur v2.0.0
 
@@ -35,7 +43,7 @@ Fitur transisi v2:
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.0.0). Windows juga tersedia installer `idn_2.0.0_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.1.0). Windows juga tersedia installer `idn_2.1.0_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -142,6 +150,7 @@ docs/         dokumentasi dan laporan per fase
 - [`docs/paket.md`](docs/paket.md) - panduan package manager, manifest, lock, dan cache.
 - [`docs/arsitektur.md`](docs/arsitektur.md) - panduan kontributor dan arsitektur interpreter.
 - [`docs/migrasi-v1-ke-v2.md`](docs/migrasi-v1-ke-v2.md) - panduan migrasi v1 ke v2, `idn migrasi`, dan matriks kompatibilitas.
+- [`docs/rilis-patch.md`](docs/rilis-patch.md) - prosedur rilis patch `v2.x` dan verifikasi artefak.
 - [`examples/README.md`](examples/README.md) - daftar lengkap contoh program dan cara menjalankannya, termasuk `examples/kompatibel_v2.idn`.
 - [`CHANGELOG.md`](CHANGELOG.md) - riwayat perubahan setiap versi.
 
@@ -155,6 +164,10 @@ golangci-lint run
 ```
 
 Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`.
+
+## Rilis v2.1.0
+
+IDN **v2.1.0** dirilis pada 1 Januari 2027. Rilis patch ini mengoptimalkan VM (sekitar dua kali lebih cepat pada benchmark Fibonacci dengan alokasi lebih rendah), menambahkan sinkronisasi dokumen inkremental dan document symbol pada LSP, serta mendokumentasikan prosedur rilis patch `v2.x`. Aset rilis memakai nama `idn_2.1.0_*`.
 
 ## Rilis v2.0.0
 

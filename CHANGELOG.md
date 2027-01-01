@@ -4,6 +4,26 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-01-01
+
+### Ditambahkan
+
+- Sinkronisasi dokumen inkremental pada LSP (`textDocumentSync: 2`) dengan konversi posisi UTF-16 dan dukungan penggantian teks penuh.
+- `textDocument/documentSymbol` untuk fungsi, kelas, metode, variabel, dan konstanta tingkat atas.
+- Prosedur rilis patch `v2.x` di `docs/rilis-patch.md`.
+- Test penolakan flag `--kompatibel-v1` pada `idn migrasi`.
+
+### Diubah
+
+- `Environment` memakai daftar binding berurutan dengan indeks nama lazy; environment pemanggilan fungsi dialokasikan sesuai kapasitas parameter.
+- VM memakai view slice untuk `popValues` dan menyalin elemen pada `opArray` untuk mencegah aliasing.
+- Dokumentasi CLI, arsitektur, instalasi, README, dan CONTRIBUTING diperbarui untuk v2.1.0.
+- Versi aplikasi, installer, dan dokumen naik ke `2.1.0`; tidak ada perubahan breaking pada sintaks bahasa maupun skema `idn.toml`/`idn.lock` v1.
+
+### Dioptimalkan
+
+- Benchmark Fibonacci VM memakai sekitar setengah waktu dan alokasi lebih rendah dibanding v2.0.0; evaluator juga membaik karena optimasi `Environment`.
+
 ## [2.0.0] - 2026-12-31
 
 ### Ditambahkan
@@ -90,6 +110,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[2.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.1.0
 [2.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.0.0
 [1.1.2]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2
 [1.1.1]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1
