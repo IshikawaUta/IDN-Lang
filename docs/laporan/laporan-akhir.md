@@ -2,7 +2,7 @@
 
 - **Tanggal:** 2027-01-01
 - **Status:** Fase 0–26 selesai; rilis v1.0.0–v2.5.0 dan v3.0.0 sudah terbit.
-- CI Fase 26: run `53139302572` sukses seluruh 7 job.
+- CI Fase 26: run `53139302572` (`0d745f4`) dan `53142941692` (`65a4a98`) sukses seluruh 7 job.
 
 ## Ringkasan Fase
 
@@ -197,18 +197,18 @@
 ## Masalah yang Belum Selesai
 
 - Filesystem workspace `/media/ishikawauta/.../IDN` pernah mengalami I/O error USB dan read-only saat sesi Fase 21; pekerjaan dilanjutkan dari mirror `/tmp/opencode/idn-backup` pada saat itu. Mount sudah dipulihkan dan renovasi berjalan kembali di workspace.
-- Branch rilis historis `release-v1.0.0`, `release-v1.1.0`, `release-v1.1.1`, `release-v1.1.2`, `release-v2.0.0`–`release-v2.5.0` tersedia sebagai jejak rilis; branch rilis terbaru adalah `release-v2.5.0`.
+- Branch rilis historis `release-v1.0.0`, `release-v1.1.0`, `release-v1.1.1`, `release-v1.1.2`, `release-v2.0.0`–`release-v3.0.0` tersedia sebagai jejak rilis; branch rilis terbaru adalah `release-v3.0.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Tidak ada blocker rilis yang belum selesai; rilis v2.5.0 sudah terverifikasi dan tag tidak dipindahkan.
+- Tidak ada blocker rilis yang belum selesai; rilis v3.0.0 sudah terverifikasi dan tag tidak dipindahkan.
 
 ## Catatan Teknis
 
 - Tool Go 1.27.5, `golangci-lint` v2.16.0, dan GoReleaser v2.20.7 tersedia di `/tmp/opencode/tools` untuk verifikasi lokal; tidak ditambahkan ke repository.
-- `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `2.5.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
+- `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `3.0.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
 - `make verify-version` menjalankan `TestVersionConsistency` yang memeriksa default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; langkah ini dijalankan di CI dan workflow Release.
 - Workflow Release memiliki job `guard` yang menolak tag yang tidak sama dengan `v` + `version.Version`; job `release` dan `installer` memakai izin minimal dengan `contents: write` hanya di job yang membutuhkan.
-- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`2.5.0`).
+- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`3.0.0`).
 - Inno Setup 6.7.1 digunakan oleh job `installer` di Windows runner untuk membangun `idn_2.1.0_windows_amd64_setup.exe`.
 - `docs/migrasi-v1-ke-v2.md` dan `idn migrasi [--check]` menjadi pintu migrasi resmi; tidak ada `--kompatibel-v1` atau dual-runtime permanen.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag yang sudah diterbitkan.

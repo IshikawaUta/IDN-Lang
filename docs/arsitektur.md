@@ -229,7 +229,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 ### 9.11 Kebijakan Kompatibilitas v2
 
-- v3.0.0 tetap kompatibel dengan program v2 yang valid, modul lokal, dan skema `idn.toml`/`idn.lock` v1; fitur Fase 23, 24, dan 25 bersifat aditif.
+- v3.0.0 membawa breaking change tipe angka (`Bulat` vs `Angka`) dan konkurensi; panduan migrasi manual ada di `docs/migrasi-v2-ke-v3.md`. Modul lokal dan skema `idn.toml`/`idn.lock` v1 dipertahankan; fitur Fase 23–25 aditif.
 - Cache `.idn/paket/` tidak dijamin stabil dan boleh dihapus lalu dibangun ulang.
 - Format bytecode/VM internal bukan format publik; API Go internal/ekspor bebas berubah.
 - Tidak ada dual-runtime permanen atau flag `--kompatibel-v1`; migrasi resmi melalui `idn migrasi [--check]`.
@@ -247,7 +247,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 ### 9.13 Bulat, Konkurensi, dan Migrasi (v3.0)
 
 - `object.Bulat` (int64), `object.Numbers`, `object.Tugas`, `object.Kanal`; evaluator/VM menyediakan `Spawn` dan menjalankan tugas dengan state terpisah; `Environment` memakai mode sinkronisasi lazy, `Peta`/`Modul` memakai mutex.
-- `idn migrasi` tetap memvalidasi `.idn`/manifest/lock; panduan manual di `docs/migrasi-v2-ke-v3.md`.
+- `idn migrasi` tetap memvalidasi `.idn`/manifest/lock; laporan `potensi v3:` untuk pola rawan dan panduan manual di `docs/migrasi-v2-ke-v3.md`.
 
 ## 10. Pengujian
 

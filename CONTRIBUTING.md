@@ -105,7 +105,7 @@ Prosedur lengkap rilis patch `v2.x`, termasuk pemeriksaan pra-rilis, guard tag, 
 3. Buat commit rilis `chore(release): v3.0.0` dan pastikan `make verify-version` lulus.
 4. Minta persetujuan pengguna sebelum membuat atau mendorong tag. Tag rilis wajib `v` + `version.Version` (`v3.0.0`) dan dipasang pada commit rilis; jangan memindahkan tag yang sudah terbit atau force push.
 5. Workflow Release harus memverifikasi kecocokan tag sebelum build; jangan merilis bila tag dan `version.Version` berbeda.
-6. Untuk rilis v2, aset memakai nama `idn_3.0.0_*`; perbarui tautan unduhan dan nama aset installer di dokumentasi pada commit rilis.
+6. Untuk rilis v3, aset memakai nama `idn_3.0.0_*`; perbarui tautan unduhan dan nama aset installer di dokumentasi pada commit rilis.
 
 ## Pull Request
 

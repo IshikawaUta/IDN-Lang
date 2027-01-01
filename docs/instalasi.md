@@ -141,7 +141,7 @@ idn migrasi .
 idn paket pasang
 ```
 
-`--check` tidak mengubah berkas. Pada v3.0.0 sintaks bahasa serta skema `idn.toml`/`idn.lock` tetap kompatibel dengan v1; cache `.idn/paket/` boleh dihapus dan dibangun ulang. Panduan lengkap ada di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md).
+`--check` tidak mengubah berkas. Pada v3.0.0 sintaks bahasa serta skema `idn.toml`/`idn.lock` tetap kompatibel dengan v1; cache `.idn/paket/` boleh dihapus dan dibangun ulang. Panduan lengkap ada di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) dan [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md).
 
 ## 7. Membangun Installer Windows
 

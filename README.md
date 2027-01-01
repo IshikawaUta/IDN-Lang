@@ -207,6 +207,7 @@ docs/         dokumentasi dan laporan per fase
 - [`docs/paket.md`](docs/paket.md) - panduan package manager, manifest, lock, dan cache.
 - [`docs/arsitektur.md`](docs/arsitektur.md) - panduan kontributor dan arsitektur interpreter.
 - [`docs/migrasi-v1-ke-v2.md`](docs/migrasi-v1-ke-v2.md) - panduan migrasi v1 ke v2, `idn migrasi`, dan matriks kompatibilitas.
+- [`docs/migrasi-v2-ke-v3.md`](docs/migrasi-v2-ke-v3.md) - panduan migrasi v2 ke v3 (`Bulat`, konkurensi, `idn migrasi`).
 - [`docs/rilis-patch.md`](docs/rilis-patch.md) - prosedur rilis patch `v2.x` dan verifikasi artefak.
 - [`examples/README.md`](examples/README.md) - daftar lengkap contoh program dan cara menjalankannya, termasuk `examples/kompatibel_v2.idn`.
 - [`CHANGELOG.md`](CHANGELOG.md) - riwayat perubahan setiap versi.

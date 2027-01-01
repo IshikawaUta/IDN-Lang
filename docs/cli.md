@@ -139,6 +139,7 @@ idn migrasi --check main.idn idn.toml
 Memeriksa dan memigrasikan berkas `.idn`, `idn.toml`, dan `idn.lock` ke format IDN v2. Tanpa path, direktori kerja saat ini diperiksa secara rekursif; direktori `.git`, `.idn`, dan `vendor` dilewati.
 
 - `--check` atau `-c` hanya memeriksa dan tidak mengubah berkas.
+- Untuk migrasi v2 ke v3, laporan menyertakan baris `potensi v3:` untuk pola rawan (`%`, `tipe(...) == "angka"`, `ke_angka`, `matematika.bulat`); lihat [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md).
 - Untuk IDN v3.0.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
 - Berkas yang tidak didukung atau error validasi menghasilkan exit code `1`.
 - Perintah dapat dijalankan berulang (idempoten); pada v3.0.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
