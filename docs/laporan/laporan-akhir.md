@@ -41,6 +41,7 @@
   - Coverage total: **81,5%**; `golangci-lint run`: 0 isu; `git diff --check`: lulus.
   - Fuzz diferensial evaluator/VM 5 menit: lulus, 1.376.344 eksekusi, 40 interesting baru, tanpa perbedaan/panic/hang.
   - Modul `json`, `sistem`, `path`, `berkas` diperluas, `regex`, `http`, `uji`, `kripto`; perintah `idn test`; argumen program; model izin `stdlib.Permissions`; contoh `examples/pustaka_standar.idn`.
+  - CI run `53117591273` pada `master` `26a0b50`: sukses seluruh 7 job (Test Linux/macOS/Windows, Race, Lint, Govulncheck, Benchmark).
 - Fase 23 (`23e5118`):
   - `make verify-version`: lulus untuk `version.Version` = `2.3.0`.
   - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
@@ -82,8 +83,9 @@
 - Version `2.4.0` disiapkan di `version.Version`, installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
 - Commit implementasi: `ffb08af`, `c6c4b69`; laporan fase dibuat terpisah.
 - Verifikasi lokal lulus: `go test ./...`, `go test -race ./...`, `golangci-lint run` 0 isu, fuzz diferensial 5 menit lulus, coverage 81,5%, `make verify-version` lulus.
+- CI run `53117591273` sukses seluruh 7 job termasuk matriks Linux/macOS/Windows, race, lint, govulncheck, dan benchmark.
 - Tag `v2.4.0` belum dibuat dan belum di-push; menunggu persetujuan pengguna.
-- CI dan workflow Release v2.4.0 belum diverifikasi pada laporan ini.
+- Workflow Release v2.4.0 belum dijalankan karena tag belum dibuat.
 
 ### v2.3.0
 

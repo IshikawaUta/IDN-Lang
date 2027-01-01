@@ -1,7 +1,7 @@
 # Laporan Fase 24: Pustaka Standar (v2.4)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Implementasi dan verifikasi lokal selesai; tag `v2.4.0` menunggu persetujuan pengguna.
+- **Status:** Implementasi, verifikasi lokal, dan CI selesai; tag `v2.4.0` menunggu persetujuan pengguna.
 
 ## Pekerjaan Selesai
 
@@ -36,7 +36,8 @@
 - `git diff --check`: lulus.
 - Coverage: **81,5%** (`go test ./... -coverprofile=/tmp/opencode/coverage24.out`).
 - Fuzz diferensial 5 menit (`go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m`): **PASS**, 1.376.344 eksekusi, 40 interesting baru, tanpa perbedaan/panic/hang. Konfigurasi fuzz menolak semua izin berkas/jaringan/lingkungan/keluar.
-- CI dan workflow Release v2.4.0 belum dijalankan sampai commit di-push/tag disetujui.
+- CI GitHub Actions run `53117591273` pada `master` `26a0b50`: **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, dan Benchmark.
+- Workflow Release v2.4.0 belum dijalankan sampai tag disetujui.
 
 ## Bug yang Diperbaiki
 
@@ -48,14 +49,13 @@
 
 - `ffb08af` — `feat(stdlib): tambahkan modul standar dan perintah uji` (commit awal modul/izin/CLI)
 - `c6c4b69` — `feat(stdlib): lengkapi pustaka standar v2.4.0` (test, contoh, dokumentasi, versi, TODO)
-- Laporan fase dibuat pada commit terpisah `docs(laporan): laporan fase 24`.
+- `26a0b50` — `docs(laporan): laporan fase 24` (di-push ke `master`; CI run `53117591273` sukses)
 
 ## Kendala atau Pertanyaan
 
-- Tag `v2.4.0` belum dibuat dan belum di-push; diperlukan persetujuan pengguna sebelum membuat tag.
-- Implementasi berada di `master` dan sudah di-push sebelum laporan ini dibuat; CI belum diverifikasi pada laporan ini sampai push berikutnya.
+- Tag `v2.4.0` belum dibuat dan belum di-push; diperlukan persetujuan pengguna sebelum membuat tag pada commit rilis.
 
 ## Langkah Berikutnya
 
-1. Setelah persetujuan, buat dan dorong tag anotasi `v2.4.0` pada commit rilis yang sesuai.
+1. Setelah persetujuan, buat dan dorong tag anotasi `v2.4.0` pada commit rilis yang sesuai (`c6c4b69` atau commit rilis berikutnya).
 2. Verifikasi workflow Release dan artefak `idn_2.4.0_*`; jangan mulai Fase 25 sebelum persetujuan pengguna.
