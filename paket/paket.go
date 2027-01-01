@@ -2,16 +2,21 @@
 package paket
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 const (
@@ -25,6 +30,7 @@ type Dependency struct {
 	Name    string
 	Source  string
 	Version string
+	SHA256  string
 }
 
 type Manifest struct {
@@ -42,6 +48,7 @@ type LockEntry struct {
 	Revision string
 	Path     string
 	Depends  []string
+	Checksum string
 }
 
 type Lock struct {
@@ -179,6 +186,12 @@ func parseDependency(name, value string) (Dependency, error) {
 				dependency.Source = "git:" + text
 			case "versi":
 				dependency.Version = text
+			case "sha256":
+				dependency.SHA256 = text
+			case "http":
+				dependency.Source = "http:" + text
+			case "https":
+				dependency.Source = "https:" + text
 			default:
 				return Dependency{}, fmt.Errorf("field dependensi '%s' tidak dikenal", strings.TrimSpace(key))
 			}
@@ -192,8 +205,8 @@ func parseDependency(name, value string) (Dependency, error) {
 	if err != nil {
 		return Dependency{}, err
 	}
-	if !strings.HasPrefix(text, "path:") && !strings.HasPrefix(text, "git:") {
-		return Dependency{}, errors.New("sumber dependensi harus diawali 'path:' atau 'git:'")
+	if !strings.HasPrefix(text, "path:") && !strings.HasPrefix(text, "git:") && !strings.HasPrefix(text, "http:") && !strings.HasPrefix(text, "https:") {
+		return Dependency{}, errors.New("sumber dependensi harus diawali 'path:', 'git:', 'http:', atau 'https:'")
 	}
 	return Dependency{Name: name, Source: text}, nil
 }
@@ -237,11 +250,14 @@ func SaveManifest(dir string, manifest *Manifest) error {
 			dependency := manifest.Dependensi[name]
 			b.WriteString(name + " = ")
 			kind, source := splitSource(dependency.Source)
-			if dependency.Version == "" {
-				b.WriteString("{ " + kind + " = " + quote(source) + " }\n")
-				continue
+			fields := []string{kind + " = " + quote(source)}
+			if dependency.Version != "" {
+				fields = append(fields, "versi = "+quote(dependency.Version))
 			}
-			b.WriteString("{ " + kind + " = " + quote(source) + ", versi = " + quote(dependency.Version) + " }\n")
+			if dependency.SHA256 != "" {
+				fields = append(fields, "sha256 = "+quote(dependency.SHA256))
+			}
+			b.WriteString("{ " + strings.Join(fields, ", ") + " }\n")
 		}
 	}
 	return os.WriteFile(filepath.Join(dir, ManifestName), []byte(b.String()), 0o644) //nolint:gosec // manifest proyek
@@ -316,18 +332,37 @@ func defaultPackageName(dir string) string {
 }
 
 func Add(dir, name, source, version string) error {
+	return AddChecksum(dir, name, source, version, "")
+}
+
+func AddChecksum(dir, name, source, version, checksum string) error {
 	if err := ValidateName(name); err != nil {
 		return err
 	}
-	if !strings.HasPrefix(source, "path:") && !strings.HasPrefix(source, "git:") {
-		return errors.New("sumber dependensi harus diawali 'path:' atau 'git:'")
+	if !strings.HasPrefix(source, "path:") && !strings.HasPrefix(source, "git:") && !strings.HasPrefix(source, "http:") && !strings.HasPrefix(source, "https:") {
+		return errors.New("sumber dependensi harus diawali 'path:', 'git:', 'http:', atau 'https:'")
+	}
+	if checksum != "" && !validHex(checksum, 64) {
+		return errors.New("checksum sha256 harus 64 digit hex")
 	}
 	manifest, err := LoadManifest(dir)
 	if err != nil {
 		return err
 	}
-	manifest.Dependensi[name] = Dependency{Name: name, Source: source, Version: version}
+	manifest.Dependensi[name] = Dependency{Name: name, Source: source, Version: version, SHA256: checksum}
 	return SaveManifest(dir, manifest)
+}
+
+func validHex(value string, length int) bool {
+	if len(value) != length {
+		return false
+	}
+	for _, r := range value {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') && (r < 'A' || r > 'F') {
+			return false
+		}
+	}
+	return true
 }
 
 func Remove(dir, name string) error {
@@ -460,11 +495,20 @@ func (i *installer) install(name string, dependency Dependency) error {
 		if sourceErr != nil {
 			return fmt.Errorf("tidak dapat memasang dependensi git '%s': %w", name, sourceErr)
 		}
+	case "http", "https":
+		url := kind + ":" + source
+		revision, sourceErr = installHTTP(url, dependency.SHA256, cache)
+		if sourceErr != nil {
+			return fmt.Errorf("tidak dapat memasang dependensi %s '%s': %w", kind, name, sourceErr)
+		}
 	default:
 		return fmt.Errorf("jenis sumber '%s' tidak dikenal", kind)
 	}
 
 	entry := LockEntry{Name: name, Source: dependency.Source, Version: dependency.Version, Revision: revision, Path: filepath.ToSlash(filepath.Join(CacheDir, PackageDir, name))}
+	if kind == "http" || kind == "https" {
+		entry.Checksum = dependency.SHA256
+	}
 	if childManifest, manifestErr := LoadManifest(cache); manifestErr == nil {
 		entry.Depends = sortedDependencyNames(childManifest.Dependensi)
 		for _, childName := range entry.Depends {
@@ -477,6 +521,76 @@ func (i *installer) install(name string, dependency Dependency) error {
 	}
 	i.entries[name] = entry
 	return nil
+}
+
+func installHTTP(url, expected, target string) (string, error) {
+	client := &http.Client{Timeout: 30 * time.Second}
+	response, err := client.Get(url)
+	if err != nil {
+		return "", err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("status HTTP %d", response.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(response.Body, 64*1024*1024+1))
+	if err != nil {
+		return "", err
+	}
+	if len(data) > 64*1024*1024 {
+		return "", errors.New("arsip terlalu besar (maksimum 64 MiB)")
+	}
+	sum := sha256.Sum256(data)
+	checksum := hex.EncodeToString(sum[:])
+	if expected != "" && !strings.EqualFold(expected, checksum) {
+		return "", fmt.Errorf("checksum tidak cocok: diharapkan %s, didapat %s", expected, checksum)
+	}
+	if err := os.MkdirAll(target, 0o755); err != nil {
+		return "", err
+	}
+	gz, err := gzip.NewReader(bytes.NewReader(data))
+	if err != nil {
+		return "", fmt.Errorf("arsip bukan gzip yang valid: %w", err)
+	}
+	defer gz.Close()
+	reader := tar.NewReader(gz)
+	for {
+		header, err := reader.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return "", fmt.Errorf("arsip tar tidak valid: %w", err)
+		}
+		name := filepath.Clean(filepath.FromSlash(header.Name))
+		if name == "." || strings.HasPrefix(name, "..") || filepath.IsAbs(name) {
+			return "", fmt.Errorf("path arsip tidak aman: %s", header.Name)
+		}
+		destination, err := safeJoin(target, name)
+		if err != nil {
+			return "", err
+		}
+		switch header.Typeflag {
+		case tar.TypeDir:
+			if err := os.MkdirAll(destination, 0o755); err != nil {
+				return "", err
+			}
+		case tar.TypeReg:
+			if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
+				return "", err
+			}
+			content, err := io.ReadAll(io.LimitReader(reader, 64*1024*1024))
+			if err != nil {
+				return "", err
+			}
+			if err := os.WriteFile(destination, content, 0o644); err != nil { //nolint:gosec // destination divalidasi safeJoin
+				return "", err
+			}
+		default:
+			return "", fmt.Errorf("jenis entri arsip tidak didukung: %s", header.Name)
+		}
+	}
+	return checksum, nil
 }
 
 func copyTree(source, target string) (string, error) {
@@ -654,6 +768,9 @@ func ParseLock(data []byte) (*Lock, error) {
 		if fields[5] != "" {
 			entry.Depends = strings.Split(fields[5], ",")
 		}
+		if len(fields) >= 7 {
+			entry.Checksum = fields[6]
+		}
 		lock.Entries = append(lock.Entries, entry)
 	}
 	return lock, nil
@@ -670,7 +787,11 @@ func SaveLock(dir string, lock *Lock) error {
 	for _, entry := range entries {
 		depends := append([]string{}, entry.Depends...)
 		sort.Strings(depends)
-		b.WriteString(strings.Join([]string{entry.Name, entry.Source, entry.Version, entry.Revision, entry.Path, strings.Join(depends, ",")}, "\t"))
+		fields := []string{entry.Name, entry.Source, entry.Version, entry.Revision, entry.Path, strings.Join(depends, ",")}
+		if entry.Checksum != "" {
+			fields = append(fields, entry.Checksum)
+		}
+		b.WriteString(strings.Join(fields, "\t"))
 		b.WriteByte('\n')
 	}
 	return os.WriteFile(filepath.Join(dir, LockName), []byte(b.String()), 0o644) //nolint:gosec // lock proyek

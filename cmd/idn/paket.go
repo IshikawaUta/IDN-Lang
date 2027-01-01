@@ -43,15 +43,29 @@ func paketCommandInDir(args []string, dir string, out, errOut io.Writer, lookupE
 		fmt.Fprintf(out, "%s dibuat\n", paket.ManifestName)
 		return 0
 	case "tambah":
-		if len(args) < 3 || len(args) > 4 {
-			fmt.Fprintln(errOut, "Penggunaan: idn paket tambah <nama> <sumber> [versi]")
+		if len(args) < 3 {
+			fmt.Fprintln(errOut, "Penggunaan: idn paket tambah <nama> <sumber> [versi] [--sha256 <hex>]")
 			return 1
 		}
 		version := ""
-		if len(args) == 4 {
-			version = args[3]
+		checksum := ""
+		for i := 3; i < len(args); i++ {
+			if args[i] == "--sha256" {
+				if i+1 >= len(args) {
+					fmt.Fprintln(errOut, "Penggunaan: idn paket tambah <nama> <sumber> [versi] [--sha256 <hex>]")
+					return 1
+				}
+				checksum = args[i+1]
+				i++
+				continue
+			}
+			if version != "" {
+				fmt.Fprintln(errOut, "Penggunaan: idn paket tambah <nama> <sumber> [versi] [--sha256 <hex>]")
+				return 1
+			}
+			version = args[i]
 		}
-		if err := paket.Add(dir, args[1], args[2], version); err != nil {
+		if err := paket.AddChecksum(dir, args[1], args[2], version, checksum); err != nil {
 			writeError(errOut, fmt.Sprintf("gagal menambah dependensi: %v", err), lookupEnv, tty)
 			return 1
 		}

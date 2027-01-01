@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><title>Playground IDN</title>
+<style>body{font-family:sans-serif;max-width:900px;margin:2rem auto}textarea{width:100%;height:260px;font-family:monospace}pre{background:#111;color:#eee;padding:1rem;min-height:120px;overflow:auto}</style></head>
+<body>
+<h1>Playground IDN</h1>
+<p>Jalankan kode IDN di browser (WebAssembly). Build terlebih dahulu: <code>GOOS=js GOARCH=wasm go build -o playground/idn.wasm ./cmd/idn-playground</code> dan salin <code>wasm_exec.js</code> dari toolchain Go ke <code>playground/</code>.</p>
+<textarea id="source">cetak("Halo, IDN!")</textarea>
+<button id="run">Jalankan</button>
+<pre id="output"></pre>
+<script src="wasm_exec.js"></script>
+<script>
+let idnRun;
+const go = new Go();
+WebAssembly.instantiateStreaming(fetch("idn.wasm"), go.importObject).then((res) => {
+  go.run(res.instance);
+  idnRun = globalThis.idnRun;
+});
+document.getElementById("run").onclick = () => {
+  if (!idnRun) { document.getElementById("output").textContent = "WASM belum siap"; return; }
+  const r = idnRun(document.getElementById("source").value, "");
+  document.getElementById("output").textContent = r.stdout + r.stderr + (r.exit_code ? "\nexit " + r.exit_code : "");
+};
+</script>
+</body>
+</html>

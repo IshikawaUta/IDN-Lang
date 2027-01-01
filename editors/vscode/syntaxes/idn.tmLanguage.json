@@ -1,0 +1,36 @@
+{
+  "name": "IDN",
+  "scopeName": "source.idn",
+  "fileTypes": ["idn"],
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#keywords" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.number-sign.idn", "match": "#.*$" },
+        { "name": "comment.line.double-slash.idn", "match": "//.*$" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        { "name": "string.quoted.double.idn", "begin": "\"", "end": "\"", "patterns": [{ "name": "constant.character.escape.idn", "match": "\\\\(n|t|r|\\\\|\"|'|\\$)" }] },
+        { "name": "string.quoted.single.idn", "begin": "'", "end": "'", "patterns": [{ "name": "constant.character.escape.idn", "match": "\\\\(n|t|r|\\\\|\"|'|\\$)" }] },
+        { "name": "string.quoted.backtick.idn", "begin": "`", "end": "`" }
+      ]
+    },
+    "numbers": {
+      "patterns": [{ "name": "constant.numeric.idn", "match": "\\b[0-9]+(\\.[0-9]+)?\\b" }]
+    },
+    "keywords": {
+      "patterns": [{ "name": "keyword.control.idn", "match": "\\b(var|tetap|fungsi|kembalikan|jika|lainnya|selama|untuk|dalam|berhenti|lanjutkan|kelas|induk|campur|baru|diri|coba|tangkap|aksi|lempar|impor|benar|salah|kosong|pilih|kasus|akhirnya|antarmuka|enum|statis|privat)\\b" }]
+    },
+    "operators": {
+      "patterns": [{ "name": "keyword.operator.idn", "match": "(\\+=|-=|\\*=|/=|%=|==|!=|<=|>=|&&|\\|\\||[+\\-*/%<>=!])" }]
+    }
+  }
+}

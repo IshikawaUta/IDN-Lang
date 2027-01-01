@@ -166,7 +166,9 @@ func (s *Server) handle(request *rpcRequest, w io.Writer) error {
 			"capabilities": map[string]any{
 				"textDocumentSync":       2,
 				"hoverProvider":          true,
-				"completionProvider":     map[string]any{"triggerCharacters": []string{"."}},
+				"definitionProvider":     true,
+				"renameProvider":         true,
+				"completionProvider":     map[string]any{"triggerCharacters": []string{".", ":"}},
 				"documentSymbolProvider": true,
 			},
 			"serverInfo": map[string]any{
@@ -229,8 +231,12 @@ func (s *Server) handle(request *rpcRequest, w io.Writer) error {
 		return s.publishDiagnostics(w, params.TextDocument.URI)
 	case "textDocument/hover":
 		return s.handleHover(request, w)
+	case "textDocument/definition":
+		return s.handleDefinition(request, w)
+	case "textDocument/rename":
+		return s.handleRename(request, w)
 	case "textDocument/completion":
-		return writeResponse(w, request.ID, completionResult(), nil)
+		return s.handleCompletion(request, w)
 	case "textDocument/documentSymbol":
 		var params documentSymbolParams
 		if err := json.Unmarshal(request.Params, &params); err != nil {
@@ -258,7 +264,7 @@ func (s *Server) publishDiagnostics(w io.Writer, uri string) error {
 func diagnosticsFor(text string) []diagnostic {
 	p := parser.New(lexer.New(text))
 	p.SetFilename("<lsp>")
-	p.ParseProgram()
+	program := p.ParseProgram()
 	errs := p.Errors()
 	diagnostics := make([]diagnostic, 0, len(errs))
 	for _, syntaxErr := range errs {
@@ -279,6 +285,9 @@ func diagnosticsFor(text string) []diagnostic {
 			Source:   "idn",
 			Message:  syntaxErr.Message,
 		})
+	}
+	if len(errs) == 0 {
+		diagnostics = append(diagnostics, typeDiagnostics(text, program)...)
 	}
 	return diagnostics
 }

@@ -1,0 +1,22 @@
+{
+  "name": "idn-lang",
+  "displayName": "IDN Language",
+  "description": "Dukungan sintaks dan LSP untuk bahasa IDN",
+  "version": "0.1.0",
+  "publisher": "IDN-Lang",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [{
+      "id": "idn",
+      "aliases": ["IDN", "idn"],
+      "extensions": [".idn"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "idn",
+      "scopeName": "source.idn",
+      "path": "./syntaxes/idn.tmLanguage.json"
+    }]
+  }
+}
