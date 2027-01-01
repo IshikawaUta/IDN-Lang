@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2026-12-31
-- **Status:** Selesai untuk Fase 0–10, termasuk rilis v1.1.0, v1.1.1, dan v1.1.2.
+- **Status:** Selesai untuk Fase 0–20, termasuk rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, dan v2.0.0.
 
 ## Ringkasan Fase
 
@@ -18,100 +18,110 @@
 | 8 Pengujian dan kualitas | Selesai | `27920a7` | `docs/laporan/fase-08-pengujian.md` |
 | 9 Rilis v1.0.0 | Selesai | `8dc8ebe` | `docs/laporan/fase-09-rilis.md` |
 | 10 Peningkatan pasca-1.0 | Selesai | `76a614f` | `docs/laporan/fase-10-peningkatan.md` |
+| 11 Audit dan keputusan v2 | Selesai | `de6c0ad` | `docs/laporan/fase-11-audit-v2.md` |
+| 12 Bahasa v2 dan seed fuzz | Selesai | `2ff35e1` | `docs/laporan/fase-12-bahasa-v2.md` |
+| 13 Evaluator v2 | Selesai | `226eed1` | `docs/laporan/fase-13-evaluator-v2.md` |
+| 14 VM v2 dan benchmark | Selesai | `26ac0eb` | `docs/laporan/fase-14-vm-v2.md` |
+| 15 Stdlib v2 | Selesai | `a915f7d` | `docs/laporan/fase-15-stdlib-v2.md` |
+| 16 Paket v2 | Selesai | `546e2c2` | `docs/laporan/fase-16-paket-v2.md` |
+| 17 Tooling dan migrasi v2 | Selesai | `c99b9d1` | `docs/laporan/fase-17-tooling-v2.md` |
+| 18 Pengujian menyeluruh v2 | Selesai | `b972810` | `docs/laporan/fase-18-pengujian-v2.md` |
+| 19 Dokumentasi dan contoh v2 | Selesai | `fe9f311` | `docs/laporan/fase-19-dokumentasi-v2.md` |
+| 20 Rilis v2.0.0 | Selesai | `1c55955` | `docs/laporan/fase-20-rilis-v2.md` |
 
 ## Hasil Terakhir
 
-- `go test ./...`: lulus semua paket.
+- `make verify-version`: lulus untuk `version.Version` = `2.0.0`.
+- `go test ./... -count=1 -coverprofile=coverage.out`: lulus semua paket.
+- Coverage total: **84,4%** (target minimal 80%).
 - `golangci-lint run`: 0 isu.
-- Coverage total: **84,3%** setelah penambahan paket Phase 10 (target minimal 80%).
-- Fuzz lexer 30 detik: lulus (Fase 8).
-- Fuzz parser 30 detik: lulus (Fase 8).
-- Benchmark `BenchmarkFibonacci`: sekitar 106,3 ms/op pada mesin uji (Fase 8).
-- CI `master` untuk Phase 10: `76a614f` (run `52886811138`), `ba3c2de` (run `52886966721`), dan `f2bdf38` (run `52887747327` dan `52887756902`) semuanya sukses.
-- CI `master` untuk v1.1.1: `ce74b7c` (run `52890025567` dan `52890007463`) sukses.
-- CI `master` untuk v1.1.2: `abc04a3` (run `52923840899` dan `52923832501`) sukses.
-- GoReleaser snapshot: sukses untuk 6 target (Fase 9), snapshot Phase 10, snapshot v1.1.1, dan snapshot v1.1.2.
-- GoReleaser check: konfigurasi valid.
-- Workflow Release `v1.1.0`: run `52887756905`, sukses.
-- Workflow Release `v1.1.1`: run `52890025522`, sukses pada job `release` dan `installer`.
-- Workflow Release `v1.1.2`: run `52923840865`, sukses pada job `release` dan `installer`.
+- Fuzz lexer 30 detik: lulus (365.698 eksekusi, 42 interesting baru; Fase 20).
+- Fuzz parser 30 detik: lulus (184.626 eksekusi, 32 interesting baru; Fase 20).
+- Benchmark Fase 20: evaluator median sekitar 33,8 ms/op (allocs 155.590), VM median sekitar 31,1 ms/op (allocs 128.663); tidak ada regresi alokasi dibanding baseline.
+- `goreleaser check`: valid.
+- `goreleaser release --snapshot --clean`: sukses, 6 arsip `idn_2.0.0-next_*` dengan metadata `2.0.0-next`.
+- GoReleaser snapshot historis: Fase 9, Phase 10, v1.1.1, v1.1.2, dan `2.0.0-next` (Fase 20) semuanya sukses untuk 6 target.
+- CI:
+  - `master` `f28b995` (laporan fase 20): run `52941046799` sukses.
+  - tag `v2.0.0` / commit `1c55955`: CI run `52941185118` sukses.
+  - branch `release-v2.0.0`: CI run `52941588808` sukses.
+- Workflow Release `v2.0.0`: run `52941185110`, sukses pada job `guard`, `release`, dan `installer`.
+- Verifikasi aset rilis v2.0.0: 8 aset (6 arsip target, installer, `checksums.txt`) diunduh dan seluruh checksum cocok.
 
 ## Status Rilis
+
+### v2.0.0
+
+- Tag: `v2.0.0`, annotated, menunjuk commit `1c55955`.
+- GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.0.0`.
+- Workflow Release sukses: run `52941185110` (job `guard`, `release`, `installer`).
+- Aset tersedia:
+  - Linux amd64/arm64
+  - macOS amd64/arm64
+  - Windows amd64/arm64
+  - `idn_2.0.0_windows_amd64_setup.exe` (installer Inno Setup 6.7.1)
+  - `checksums.txt` (termasuk checksum installer)
+- Semua checksum aset diunduh dan diverifikasi; hasil cocok.
+- Binary Linux amd64 dari Release dijalankan:
+  - `idn version` -> `IDN v2.0.0`;
+  - `idn eval "6 * 7"` -> `42`;
+  - LSP `initialize` melaporkan `serverInfo.version: "2.0.0"`.
+- Installer Windows terverifikasi sebagai PE32 GUI executable (Intel 80386, 11 sections); skrip `installer/idn.iss` mempertahankan shortcut Start Menu/Desktop yang membuka REPL, `PATH` otomatis saat install, dan penghapusan `PATH` saat uninstall.
+- Branch `release-v2.0.0` dibuat pada commit `1c55955` dan di-push; CI sukses (run `52941588808`).
+- Kebijakan v2: tidak ada breaking change sintaks/semantik bahasa atau skema `idn.toml`/`idn.lock` v1; migrasi resmi melalui `idn migrasi [--check]`; tidak ada `--kompatibel-v1` atau dual-runtime permanen.
+- Tag tidak dipindahkan setelah publikasi.
 
 ### v1.1.2
 
 - Tag: `v1.1.2`, annotated, menunjuk commit `abc04a3`.
 - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2`.
 - Workflow Release sukses: run `52923840865` (job `release` dan `installer`).
-- Aset tersedia:
-  - Linux amd64/arm64
-  - macOS amd64/arm64
-  - Windows amd64/arm64
-  - `idn_1.1.2_windows_amd64_setup.exe` (installer Inno Setup)
-  - `checksums.txt` (termasuk checksum installer)
-- Semua checksum aset diunduh dan diverifikasi; hasil cocok.
-- Binary Linux amd64 dari Release dijalankan: `idn version` -> `IDN v1.1.2`; `idn eval "6 * 7"` -> `42`; LSP `initialize` melaporkan `serverInfo.version: "1.1.2"`.
-- Installer Windows terverifikasi sebagai PE32 GUI executable; shortcut Start Menu/Desktop membuka REPL dan direktori instalasi ditambahkan ke `PATH` sistem saat install lalu dihapus saat uninstall.
-- Tag tidak dipindahkan setelah publikasi.
+- Aset tersedia: 6 arsip target, `idn_1.1.2_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum cocok.
+- Binary Linux amd64: `idn version` -> `IDN v1.1.2`; `idn eval "6 * 7"` -> `42`; LSP `serverInfo.version: "1.1.2"`.
+- Installer Windows PE32 dengan shortcut REPL dan `PATH` otomatis; tag tidak dipindahkan.
 
 ### v1.1.1
 
 - Tag: `v1.1.1`, annotated, menunjuk commit `ce74b7c`.
 - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.1`.
 - Workflow Release sukses: run `52890025522` (job `release` dan `installer`).
-- Aset tersedia:
-  - Linux amd64/arm64
-  - macOS amd64/arm64
-  - Windows amd64/arm64
-  - `idn_1.1.1_windows_amd64_setup.exe` (installer Inno Setup)
-  - `checksums.txt` (termasuk checksum installer)
-- Semua checksum aset diunduh dan diverifikasi; hasil cocok.
-- Binary Linux amd64 dari Release dijalankan: `idn version` -> `IDN v1.1.1`; `idn eval "6 * 7"` -> `42`.
-- Installer Windows terverifikasi sebagai PE32 GUI executable.
-- Ikon resmi merah putih dengan bendera Indonesia tersedia di `assets/icon.ico`, `assets/icon.png`, dan `assets/icon.svg`.
-- Tag tidak dipindahkan setelah publikasi.
+- Aset tersedia: 6 arsip target, `idn_1.1.1_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum cocok.
+- Binary Linux amd64: `idn version` -> `IDN v1.1.1`; `idn eval "6 * 7"` -> `42`.
+- Installer Windows PE32 valid; tag tidak dipindahkan.
 
 ### v1.1.0
 
 - Tag: `v1.1.0`, annotated, menunjuk commit `f2bdf38`.
 - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.0`.
 - Workflow Release sukses: run `52887756905`.
-- Aset tersedia:
-  - Linux amd64/arm64
-  - macOS amd64/arm64
-  - Windows amd64/arm64
-  - `checksums.txt`
-- Semua checksum aset diunduh dan diverifikasi; hasil cocok.
-- Binary Linux amd64 dari Release dijalankan: `idn version` -> `IDN v1.1.0`; `idn eval "6 * 7"` -> `42`.
-- Tag tidak dipindahkan setelah publikasi.
+- Aset tersedia: 6 arsip target dan `checksums.txt`; seluruh checksum cocok.
+- Binary Linux amd64: `idn version` -> `IDN v1.1.0`; `idn eval "6 * 7"` -> `42`.
+- Tag tidak dipindahkan.
 
 ### v1.0.0
 
 - Tag: `v1.0.0`, annotated, menunjuk commit `8dc8ebe`.
 - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.0.0`.
 - Workflow Release sukses: run `52826408508`.
-- Aset tersedia:
-  - Linux amd64/arm64
-  - macOS amd64/arm64
-  - Windows amd64/arm64
-  - `checksums.txt`
-- Semua checksum aset diunduh dan diverifikasi; hasil cocok.
-- Binary Linux amd64 dari Release dijalankan: `idn version` -> `IDN v1.0.0`; `idn eval "6 * 7"` -> `42`.
-- Tag tidak dipindahkan setelah publikasi.
+- Aset tersedia: 6 arsip target dan `checksums.txt`; seluruh checksum cocok.
+- Binary Linux amd64: `idn version` -> `IDN v1.0.0`; `idn eval "6 * 7"` -> `42`.
+- Tag tidak dipindahkan.
 
 ## Masalah yang Belum Selesai
 
-- Branch recovery `release-v1.0.0` masih tersedia sebagai jejak diagnosis; workflow pada `master` sudah dirapikan menjadi trigger tag saja.
-- GitHub Actions memberi warning deprecation Node.js 20 untuk action yang dipakai (`checkout@v4`, `setup-go@v5`, `upload-artifact@v4`); tidak mengganggu fungsi workflow.
+- Fase 21 (Pasca-v2, opsional) belum dimulai: optimasi VM, peningkatan LSP, prosedur rilis patch v2.x, dan evaluasi rilis v2.1.0.
+- Branch `release-v1.0.0` dan `release-v1.1.2` tetap tersedia sebagai jejak rilis historis; branch aktif rilis v2 adalah `release-v2.0.0`.
+- GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
 - Tidak ada blocker rilis yang belum selesai.
 
 ## Catatan Teknis
 
-- Tool Go dan golangci-lint dipulihkan ke `/tmp/opencode/tools` setelah lingkungan sementara dibersihkan; versi tetap Go 1.27.5 dan golangci-lint v2.16.0.
-- GoReleaser v2.20.7 diunduh sementara ke `/tmp/opencode/tools/goreleaser` untuk verifikasi lokal; tidak ditambahkan ke repository.
-- Inno Setup 6.7.1 digunakan oleh job `installer` di runner Windows GitHub Actions untuk membangun installer resmi.
-- `version/version.go` menjadi sumber tunggal versi CLI dan LSP; `serverInfo.version` LSP mengikuti versi rilis saat ini (`1.1.2`).
-- `installer/idn.iss` v1.1.2 berhasil dikompilasi oleh job `installer`; perubahan shortcut REPL dan otomatisasi `PATH` sudah tercakup di installer rilis.
-- Tidak ada force push, perubahan riwayat, atau pemindahan tag.
-- Semua artefak build lokal berada di direktori yang diabaikan Git; setelah commit laporan v1.1.2, working tree proyek bersih.
+- Tool Go 1.27.5, `golangci-lint` v2.16.0, dan GoReleaser v2.20.7 tersedia di `/tmp/opencode/tools` untuk verifikasi lokal; tidak ditambahkan ke repository.
+- `version/version.go` adalah sumber tunggal versi CLI dan LSP; rilis aktif `2.0.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
+- `make verify-version` menjalankan `TestVersionConsistency` yang memeriksa default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; langkah ini dijalankan di CI dan workflow Release.
+- Workflow Release memiliki job `guard` yang menolak tag yang tidak sama dengan `v` + `version.Version`; job `release` dan `installer` memakai izin minimal dengan `contents: write` hanya di job yang membutuhkan.
+- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag tetap memakai versi tag (`2.0.0`).
+- Inno Setup 6.7.1 digunakan oleh job `installer` di Windows runner untuk membangun `idn_2.0.0_windows_amd64_setup.exe`.
+- `docs/migrasi-v1-ke-v2.md` dan `idn migrasi [--check]` menjadi pintu migrasi resmi; tidak ada `--kompatibel-v1` atau dual-runtime permanen.
+- Tidak ada force push, perubahan riwayat, atau pemindahan tag yang sudah diterbitkan.

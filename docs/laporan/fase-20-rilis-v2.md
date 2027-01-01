@@ -1,7 +1,7 @@
 # Laporan Fase 20: Rilis v2.0.0
 
 - **Tanggal:** 2026-12-31
-- **Status:** Sebagian — commit rilis, verifikasi lokal, dan snapshot selesai; menunggu persetujuan pengguna sebelum membuat/mendorong tag `v2.0.0`.
+- **Status:** Selesai
 
 ## Pekerjaan Selesai
 
@@ -26,18 +26,29 @@
 - Menambahkan guard rilis di `.github/workflows/release.yml`:
   - job `guard` membaca `const Version` dari `version/version.go` dan gagal jika `GITHUB_REF_NAME` tidak sama dengan `v` + `version.Version`;
   - job `release` bergantung pada `guard`, menjalankan `make verify-version`, test, lalu GoReleaser;
-  - job `installer` tetap bergantung pada `release`;
+  - job `installer` bergantung pada `release`;
   - izin workflow minimal (`contents: read` di level atas; `contents: write` hanya pada job rilis/installer);
   - simulasi lokal: `v2.0.0` diterima, `v1.1.2` dan `v2.0.1` ditolak; YAML valid.
 - Memperbarui template snapshot `.goreleaser.yml` agar membaca versi secara dinamis dari `version/version.go`; `goreleaser check` valid dan `goreleaser release --snapshot --clean` membangun 6 arsip `idn_2.0.0-next_*` dengan metadata versi `2.0.0-next`.
 - Binary snapshot Linux amd64 diverifikasi: `idn version` → `IDN v2.0.0`, `idn eval "6 * 7"` → `42`.
-- `cmd/idn` dan `lsp` tetap tidak memiliki versi literal; test CLI/LSP/e2e memakai `version.Version`.
+- Meminta persetujuan pengguna; pengguna menyetujui pembuatan dan push tag `v2.0.0`.
+- Membuat tag anotasi `v2.0.0` pada commit rilis `1c55955` dan mendorong `master` serta tag ke `origin`.
+- Workflow Release `v2.0.0` (run `52941185110`) selesai sukses pada job `guard`, `release`, dan `installer`.
+- Release GitHub: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.0.0`.
+- Aset rilis diverifikasi: 8 aset terdiri dari 6 arsip target (`linux/darwin/windows` × `amd64/arm64`), `idn_2.0.0_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum diunduh dan cocok.
+- Binary Linux amd64 hasil rilis dijalankan:
+  - `idn version` → `IDN v2.0.0`;
+  - `idn eval "6 * 7"` → `42`;
+  - `idn lsp` `initialize` → `serverInfo.version: "2.0.0"`.
+- Installer Windows terverifikasi sebagai PE32 GUI executable (Intel 80386, 11 sections); `installer/idn.iss` yang dikompilasi job `installer` mempertahankan shortcut Start Menu/Desktop dengan parameter `repl`, penambahan `PATH` via `NeedsAddPath`, dan penghapusan `PATH` via `RemoveFromPath` saat uninstall.
+- Membuat branch `release-v2.0.0` pada commit tag `1c55955`, push ke `origin`, dan memverifikasi CI branch (run `52941588808`) sukses.
+- Memperbarui `docs/laporan/fase-20-rilis-v2.md` dan `docs/laporan/laporan-akhir.md`; tag tidak dipindahkan dan riwayat tidak ditulis ulang.
 
 ## Berkas yang Dibuat atau Diubah
 
 Dibuat:
 
-- `docs/laporan/fase-20-rilis-v2.md` (status sebagian; akan diperbarui setelah rilis).
+- `docs/laporan/fase-20-rilis-v2.md`
 
 Diubah:
 
@@ -53,6 +64,7 @@ Diubah:
 - `docs/cli.md`
 - `docs/instalasi.md`
 - `docs/migrasi-v1-ke-v2.md`
+- `docs/laporan/laporan-akhir.md`
 - `TODO-v2.md`
 
 ## Hasil Test
@@ -67,6 +79,12 @@ Diubah:
 - `goreleaser check`: valid.
 - `goreleaser release --snapshot --clean`: sukses, 6 arsip `idn_2.0.0-next_*`, `checksums.txt` berisi 6 checksum; binary snapshot melaporkan `IDN v2.0.0`.
 - Guard workflow: validasi YAML dan simulasi tag cocok/tidak cocok lulus.
+- Workflow Release `v2.0.0`: run `52941185110`, job `guard`/`release`/`installer` sukses.
+- CI:
+  - `master` `f28b995`: run `52941046799` sukses.
+  - tag `v2.0.0` / commit `1c55955`: run `52941185118` sukses.
+  - branch `release-v2.0.0`: run `52941588808` sukses.
+- Verifikasi aset rilis: 8 aset cocok dengan `checksums.txt`; binary Linux amd64 dan installer PE32 valid.
 
 ## Bug yang Diperbaiki
 
@@ -75,18 +93,15 @@ Diubah:
 
 ## Commit
 
-- `1c55955` — `chore(release): v2.0.0`
-- Laporan fase 20 (status sebagian) dibuat terpisah dengan pesan `docs(laporan): laporan fase 20`.
+- `1c55955` — `chore(release): v2.0.0` (commit rilis, ditandai tag `v2.0.0`)
+- `f28b995` — `docs(laporan): laporan fase 20` (status sebagian sebelum approval)
+- Commit laporan final: `docs(laporan): perbarui laporan rilis v2.0.0`
 
 ## Kendala atau Pertanyaan
 
-- **Menunggu persetujuan pengguna sebelum membuat dan mendorong tag `v2.0.0`.** Sesuai aturan proyek, tag tidak dibuat sebelum persetujuan.
-- Belum ada push tag, workflow Release, verifikasi aset rilis, branch `release-v2.0.0`, atau pembaruan `laporan-akhir.md`; langkah tersebut akan dilakukan setelah persetujuan.
+- Tidak ada blocker. Installer Windows tidak dapat dieksekusi langsung di lingkungan Linux; verifikasi dilakukan melalui PE32 header, checksum, sumber `installer/idn.iss`, dan suksesnya job `installer` di Windows runner. Perilaku shortcut REPL dan `PATH` bersumber dari skrip installer yang sama dengan yang dikompilasi.
 
 ## Langkah Berikutnya
 
-1. Setelah pengguna menyetujui: buat tag anotasi `v2.0.0` pada commit `1c55955`, push `master` dan tag.
-2. Pantau workflow Release; verifikasi job `release` dan `installer`.
-3. Verifikasi 6 arsip target, installer `idn_2.0.0_windows_amd64_setup.exe`, checksum, binary Linux (version/eval/LSP), dan installer Windows.
-4. Buat branch `release-v2.0.0`, push, verifikasi CI.
-5. Perbarui laporan fase 20 menjadi Selesai dan `docs/laporan/laporan-akhir.md`, commit, push, verifikasi CI.
+- Fase 11–20 selesai dan rilis v2.0.0 sudah terbit.
+- Fase 21 (opsional) belum dimulai; kerjakan hanya jika diminta pengguna.

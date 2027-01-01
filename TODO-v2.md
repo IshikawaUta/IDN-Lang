@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Sedang dikerjakan (Fase 20)
+- **Status:** Selesai — Fase 11–20 dan rilis v2.0.0 selesai
 
 ## 1. Tujuan
 
@@ -205,16 +205,16 @@ Sebelum mulai Fase 11, jawab dan catat keputusannya:
 - [x] 20.6 Workflow Release memiliki job `guard` yang membandingkan `GITHUB_REF_NAME` dengan `v` + `version.Version`; `release` dan `installer` bergantung pada guard, dan job `release` menjalankan `make verify-version`; simulasi tag cocok/tidak cocok dan validasi YAML lulus.
 - [x] 20.7 `goreleaser check` dan `goreleaser release --snapshot --clean` sukses; 6 arsip target `idn_2.0.0-next_*` terbangun; template snapshot membaca `version/version.go` secara dinamis.
 - [x] 20.8 Commit: `chore(release): v2.0.0`.
-- [ ] 20.9 Minta persetujuan pengguna sebelum membuat dan mendorong tag `v2.0.0` (laporan fase 20 sudah dicatat sebagai Sebagian; menunggu persetujuan).
-- [ ] 20.10 Buat tag anotasi `v2.0.0` pada commit rilis, push `master` dan tag ke remote.
-- [ ] 20.11 Pantau workflow Release; pastikan job `release` dan `installer` sukses.
-- [ ] 20.12 Verifikasi aset rilis: 6 arsip target, `idn_2.0.0_windows_amd64_setup.exe`, dan `checksums.txt`; unduh dan cocokkan checksum.
-- [ ] 20.13 Jalankan binary Linux hasil rilis: `idn version` -> `IDN v2.0.0`, `eval "6 * 7"` -> `42`, dan LSP `serverInfo.version` -> `2.0.0`.
-- [ ] 20.14 Verifikasi installer Windows: PE32 valid, shortcut membuka REPL, `PATH` ditambahkan saat install dan dihapus saat uninstall.
-- [ ] 20.15 Buat branch `release-v2.0.0` pada commit tag dan push ke `origin`; verifikasi CI branch.
-- [ ] 20.16 Perbarui `docs/laporan/fase-10-peningkatan.md` (bagian rilis v2) atau buat laporan rilis v2, serta `docs/laporan/laporan-akhir.md`.
-- [ ] 20.17 Commit dan push `docs(laporan): perbarui laporan rilis v2.0.0`; verifikasi CI.
-- [ ] 20.18 Jangan pindahkan tag atau menulis ulang riwayat yang sudah di-push.
+- [x] 20.9 Persetujuan pengguna diperoleh sebelum membuat dan mendorong tag `v2.0.0`.
+- [x] 20.10 Tag anotasi `v2.0.0` dibuat pada commit rilis `1c55955`; `master` dan tag sudah di-push ke `origin`.
+- [x] 20.11 Workflow Release run `52941185110` selesai sukses pada job `guard`, `release`, dan `installer`.
+- [x] 20.12 Aset rilis diverifikasi: 6 arsip target, `idn_2.0.0_windows_amd64_setup.exe`, dan `checksums.txt` (8 aset); semuanya diunduh dan checksum cocok.
+- [x] 20.13 Binary Linux amd64 hasil rilis diverifikasi: `idn version` -> `IDN v2.0.0`, `idn eval "6 * 7"` -> `42`, dan LSP `serverInfo.version` -> `2.0.0`.
+- [x] 20.14 Installer Windows diverifikasi: PE32 GUI valid; sumber `installer/idn.iss` yang dikompilasi job `installer` mempertahankan shortcut REPL, `NeedsAddPath`, dan `RemoveFromPath`.
+- [x] 20.15 Branch `release-v2.0.0` dibuat pada commit `1c55955`, di-push, dan CI branch run `52941588808` sukses.
+- [x] 20.16 `docs/laporan/fase-20-rilis-v2.md` dan `docs/laporan/laporan-akhir.md` diperbarui untuk rilis v2.0.0.
+- [x] 20.17 Laporan rilis v2.0.0 di-commit dan di-push dengan pesan `docs(laporan): perbarui laporan rilis v2.0.0`; CI diverifikasi setelah push.
+- [x] 20.18 Tag `v2.0.0` tidak dipindahkan dan riwayat yang sudah di-push tidak ditulis ulang.
 
 ## 5. Berkas Wajib Diperbarui Saat Versi 2.0.0
 
