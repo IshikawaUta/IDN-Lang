@@ -244,14 +244,14 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - Refleksi menyembunyikan anggota privat/statis; `refleksi.panggil`/`atur_field` menolak akses privat.
 - Test parser/evaluator/VM/CLI/formatter/stdlib: `parser/type_features_test.go`, `evaluator/type_features_test.go`, `vm/type_features_test.go`, `cmd/idn/cek_test.go`, `format/type_syntax_test.go`, `stdlib/oop_extra_test.go`.
 
-### 9.14 Performa (v3.1)
+### 9.13 Performa (v3.1)
 
 - `vm/compiler.go` melakukan constant folding untuk literal numerik/teks dan negasi bebas error; `1/0`, `% 0`, dan overflow tidak di-fold.
 - `idn run` memakai VM default; `--evaluator` memilih evaluator; `idn debug` tetap evaluator.
 - `idn build` menambahkan trailer payload `<<IDN_PAYLOAD_V1>>` berisi panjang, SHA-256, dan sumber program ke salinan binary `idn`; `main.go` membaca dan memverifikasi payload lalu menjalankannya lewat VM.
 - Profil baseline/benchmark didokumentasikan di `docs/performa.md`.
 
-### 9.13 Bulat, Konkurensi, dan Migrasi (v3.0)
+### 9.14 Bulat, Konkurensi, dan Migrasi (v3.0)
 
 - `object.Bulat` (int64), `object.Numbers`, `object.Tugas`, `object.Kanal`; evaluator/VM menyediakan `Spawn` dan menjalankan tugas dengan state terpisah; `Environment` memakai mode sinkronisasi lazy, `Peta`/`Modul` memakai mutex.
 - `idn migrasi` tetap memvalidasi `.idn`/manifest/lock; laporan `potensi v3:` untuk pola rawan dan panduan manual di `docs/migrasi-v2-ke-v3.md`.
