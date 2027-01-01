@@ -1,7 +1,7 @@
 # Laporan Fase 25: Tipe dan OOP (v2.5)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Implementasi, verifikasi lokal, dan CI selesai; tag `v2.5.0` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, CI, dan rilis `v2.5.0` terverifikasi.
 
 ## Pekerjaan Selesai
 
@@ -39,7 +39,7 @@
 - Fuzz diferensial 5 menit (`go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m`): **PASS**, 1.377.090 eksekusi, 85 interesting baru, tanpa perbedaan/panic/hang.
 - CI GitHub Actions run `53127541908` pada `master` `b4e2969`: **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, dan Benchmark.
 - Catatan: CI run `53125777791` pada `dab5927` gagal pada job Benchmark karena regresi alokasi metadata; diperbaiki dengan `b4e2969` (penyimpanan tipe lazy di `Environment` dan peta metadata kelas lazy), lalu Benchmark CI dan lokal lulus.
-- Workflow Release v2.5.0 belum dijalankan sampai tag disetujui.
+- Rilis `v2.5.0`: workflow Release run `53129367614` sukses pada job `guard`, `release`, dan `installer`; CI tag run `53129367649` sukses. GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.5.0`. 8 aset tersedia (6 arsip target, `idn_2.5.0_windows_amd64_setup.exe`, `checksums.txt`); seluruh checksum diverifikasi cocok; binary Linux amd64 `idn version` -> `IDN v2.5.0` dan `idn eval "6 * 7"` -> `42`.
 
 ## Bug yang Diperbaiki
 
@@ -54,13 +54,14 @@
 - `cb2f515` — `feat(oop): tambahkan tipe, antarmuka, enum, dan hierarki error`
 - `dab5927` — `docs(laporan): laporan fase 25`
 - `b4e2969` — `perf: optimalkan metadata tipe dan kelas` (mengaktifkan lulusnya Benchmark CI)
-- Laporan fase diperbarui pada commit terpisah `docs(laporan): perbarui verifikasi CI fase 25`.
+- `8ceb244` — `docs(laporan): perbarui verifikasi CI fase 25`
+- Tag anotasi `v2.5.0` dibuat pada `b4e2969` setelah persetujuan pengguna; tidak dipindahkan.
 
 ## Kendala atau Pertanyaan
 
-- Tag `v2.5.0` belum dibuat dan belum di-push; diperlukan persetujuan pengguna sebelum membuat tag pada commit rilis.
+- Tidak ada blocker. Tag `v2.5.0` tidak dipindahkan setelah diterbitkan.
 
 ## Langkah Berikutnya
 
-1. Setelah persetujuan, buat dan dorong tag anotasi `v2.5.0` pada commit rilis yang sesuai (`b4e2969` atau commit rilis berikutnya).
-2. Verifikasi workflow Release dan artefak `idn_2.5.0_*`; jangan mulai Fase 26 sebelum persetujuan pengguna.
+1. Lanjutkan ke Fase 26 hanya setelah persetujuan pengguna.
+2. Jangan memindahkan tag `v2.5.0` atau force push riwayat yang sudah terbit.
