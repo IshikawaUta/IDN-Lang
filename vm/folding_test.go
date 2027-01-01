@@ -16,6 +16,17 @@ func TestConstantFoldingParity(t *testing.T) {
 		`1 + 2.5`,
 		`var x = 1
 x + 2`,
+		`-2.5`,
+		`2 - 1`,
+		`2 * 3`,
+		`2.5 + 1`,
+		`1 + 2.5`,
+		`"a" + "b"`,
+		`!benar`,
+		`1 == 1`,
+		`var x = 2
+var y = -x
+y`,
 	}
 	for _, source := range cases {
 		tree := evalTreeForParityWithBuiltins(t, source)
@@ -34,6 +45,8 @@ x + 2`,
 		`9223372036854775807 + 1`,
 		`1 / 0`,
 		`5 % 0`,
+		`1 + benar`,
+		`benar - benar`,
 	} {
 		tree := evalTreeForParityWithBuiltins(t, source)
 		machine := evalVM(t, "main.idn", source)
