@@ -13,16 +13,27 @@ import (
 
 type CallFunc func(callable object.Value, args []object.Value) (object.Value, error)
 
-type Config struct {
-	In        io.Reader
-	Out       io.Writer
-	Call      CallFunc
-	RandFloat func() float64
-	Now       func() time.Time
-	Sleep     func(time.Duration)
+type Permissions struct {
+	Berkas     bool
+	Jaringan   bool
+	Lingkungan bool
+	Keluar     bool
 }
 
-func normalizeConfig(cfg Config) Config {
+type Config struct {
+	In          io.Reader
+	Out         io.Writer
+	Call        CallFunc
+	RandFloat   func() float64
+	Now         func() time.Time
+	Sleep       func(time.Duration)
+	Args        []string
+	LookupEnv   func(string) (string, bool)
+	SetEnv      func(string, string) error
+	Permissions *Permissions
+}
+
+func normalizeConfig(cfg Config) Config { //nolint:gocritic // nilai config diteruskan untuk normalisasi
 	if cfg.In == nil {
 		cfg.In = os.Stdin
 	}
@@ -35,7 +46,33 @@ func normalizeConfig(cfg Config) Config {
 	if cfg.Sleep == nil {
 		cfg.Sleep = time.Sleep
 	}
+	if cfg.LookupEnv == nil {
+		cfg.LookupEnv = os.LookupEnv
+	}
+	if cfg.SetEnv == nil {
+		cfg.SetEnv = os.Setenv
+	}
 	return cfg
+}
+
+func (cfg Config) allowBerkas() bool { //nolint:gocritic // nilai config kecil untuk pemeriksaan izin
+	return cfg.Permissions == nil || cfg.Permissions.Berkas
+}
+
+func (cfg Config) allowJaringan() bool { //nolint:gocritic // nilai config kecil untuk pemeriksaan izin
+	return cfg.Permissions == nil || cfg.Permissions.Jaringan
+}
+
+func (cfg Config) allowLingkungan() bool { //nolint:gocritic // nilai config kecil untuk pemeriksaan izin
+	return cfg.Permissions == nil || cfg.Permissions.Lingkungan
+}
+
+func (cfg Config) allowKeluar() bool { //nolint:gocritic // nilai config kecil untuk pemeriksaan izin
+	return cfg.Permissions == nil || cfg.Permissions.Keluar
+}
+
+func deny(kind string) error {
+	return fmt.Errorf("akses %s tidak diizinkan oleh kebijakan izin", kind)
 }
 
 func builtin(name string, fn object.BuiltinFunction) object.Value {

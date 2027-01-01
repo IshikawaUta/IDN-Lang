@@ -565,6 +565,9 @@ func (e *Evaluator) evalClassStmt(stmt *ast.ClassStmt, env *object.Environment) 
 
 func (e *Evaluator) evalTryStmt(stmt *ast.TryStmt, env *object.Environment) object.Value {
 	result := e.evalBlockStmt(stmt.Body, env)
+	if err := runtimeErrorOf(result); err != nil && err.IsExit {
+		return result
+	}
 	if err := runtimeErrorOf(result); err != nil && stmt.Catch != nil {
 		var caught object.Value
 		if err.IsThrow {
@@ -902,6 +905,13 @@ func (e *Evaluator) callValueNamed(node ast.Node, callable object.Value, args []
 		defer func() { e.builtinCallNode = previousNode }()
 		result, err := fn.Fn(args)
 		if err != nil {
+			var exitErr *object.ExitError
+			if errors.As(err, &exitErr) {
+				runtimeErr := e.newError(node, "keluar dengan kode %d", exitErr.Code)
+				runtimeErr.IsExit = true
+				runtimeErr.ExitCode = exitErr.Code
+				return runtimeErr
+			}
 			var runtimeErr *RuntimeError
 			if errors.As(err, &runtimeErr) {
 				return runtimeErr

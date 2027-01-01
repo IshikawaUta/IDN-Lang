@@ -21,6 +21,8 @@ type RuntimeError struct {
 	Message  string
 	Thrown   object.Value
 	IsThrow  bool
+	IsExit   bool
+	ExitCode int
 	Stack    []StackFrame
 }
 

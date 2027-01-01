@@ -20,7 +20,7 @@ const (
 )
 
 func replCommand(in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
-	ev, env, setupErr := newRuntime(in, out, "repl.idn")
+	ev, env, setupErr := newRuntime(in, out, "repl.idn", nil, lookupEnv)
 	if setupErr != nil {
 		writeError(errOut, setupErr.Error(), lookupEnv, tty)
 		return 1
@@ -115,6 +115,9 @@ func replCommand(in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty t
 		}
 		value := ev.Eval(program, env)
 		if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+			if runtimeErr.IsExit {
+				return runtimeErr.ExitCode
+			}
 			writeError(errOut, runtimeErr.Error(), lookupEnv, tty)
 		} else {
 			_ = writeEvaluationResult(out, errOut, value, lookupEnv, tty)

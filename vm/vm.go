@@ -667,6 +667,9 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 		case opTry:
 			data := ins.value.(*tryData)
 			bodyResult := v.runChunk(data.body, object.NewEnclosedEnvironment(env))
+			if bodyResult.err != nil && bodyResult.err.IsExit {
+				return bodyResult
+			}
 			resultValue := bodyResult
 			if bodyResult.err != nil && data.hasCatch {
 				caught := object.Value(object.Teks(bodyResult.err.Message))
@@ -905,6 +908,13 @@ func (v *VM) callValueNamed(pos position, callable object.Value, args []object.V
 		value, err := fn.Fn(args)
 		v.builtinPos = previous
 		if err != nil {
+			var exitErr *object.ExitError
+			if errors.As(err, &exitErr) {
+				runtimeErr := v.newError(pos, "keluar dengan kode %d", exitErr.Code)
+				runtimeErr.IsExit = true
+				runtimeErr.ExitCode = exitErr.Code
+				return result{err: runtimeErr}
+			}
 			var runtimeErr *evaluator.RuntimeError
 			if errors.As(err, &runtimeErr) {
 				return result{err: runtimeErr}

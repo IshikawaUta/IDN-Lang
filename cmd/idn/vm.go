@@ -14,14 +14,14 @@ import (
 )
 
 func vmCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
-	if len(args) != 1 {
-		fmt.Fprintln(errOut, "Penggunaan: idn vm <berkas.idn>")
+	if len(args) < 1 {
+		fmt.Fprintln(errOut, "Penggunaan: idn vm <berkas.idn> [argumen...]")
 		return 1
 	}
-	return runVMFile(args[0], in, out, errOut, lookupEnv, tty)
+	return runVMFile(args[0], args[1:], in, out, errOut, lookupEnv, tty)
 }
 
-func runVMFile(path string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+func runVMFile(path string, programArgs []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
 	data, err := os.ReadFile(path) //nolint:gosec // path ditentukan pengguna CLI
 	if err != nil {
 		writeError(errOut, fmt.Sprintf("Kesalahan: tidak dapat membaca berkas '%s': %v", path, err), lookupEnv, tty)
@@ -33,6 +33,10 @@ func runVMFile(path string, in io.Reader, out, errOut io.Writer, lookupEnv envLo
 		In:   in,
 		Out:  out,
 		Call: machine.CallFromBuiltin,
+		Args: programArgs,
+	}
+	if lookupEnv != nil {
+		cfg.LookupEnv = lookupEnv
 	}
 	builtins := stdlib.NewEnvironment(cfg)
 	machine.RegisterModules(stdlib.NewModules(cfg))
@@ -51,6 +55,9 @@ func runVMFile(path string, in io.Reader, out, errOut io.Writer, lookupEnv envLo
 	}
 	value := machine.Eval(program, env)
 	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+		if runtimeErr.IsExit {
+			return runtimeErr.ExitCode
+		}
 		writeError(errOut, runtimeErr.Error(), lookupEnv, tty)
 		return 1
 	}

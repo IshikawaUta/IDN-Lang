@@ -13,7 +13,7 @@ import (
 	"github.com/IshikawaUta/IDN-Lang/object"
 )
 
-func NewEnvironment(cfg Config) *object.Environment {
+func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API publik menerima nilai Config
 	cfg = normalizeConfig(cfg)
 	reader := bufio.NewReader(cfg.In)
 	env := object.NewEnvironment()

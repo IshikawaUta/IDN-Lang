@@ -55,6 +55,8 @@ func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLoo
 		return paketCommand(args[1:], out, errOut, lookupEnv, tty)
 	case "migrasi":
 		return migrasiCommand(args[1:], out, errOut, lookupEnv, tty)
+	case "test":
+		return testCommand(args[1:], in, out, errOut, lookupEnv, tty)
 	case "version", "--version", "-v":
 		fmt.Fprintf(out, "IDN v%s\n", Version)
 		return 0
@@ -69,7 +71,7 @@ func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLoo
 }
 
 func printUsage(w io.Writer) {
-	fmt.Fprintln(w, "Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|version> [argumen]")
+	fmt.Fprintln(w, "Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|test|version> [argumen]")
 	fmt.Fprintln(w, "Jalankan 'idn help' untuk ringkasan perintah.")
 }
 
@@ -82,21 +84,27 @@ func lspCommand(in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty tt
 }
 
 func runFileCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
-	if len(args) == 2 && args[0] == "--vm" {
-		return runVMFile(args[1], in, out, errOut, lookupEnv, tty)
+	useVM := false
+	if len(args) > 0 && args[0] == "--vm" {
+		useVM = true
+		args = args[1:]
 	}
-	if len(args) != 1 {
-		fmt.Fprintln(errOut, "Penggunaan: idn run [--vm] <berkas.idn>")
+	if len(args) < 1 {
+		fmt.Fprintln(errOut, "Penggunaan: idn run [--vm] <berkas.idn> [argumen...]")
 		return 1
 	}
 	path := args[0]
+	programArgs := args[1:]
+	if useVM {
+		return runVMFile(path, programArgs, in, out, errOut, lookupEnv, tty)
+	}
 	data, err := os.ReadFile(path) //nolint:gosec // path ditentukan pengguna CLI
 	if err != nil {
 		writeError(errOut, fmt.Sprintf("Kesalahan: tidak dapat membaca berkas '%s': %v", path, err), lookupEnv, tty)
 		return 1
 	}
 
-	ev, env, setupErr := newRuntime(in, out, path)
+	ev, env, setupErr := newRuntime(in, out, path, programArgs, lookupEnv)
 	if setupErr != nil {
 		writeError(errOut, setupErr.Error(), lookupEnv, tty)
 		return 1
@@ -110,6 +118,9 @@ func runFileCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEn
 	}
 	value := ev.Eval(program, env)
 	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+		if runtimeErr.IsExit {
+			return runtimeErr.ExitCode
+		}
 		writeError(errOut, runtimeErr.Error(), lookupEnv, tty)
 		return 1
 	}
@@ -121,7 +132,7 @@ func evalCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv e
 		fmt.Fprintln(errOut, "Penggunaan: idn eval \"kode\"")
 		return 1
 	}
-	ev, env, setupErr := newRuntime(in, out, "eval.idn")
+	ev, env, setupErr := newRuntime(in, out, "eval.idn", nil, lookupEnv)
 	if setupErr != nil {
 		writeError(errOut, setupErr.Error(), lookupEnv, tty)
 		return 1
@@ -135,6 +146,9 @@ func evalCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv e
 	}
 	value := ev.Eval(program, env)
 	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+		if runtimeErr.IsExit {
+			return runtimeErr.ExitCode
+		}
 		writeError(errOut, runtimeErr.Error(), lookupEnv, tty)
 		return 1
 	}
@@ -144,13 +158,17 @@ func evalCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv e
 	return 0
 }
 
-func newRuntime(in io.Reader, out io.Writer, filename string) (*evaluator.Evaluator, *object.Environment, error) {
+func newRuntime(in io.Reader, out io.Writer, filename string, programArgs []string, lookupEnv envLookup) (*evaluator.Evaluator, *object.Environment, error) {
 	ev := evaluator.New()
 	ev.SetFilename(filename)
 	cfg := stdlib.Config{
 		In:   in,
 		Out:  out,
 		Call: ev.CallFromBuiltin,
+		Args: programArgs,
+	}
+	if lookupEnv != nil {
+		cfg.LookupEnv = lookupEnv
 	}
 	builtins := stdlib.NewEnvironment(cfg)
 	ev.RegisterModules(stdlib.NewModules(cfg))

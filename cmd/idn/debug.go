@@ -71,7 +71,7 @@ func debugCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv 
 		return 1
 	}
 	shared := newLineReader(in)
-	ev, env, runtimeErr := newRuntime(shared, out, path)
+	ev, env, runtimeErr := newRuntime(shared, out, path, nil, lookupEnv)
 	if runtimeErr != nil {
 		writeError(errOut, runtimeErr.Error(), lookupEnv, tty)
 		return 1
@@ -98,6 +98,9 @@ func debugCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv 
 		return 0
 	}
 	if errValue, ok := value.(*evaluator.RuntimeError); ok {
+		if errValue.IsExit {
+			return errValue.ExitCode
+		}
 		writeError(errOut, errValue.Error(), lookupEnv, tty)
 		return 1
 	}

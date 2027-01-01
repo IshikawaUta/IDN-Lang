@@ -12,13 +12,20 @@ import (
 	"github.com/IshikawaUta/IDN-Lang/object"
 )
 
-func NewModules(cfg Config) map[string]*object.Modul {
+func NewModules(cfg Config) map[string]*object.Modul { //nolint:gocritic // API publik menerima nilai Config
 	cfg = normalizeConfig(cfg)
 	return map[string]*object.Modul{
 		"matematika": newMatematikaModule(cfg),
 		"waktu":      newWaktuModule(cfg),
-		"berkas":     newBerkasModule(),
+		"berkas":     newBerkasModule(cfg),
 		"refleksi":   newRefleksiModule(cfg),
+		"json":       newJSONModule(),
+		"sistem":     newSistemModule(cfg),
+		"path":       newPathModule(),
+		"regex":      newRegexModule(),
+		"http":       newHTTPModule(cfg),
+		"uji":        newUjiModule(),
+		"kripto":     newKriptoModule(),
 	}
 }
 
@@ -128,7 +135,13 @@ func newWaktuModule(cfg Config) *object.Modul {
 	return object.NewModul("waktu", exports)
 }
 
-func newBerkasModule() *object.Modul {
+func newBerkasModule(cfg Config) *object.Modul {
+	check := func() error {
+		if !cfg.allowBerkas() {
+			return deny("berkas")
+		}
+		return nil
+	}
 	exports := map[string]object.Value{
 		"baca": builtin("baca", func(args []object.Value) (object.Value, error) {
 			if err := arity("baca", args, 1); err != nil {
@@ -136,6 +149,9 @@ func newBerkasModule() *object.Modul {
 			}
 			path, err := teksArg("baca", args, 0)
 			if err != nil {
+				return nil, err
+			}
+			if err := check(); err != nil {
 				return nil, err
 			}
 			data, readErr := os.ReadFile(path) //nolint:gosec // path berasal dari program IDN
@@ -156,6 +172,9 @@ func newBerkasModule() *object.Modul {
 			if err != nil {
 				return nil, err
 			}
+			if err := check(); err != nil {
+				return nil, err
+			}
 			if writeErr := os.WriteFile(path, []byte(content), 0o644); writeErr != nil { //nolint:gosec // path berasal dari program IDN
 				return nil, fmt.Errorf("tidak dapat menulis berkas '%s': %w", path, writeErr)
 			}
@@ -169,6 +188,9 @@ func newBerkasModule() *object.Modul {
 			if err != nil {
 				return nil, err
 			}
+			if err := check(); err != nil {
+				return nil, err
+			}
 			_, statErr := os.Stat(path)
 			if statErr == nil {
 				return object.Boolean(true), nil
@@ -177,6 +199,99 @@ func newBerkasModule() *object.Modul {
 				return object.Boolean(false), nil
 			}
 			return nil, fmt.Errorf("tidak dapat memeriksa berkas '%s': %w", path, statErr)
+		}),
+		"tambah": builtin("tambah", func(args []object.Value) (object.Value, error) {
+			if err := arity("tambah", args, 2); err != nil {
+				return nil, err
+			}
+			path, err := teksArg("tambah", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			content, err := teksArg("tambah", args, 1)
+			if err != nil {
+				return nil, err
+			}
+			if err := check(); err != nil {
+				return nil, err
+			}
+			file, openErr := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) //nolint:gosec // path berasal dari program IDN
+			if openErr != nil {
+				return nil, fmt.Errorf("tidak dapat membuka berkas '%s': %w", path, openErr)
+			}
+			if _, writeErr := file.WriteString(content); writeErr != nil {
+				_ = file.Close()
+				return nil, fmt.Errorf("tidak dapat menambah isi berkas '%s': %w", path, writeErr)
+			}
+			if closeErr := file.Close(); closeErr != nil {
+				return nil, fmt.Errorf("tidak dapat menutup berkas '%s': %w", path, closeErr)
+			}
+			return object.Kosong{}, nil
+		}),
+		"hapus": builtin("hapus", func(args []object.Value) (object.Value, error) {
+			if err := arity("hapus", args, 1); err != nil {
+				return nil, err
+			}
+			path, err := teksArg("hapus", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			if err := check(); err != nil {
+				return nil, err
+			}
+			if removeErr := os.Remove(path); removeErr != nil {
+				return nil, fmt.Errorf("tidak dapat menghapus berkas '%s': %w", path, removeErr)
+			}
+			return object.Kosong{}, nil
+		}),
+		"baris": builtin("baris", func(args []object.Value) (object.Value, error) {
+			if err := arity("baris", args, 1); err != nil {
+				return nil, err
+			}
+			path, err := teksArg("baris", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			if err := check(); err != nil {
+				return nil, err
+			}
+			data, readErr := os.ReadFile(path) //nolint:gosec // path berasal dari program IDN
+			if readErr != nil {
+				return nil, fmt.Errorf("tidak dapat membaca berkas '%s': %w", path, readErr)
+			}
+			content := strings.ReplaceAll(string(data), "\r\n", "\n")
+			var lines []object.Value
+			if content != "" {
+				parts := strings.Split(content, "\n")
+				if len(parts) > 0 && parts[len(parts)-1] == "" {
+					parts = parts[:len(parts)-1]
+				}
+				for _, part := range parts {
+					lines = append(lines, object.Teks(part))
+				}
+			}
+			return object.NewDaftar(lines...), nil
+		}),
+		"direktori": builtin("direktori", func(args []object.Value) (object.Value, error) {
+			if err := arity("direktori", args, 1); err != nil {
+				return nil, err
+			}
+			path, err := teksArg("direktori", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			if err := check(); err != nil {
+				return nil, err
+			}
+			entries, readErr := os.ReadDir(path)
+			if readErr != nil {
+				return nil, fmt.Errorf("tidak dapat membaca direktori '%s': %w", path, readErr)
+			}
+			names := make([]object.Value, len(entries))
+			for i, entry := range entries {
+				names[i] = object.Teks(entry.Name())
+			}
+			return object.NewDaftar(names...), nil
 		}),
 	}
 	return object.NewModul("berkas", exports)
