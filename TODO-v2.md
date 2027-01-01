@@ -2,7 +2,7 @@
 
 - **Versi target:** `2.0.0`
 - **Mulai dari:** Fase 11
-- **Status:** Selesai — Fase 11–20 dan rilis v2.0.0 selesai; Fase 21 (patch v2.1.0) disiapkan dan menunggu persetujuan tag
+- **Status:** Selesai — Fase 11–20 dan rilis v2.0.0 selesai; Fase 21 selesai dan rilis v2.1.0 terbit
 
 ## 1. Tujuan
 
@@ -269,4 +269,4 @@ Setiap laporan memuat tanggal, status, pekerjaan selesai, berkas yang diubah, ha
 - [x] 21.2 Optimasi performa VM berdasarkan hasil benchmark v2.
 - [x] 21.3 Tingkatkan LSP (inkremental sync, fitur editor lanjutan) bila diperlukan.
 - [x] 21.4 Dokumentasikan prosedur rilis patch `v2.x`.
-- [ ] 21.5 Evaluasi umpan balik pengguna dan susun rilis `v2.1.0` — source, dokumen, dan commit rilis sudah disiapkan; tag `v2.1.0` menunggu persetujuan pengguna.
+- [x] 21.5 Evaluasi umpan balik pengguna dan susun rilis `v2.1.0` — source, dokumen, commit rilis, tag `v2.1.0`, dan 8 aset rilis sudah diverifikasi.

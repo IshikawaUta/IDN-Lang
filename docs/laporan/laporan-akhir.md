@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2026-01-01
-- **Status:** Selesai untuk Fase 0–20, termasuk rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, dan v2.0.0; Fase 21 (pasca-v2) disiapkan dan menunggu persetujuan tag v2.1.0.
+- **Status:** Selesai untuk Fase 0–21, termasuk rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, dan v2.1.0.
 
 ## Ringkasan Fase
 
@@ -28,7 +28,7 @@
 | 18 Pengujian menyeluruh v2 | Selesai | `b972810` | `docs/laporan/fase-18-pengujian-v2.md` |
 | 19 Dokumentasi dan contoh v2 | Selesai | `fe9f311` | `docs/laporan/fase-19-dokumentasi-v2.md` |
 | 20 Rilis v2.0.0 | Selesai | `1c55955` | `docs/laporan/fase-20-rilis-v2.md` |
-| 21 Pasca-v2 / v2.1.0 | Sebagian (menunggu tag) | `8d323d6` | `docs/laporan/fase-21-pasca-v2.md` |
+| 21 Pasca-v2 / v2.1.0 | Selesai | `8d323d6` | `docs/laporan/fase-21-pasca-v2.md` |
 
 ## Hasil Terakhir
 
@@ -46,10 +46,13 @@
   - `master` `f28b995` (laporan fase 20): run `52941046799` sukses.
   - tag `v2.0.0` / commit `1c55955`: CI run `52941185118` sukses.
   - branch `release-v2.0.0`: CI run `52941588808` sukses.
-  - commit Fase 21 (`8d323d6` dan seterusnya): belum diverifikasi pada saat laporan ini dibuat.
+  - `master` `766e361` (laporan fase 21): CI run `53080678728` sukses.
+  - tag `v2.1.0` / commit `8d323d6`: CI run `53081058681` sukses.
+- Workflow Release `v2.1.0`: run `53081058701`, sukses pada job `guard`, `release`, dan `installer`.
+- Verifikasi aset rilis v2.1.0: 8 aset (6 arsip target, installer, `checksums.txt`) diunduh dan seluruh checksum cocok; binary Linux `idn version` → `IDN v2.1.0`, `idn eval "6 * 7"` → `42`, LSP `serverInfo.version` → `"2.1.0"`; installer dikenali sebagai PE32 executable.
 - Workflow Release `v2.0.0`: run `52941185110`, sukses pada job `guard`, `release`, dan `installer`.
 - Verifikasi aset rilis v2.0.0: 8 aset (6 arsip target, installer, `checksums.txt`) diunduh dan seluruh checksum cocok.
-- Tag `v2.1.0`: belum dibuat; menunggu persetujuan pengguna.
+- Tag `v2.1.0`: annotated, mendorong ke commit `8d323d6`; tidak dipindahkan setelah publikasi.
 
 ## Status Rilis
 
@@ -112,8 +115,7 @@
 
 ## Masalah yang Belum Selesai
 
-- Fase 21 sudah diimplementasikan dan commit rilis `chore(release): v2.1.0` dibuat, tetapi tag `v2.1.0` belum dibuat/didorong karena menunggu persetujuan pengguna; CI hasil push dan aset rilis v2.1.0 belum diverifikasi.
-- Filesystem workspace `/media/ishikawauta/.../IDN` mengalami I/O error USB dan read-only saat sesi Fase 21; pekerjaan dilanjutkan dari mirror `/tmp/opencode/idn-backup`. Perlu pemulihan mount/disk agar salinan workspace sinkron.
+- Filesystem workspace `/media/ishikawauta/.../IDN` mengalami I/O error USB dan read-only saat sesi Fase 21; pekerjaan dilanjutkan dari mirror `/tmp/opencode/idn-backup`. Perlu pemulihan mount/disk agar salinan workspace sinkron dengan `origin/master` (tag `v2.1.0` dan aset rilis sudah terbit di GitHub).
 - Branch `release-v1.0.0` dan `release-v1.1.2` tetap tersedia sebagai jejak rilis historis; branch aktif rilis v2 adalah `release-v2.0.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
@@ -122,10 +124,10 @@
 ## Catatan Teknis
 
 - Tool Go 1.27.5, `golangci-lint` v2.16.0, dan GoReleaser v2.20.7 tersedia di `/tmp/opencode/tools` untuk verifikasi lokal; tidak ditambahkan ke repository.
-- `version/version.go` adalah sumber tunggal versi CLI dan LSP; rilis aktif yang disiapkan `2.1.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
+- `version/version.go` adalah sumber tunggal versi CLI dan LSP; rilis aktif `2.1.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
 - `make verify-version` menjalankan `TestVersionConsistency` yang memeriksa default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; langkah ini dijalankan di CI dan workflow Release.
 - Workflow Release memiliki job `guard` yang menolak tag yang tidak sama dengan `v` + `version.Version`; job `release` dan `installer` memakai izin minimal dengan `contents: write` hanya di job yang membutuhkan.
-- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`2.1.0` setelah tag dibuat).
+- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`2.1.0`).
 - Inno Setup 6.7.1 digunakan oleh job `installer` di Windows runner untuk membangun `idn_2.1.0_windows_amd64_setup.exe`.
 - `docs/migrasi-v1-ke-v2.md` dan `idn migrasi [--check]` menjadi pintu migrasi resmi; tidak ada `--kompatibel-v1` atau dual-runtime permanen.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag yang sudah diterbitkan.

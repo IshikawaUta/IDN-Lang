@@ -1,7 +1,7 @@
 # Laporan Fase 21: Pasca-v2
 
 - **Tanggal:** 2026-01-01
-- **Status:** Sebagian — implementasi dan persiapan rilis selesai; tag `v2.1.0` menunggu persetujuan pengguna
+- **Status:** Selesai — implementasi, rilis v2.1.0, dan verifikasi aset selesai
 
 ## Pekerjaan Selesai
 
@@ -16,7 +16,9 @@
   - Menambahkan `textDocument/documentSymbol` untuk fungsi, kelas (dengan metode anak), variabel, dan konstanta tingkat atas; kapabilitas `documentSymbolProvider: true`.
   - Menambahkan test offset UTF-16, sinkronisasi inkremental, document symbol, dan parameter tidak valid.
 - **21.4 Dokumentasi rilis patch:** menambahkan `docs/rilis-patch.md` berisi kriteria rilis, bump versi, verifikasi wajib, commit rilis, guard tag, publikasi, verifikasi aset, dan rollback; menautkannya dari `README.md` dan `CONTRIBUTING.md`.
-- **21.5 Persiapan v2.1.0:** menaikkan `version.Version` dan `AppVersion` installer ke `2.1.0`; menyinkronkan README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, `docs/instalasi.md`, `docs/arsitektur.md`, `docs/bahasa.md`, `docs/paket.md`, `docs/tutorial.md`, `docs/migrasi-v1-ke-v2.md`, `AGENTS.md`, dan `TODO-v2.md`.
+- **21.5 Rilis v2.1.0:** menaikkan `version.Version` dan `AppVersion` installer ke `2.1.0`; menyinkronkan README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, `docs/instalasi.md`, `docs/arsitektur.md`, `docs/bahasa.md`, `docs/paket.md`, `docs/tutorial.md`, `docs/migrasi-v1-ke-v2.md`, `AGENTS.md`, dan `TODO-v2.md`; membuat serta mendorong tag anotasi `v2.1.0` pada commit rilis `8d323d6` setelah persetujuan pengguna.
+- Workflow Release v2.1.0 (run `53081058701`) sukses pada job `guard`, `release`, dan `installer`; release GitHub: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.1.0`.
+- Verifikasi aset: 8 aset (6 arsip target, `idn_2.1.0_windows_amd64_setup.exe`, `checksums.txt`) diunduh; seluruh checksum cocok; installer dikenali sebagai PE32 executable; binary Linux `idn version` → `IDN v2.1.0`, `idn eval "6 * 7"` → `42`, LSP `serverInfo.version` → `"2.1.0"`.
 - Dokumentasi teknis diperbarui untuk `Environment`, optimasi VM, sinkronisasi LSP, dan document symbol.
 
 ## Berkas yang Dibuat atau Diubah
@@ -45,8 +47,11 @@
   - Evaluator: 22,7–23,9 ms/op, 3.572.005–3.572.017 B/op, 115.000 allocs/op (baseline: sekitar 30,3–33,9 ms/op, 7.198.190 B/op, 155.590 allocs/op).
 - `goreleaser check`: valid.
 - `goreleaser release --snapshot --clean`: sukses, 6 arsip `idn_2.1.0-next_*` dan `checksums.txt`; binary snapshot melaporkan `IDN v2.1.0` dan `eval "6 * 7"` menghasilkan `42`.
-- CI/push: belum diverifikasi pada saat laporan ini dibuat (diproses setelah push).
-- Tag `v2.1.0`: belum dibuat; menunggu persetujuan pengguna.
+- CI/push:
+  - `master` commit `766e361` (laporan fase 21): CI run `53080678728` sukses.
+  - tag `v2.1.0` commit `8d323d6`: CI run `53081058681` sukses.
+- Tag `v2.1.0`: annotated, mendorong ke commit `8d323d6`; tag tidak dipindahkan setelah publikasi.
+- Workflow Release `v2.1.0`: run `53081058701`, sukses pada job `guard`, `release`, dan `installer`.
 
 ## Bug yang Diperbaiki
 
@@ -59,17 +64,16 @@
 - `5b15dd4` — `perf(vm): optimasi environment dan stack VM`
 - `a8ff614` — `feat(lsp): tambah sinkronisasi inkremental dan document symbol`
 - `c72b14b` — `test(cli): pastikan flag kompatibel-v1 ditolak`
-- `8d323d6` — `chore(release): v2.1.0`
-- Commit laporan dibuat terpisah setelah laporan ini.
+- `8d323d6` — `chore(release): v2.1.0` (ditandai tag anotasi `v2.1.0`)
+- `766e361` — `docs(laporan): laporan fase 21`
+- Pembaruan laporan final rilis dibuat sebagai commit laporan terpisah tanpa memindahkan tag.
 
 ## Kendala atau Pertanyaan
 
-- Filesystem workspace `/media/ishikawauta/.../IDN` mengalami I/O error perangkat USB saat sesi sehingga ter-mount read-only; pekerjaan dilanjutkan dari mirror `/tmp/opencode/idn-backup` yang berisi riwayat git dan perubahan yang sama. Perlu pemulihan mount/disk workspace agar salinan lokal utama sinkron.
-- Tag `v2.1.0` belum dibuat atau didorong. Mohon persetujuan untuk membuat tag anotasi `v2.1.0` pada commit rilis `8d323d6` dan mendorongnya ke `origin` setelah commit laporan di-push.
-- `21.5` tetap belum dicentang sampai rilis `v2.1.0` diterbitkan dan diverifikasi.
+- Filesystem workspace `/media/ishikawauta/.../IDN` mengalami I/O error perangkat USB saat sesi sehingga ter-mount read-only; pekerjaan dan push dilakukan dari mirror `/tmp/opencode/idn-backup` yang berisi riwayat git dan perubahan yang sama. Perlu pemulihan mount/disk workspace agar salinan lokal utama sinkron.
+- Tidak ada blocker rilis yang tersisa; tag `v2.1.0` sudah diterbitkan dan diverifikasi tanpa memindahkan tag.
 
 ## Langkah Berikutnya
 
-1. Push `master` dan commit laporan ke `origin`; verifikasi CI.
-2. Setelah persetujuan pengguna, buat dan dorong tag `v2.1.0`; verifikasi workflow Release (guard, release, installer) dan 8 aset rilis.
-3. Perbarui laporan fase dan `laporan-akhir.md` setelah verifikasi rilis, lalu centang `21.5`.
+1. Pulihkan mount/disk workspace lokal agar salinan kerja sinkron dengan `origin/master`.
+2. Lanjutkan Fase 10/22 atau pengembangan berikutnya hanya jika diminta pengguna.
