@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–27 selesai; rilis v1.0.0–v2.5.0 dan v3.0.0 sudah terbit; tag v3.1.0 menunggu persetujuan pengguna.
+- **Status:** Fase 0–27 selesai; rilis v1.0.0–v2.5.0, v3.0.0, dan v3.1.0 sudah terbit.
 - CI Fase 26: run `53139302572` (`0d745f4`) dan `53142941692` (`65a4a98`) sukses seluruh 7 job.
 
 ## Ringkasan Fase
@@ -35,7 +35,7 @@
 | 24 Pustaka standar / v2.4.0 | Selesai | `c6c4b69` | `docs/laporan/fase-24-pustaka-standar.md` |
 | 25 Tipe dan OOP / v2.5.0 | Selesai | `cb2f515` | `docs/laporan/fase-25-tipe-oop.md` |
 | 26 Perubahan mayor / v3.0.0 | Selesai | `69f8079` | `docs/laporan/fase-26-perubahan-mayor-konkurensi.md` |
-| 27 Performa / v3.1.0 | Selesai (tag menunggu persetujuan) | `dbba53a` | `docs/laporan/fase-27-performa.md` |
+| 27 Performa / v3.1.0 | Selesai | `dbba53a` | `docs/laporan/fase-27-performa.md` |
 
 ## Hasil Terakhir
 
@@ -93,8 +93,8 @@
 
 ### v3.1.0
 
-- Implementasi: `dbba53a`, `d1c9f13`, `e5bbfc8`; CI run `53153189471` sukses seluruh 7 job; coverage 80,0%; fuzz 5 menit PASS.
-- Tag `v3.1.0` belum dibuat; menunggu persetujuan pengguna.
+- Tag: `v3.1.0`, annotated, menunjuk commit `e5bbfc8`; workflow Release run `53155143587` sukses (`guard`, `release`, `installer`); 8 aset tersedia dan checksum cocok; binary Linux `IDN v3.1.0`, `eval "6 * 7"` -> `42`.
+- Implementasi: `dbba53a`, `d1c9f13`, `e5bbfc8`; CI run `53153189471` sukses seluruh 7 job; coverage 80,0%; fuzz 5 menit PASS. CI tag run `53155143510` masih antre saat laporan diperbarui.
 
 ### v3.0.0
 

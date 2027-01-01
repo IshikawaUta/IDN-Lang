@@ -1,7 +1,7 @@
 # Laporan Fase 27: Performa (v3.1)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Implementasi, verifikasi lokal, dan CI selesai; tag `v3.1.0` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, CI, dan rilis `v3.1.0` terverifikasi.
 
 ## Pekerjaan Selesai
 
@@ -30,9 +30,10 @@
 
 ## Kendala atau Pertanyaan
 
-- Tag `v3.1.0` belum dibuat; menunggu persetujuan pengguna.
+- Rilis `v3.1.0`: tag anotasi `v3.1.0` pada `e5bbfc8`; workflow Release run `53155143587` sukses (`guard`, `release`, `installer`); 8 aset tersedia dan seluruh checksum cocok; binary Linux `IDN v3.1.0`, `eval "6 * 7"` -> `42`. CI tag run `53155143510` masih dalam antrean saat laporan diperbarui.
+- Tidak ada blocker. Tag `v3.1.0` tidak dipindahkan setelah diterbitkan.
 
 ## Langkah Berikutnya
 
-1. Setelah persetujuan, buat dan push tag anotasi `v3.1.0` pada commit rilis, verifikasi Release.
-2. Jangan mulai Fase 28 tanpa persetujuan.
+1. Lanjutkan ke Fase 28 hanya setelah persetujuan pengguna.
+2. Jangan memindahkan tag `v3.1.0` atau force push riwayat yang sudah terbit.
