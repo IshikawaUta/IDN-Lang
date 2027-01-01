@@ -207,6 +207,14 @@ func (e *Evaluator) Eval(node ast.Node, env *object.Environment) object.Value {
 		return e.evalClassStmt(n, env)
 	case *ast.TryStmt:
 		return e.evalTryStmt(n, env)
+	case *ast.SwitchStmt:
+		return e.evalSwitchStmt(n, env)
+	case *ast.DestructureStmt:
+		return e.evalDestructureStmt(n, env)
+	case *ast.AssignDestructureStmt:
+		return e.evalAssignDestructureStmt(n, env)
+	case *ast.CompoundAssignStmt:
+		return e.evalCompoundAssignStmt(n, env)
 	case *ast.ThrowStmt:
 		return e.evalThrowStmt(n, env)
 	case *ast.ImportStmt:
@@ -219,6 +227,8 @@ func (e *Evaluator) Eval(node ast.Node, env *object.Environment) object.Value {
 		return object.Angka(n.Value)
 	case *ast.StringLit:
 		return object.Teks(n.Value)
+	case *ast.InterpString:
+		return e.evalInterpString(n, env)
 	case *ast.BoolLit:
 		return object.Boolean(n.Value)
 	case *ast.NilLit:
@@ -441,6 +451,8 @@ func (e *Evaluator) evalForStmt(stmt *ast.ForStmt, env *object.Environment) obje
 		for _, r := range string(iter) {
 			elements = append(elements, object.Teks(string(r)))
 		}
+	case *object.Rentang:
+		return e.evalForRentang(stmt, iter, env)
 	default:
 		return e.newError(stmt.Iterable, "tidak dapat mengiterasi nilai bertipe %s", typeLabel(iterable))
 	}
@@ -485,11 +497,12 @@ func (e *Evaluator) evalReturnStmt(stmt *ast.ReturnStmt, env *object.Environment
 
 func (e *Evaluator) evalFuncStmt(stmt *ast.FuncStmt, env *object.Environment) object.Value {
 	fn := &object.Fungsi{
-		Name:   stmt.Name.Value,
-		Params: stmt.Params,
-		Body:   stmt.Body,
-		Env:    env,
-		File:   e.currentFile(),
+		Name:       stmt.Name.Value,
+		Params:     stmt.Params,
+		ParamSpecs: stmt.ParamSpecs,
+		Body:       stmt.Body,
+		Env:        env,
+		File:       e.currentFile(),
 	}
 	if err := env.Define(stmt.Name.Value, fn); err != nil {
 		return e.newError(stmt.Name, "%s", err.Error())
@@ -499,10 +512,11 @@ func (e *Evaluator) evalFuncStmt(stmt *ast.FuncStmt, env *object.Environment) ob
 
 func (e *Evaluator) evalFuncLit(node *ast.FuncLit, env *object.Environment) object.Value {
 	return &object.Fungsi{
-		Params: node.Params,
-		Body:   node.Body,
-		Env:    env,
-		File:   e.currentFile(),
+		Params:     node.Params,
+		ParamSpecs: node.ParamSpecs,
+		Body:       node.Body,
+		Env:        env,
+		File:       e.currentFile(),
 	}
 }
 
@@ -522,11 +536,12 @@ func (e *Evaluator) evalClassStmt(stmt *ast.ClassStmt, env *object.Environment) 
 	methods := make(map[string]*object.Fungsi, len(stmt.Methods))
 	for _, methodStmt := range stmt.Methods {
 		methods[methodStmt.Name.Value] = &object.Fungsi{
-			Name:   methodStmt.Name.Value,
-			Params: methodStmt.Params,
-			Body:   methodStmt.Body,
-			Env:    env,
-			File:   e.currentFile(),
+			Name:       methodStmt.Name.Value,
+			Params:     methodStmt.Params,
+			ParamSpecs: methodStmt.ParamSpecs,
+			Body:       methodStmt.Body,
+			Env:        env,
+			File:       e.currentFile(),
 		}
 	}
 	mixins := make([]*object.Kelas, 0, len(stmt.Mixins))
@@ -549,25 +564,34 @@ func (e *Evaluator) evalClassStmt(stmt *ast.ClassStmt, env *object.Environment) 
 }
 
 func (e *Evaluator) evalTryStmt(stmt *ast.TryStmt, env *object.Environment) object.Value {
-	bodyResult := e.evalBlockStmt(stmt.Body, env)
-	err := runtimeErrorOf(bodyResult)
-	if err == nil {
-		return bodyResult
+	result := e.evalBlockStmt(stmt.Body, env)
+	if err := runtimeErrorOf(result); err != nil && stmt.Catch != nil {
+		var caught object.Value
+		if err.IsThrow {
+			caught = err.Thrown
+		} else {
+			caught = object.Teks(err.Message)
+		}
+		if caught == nil {
+			caught = object.Kosong{}
+		}
+		catchEnv := object.NewEnclosedEnvironment(env)
+		if defineErr := catchEnv.Define(stmt.CatchVar.Value, caught); defineErr != nil {
+			result = e.newError(stmt.CatchVar, "%s", defineErr.Error())
+		} else {
+			result = e.evalStatements(stmt.Catch.Statements, catchEnv)
+		}
 	}
-	var caught object.Value
-	if err.IsThrow {
-		caught = err.Thrown
-	} else {
-		caught = object.Teks(err.Message)
+	if stmt.Finally != nil {
+		finallyResult := e.evalBlockStmt(stmt.Finally, env)
+		if finallyErr := runtimeErrorOf(finallyResult); finallyErr != nil {
+			return finallyResult
+		}
+		if isControlFlow(finallyResult) {
+			return finallyResult
+		}
 	}
-	if caught == nil {
-		caught = object.Kosong{}
-	}
-	catchEnv := object.NewEnclosedEnvironment(env)
-	if defineErr := catchEnv.Define(stmt.CatchVar.Value, caught); defineErr != nil {
-		return e.newError(stmt.CatchVar, "%s", defineErr.Error())
-	}
-	return e.evalStatements(stmt.Catch.Statements, catchEnv)
+	return result
 }
 
 func (e *Evaluator) evalThrowStmt(stmt *ast.ThrowStmt, env *object.Environment) object.Value {
@@ -820,19 +844,19 @@ func (e *Evaluator) evalCallExpr(node *ast.CallExpr, env *object.Environment) ob
 			} else {
 				return e.newError(fieldNode, "metode '%s' tidak ditemukan pada instans %s", fieldNode.Field, instanceClass(receiver))
 			}
-			return e.callWithArgs(node, callable, node.Args, env)
+			return e.callWithArgsNamed(node, callable, node.Args, node.ArgNames, env)
 		case *object.Modul:
 			export, found := receiver.Lookup(fieldNode.Field)
 			if !found {
 				return e.newError(fieldNode, "modul '%s' tidak memiliki '%s'", receiver.Name, fieldNode.Field)
 			}
-			return e.callWithArgs(node, export, node.Args, env)
+			return e.callWithArgsNamed(node, export, node.Args, node.ArgNames, env)
 		case *superProxy:
 			method, found := receiver.parent.LookupMethod(fieldNode.Field)
 			if !found {
 				return e.newError(fieldNode, "metode '%s' tidak ditemukan pada kelas induk %s", fieldNode.Field, receiver.parent.Name)
 			}
-			return e.callWithArgs(node, method.Bind(receiver.self), node.Args, env)
+			return e.callWithArgsNamed(node, method.Bind(receiver.self), node.Args, node.ArgNames, env)
 		default:
 			return e.newError(fieldNode, "tidak dapat memanggil metode '%s' pada nilai bertipe %s", fieldNode.Field, typeLabel(objectValue))
 		}
@@ -841,10 +865,10 @@ func (e *Evaluator) evalCallExpr(node *ast.CallExpr, env *object.Environment) ob
 	if isAbrupt(callable) {
 		return callable
 	}
-	return e.callWithArgs(node, callable, node.Args, env)
+	return e.callWithArgsNamed(node, callable, node.Args, node.ArgNames, env)
 }
 
-func (e *Evaluator) callWithArgs(node ast.Node, callable object.Value, argNodes []ast.Expression, env *object.Environment) object.Value {
+func (e *Evaluator) callWithArgsNamed(node ast.Node, callable object.Value, argNodes []ast.Expression, names []string, env *object.Environment) object.Value {
 	args := make([]object.Value, 0, len(argNodes))
 	for _, argNode := range argNodes {
 		arg := e.Eval(argNode, env)
@@ -853,14 +877,23 @@ func (e *Evaluator) callWithArgs(node ast.Node, callable object.Value, argNodes 
 		}
 		args = append(args, arg)
 	}
-	return e.callValue(node, callable, args)
+	return e.callValueNamed(node, callable, args, names)
 }
 
 func (e *Evaluator) callValue(node ast.Node, callable object.Value, args []object.Value) object.Value {
+	return e.callValueNamed(node, callable, args, nil)
+}
+
+func (e *Evaluator) callValueNamed(node ast.Node, callable object.Value, args []object.Value, names []string) object.Value {
 	switch fn := callable.(type) {
 	case *object.Fungsi:
-		return e.callFunction(node, fn, args)
+		return e.callFunctionNamed(node, fn, args, names)
 	case *object.Builtin:
+		for _, argName := range names {
+			if argName != "" {
+				return e.newError(node, "fungsi bawaan tidak mendukung argumen bernama")
+			}
+		}
 		if fn.Fn == nil {
 			return e.newError(node, "fungsi bawaan '%s' tidak valid", fn.Name)
 		}
@@ -884,12 +917,7 @@ func (e *Evaluator) callValue(node ast.Node, callable object.Value, args []objec
 	}
 }
 
-func (e *Evaluator) callFunction(node ast.Node, fn *object.Fungsi, args []object.Value) object.Value {
-	if len(args) != len(fn.Params) {
-		kind, name := functionName(fn)
-		return e.newError(node, "%s '%s' membutuhkan %d argumen, tetapi diberikan %d",
-			kind, name, len(fn.Params), len(args))
-	}
+func (e *Evaluator) callFunctionNamed(node ast.Node, fn *object.Fungsi, args []object.Value, names []string) object.Value {
 	if e.callDepth+1 > e.maxCallDepth {
 		return e.newError(node, "batas kedalaman rekursi terlampaui (maksimum %d)", e.maxCallDepth)
 	}
@@ -914,10 +942,8 @@ func (e *Evaluator) callFunction(node ast.Node, fn *object.Fungsi, args []object
 	}()
 
 	callEnv := object.NewEnclosedEnvironmentWithCapacity(fn.Env, len(fn.Params)+2)
-	for i, param := range fn.Params {
-		if err := callEnv.Define(param.Value, args[i]); err != nil {
-			return e.newError(node, "%s", err.Error())
-		}
+	if errValue := e.bindParams(node, fn, args, names, callEnv); errValue != nil {
+		return errValue
 	}
 	if fn.Self != nil {
 		if err := callEnv.Define("diri", fn.Self); err != nil {
@@ -942,6 +968,94 @@ func (e *Evaluator) callFunction(node ast.Node, fn *object.Fungsi, args []object
 	return object.Kosong{}
 }
 
+func (e *Evaluator) bindParams(node ast.Node, fn *object.Fungsi, args []object.Value, names []string, callEnv *object.Environment) object.Value {
+	specs := fn.ParamSpecs
+	if len(specs) == 0 {
+		for _, param := range fn.Params {
+			specs = append(specs, &ast.Param{Name: param})
+		}
+	}
+	kind, name := functionName(fn)
+	if len(specs) == 0 {
+		if len(args) != 0 {
+			return e.newError(node, "%s '%s' membutuhkan 0 argumen, tetapi diberikan %d", kind, name, len(args))
+		}
+		return nil
+	}
+	named := make(map[string]object.Value, len(names))
+	for i, argName := range names {
+		if argName == "" {
+			continue
+		}
+		if _, exists := named[argName]; exists {
+			return e.newError(node, "argumen bernama '%s' duplikat", argName)
+		}
+		named[argName] = args[i]
+	}
+	positional := args
+	if len(names) > 0 {
+		positionalCount := len(args)
+		for i, argName := range names {
+			if argName != "" {
+				positionalCount = i
+				break
+			}
+		}
+		positional = args[:positionalCount]
+	}
+	known := make(map[string]bool, len(specs))
+	variadicIndex := -1
+	for i, spec := range specs {
+		known[spec.Name.Value] = true
+		if spec.Variadic {
+			variadicIndex = i
+		}
+	}
+	for argName := range named {
+		if !known[argName] {
+			return e.newError(node, "%s '%s' tidak memiliki parameter bernama '%s'", kind, name, argName)
+		}
+	}
+	if variadicIndex < 0 && len(positional) > len(specs) {
+		return e.newError(node, "%s '%s' membutuhkan %d argumen, tetapi diberikan %d", kind, name, len(specs), len(args))
+	}
+	for i, spec := range specs {
+		if spec.Variadic {
+			rest := make([]object.Value, 0)
+			if i < len(positional) {
+				rest = append(rest, positional[i:]...)
+			}
+			if err := callEnv.Define(spec.Name.Value, object.NewDaftar(rest...)); err != nil {
+				return e.newError(spec.Name, "%s", err.Error())
+			}
+			continue
+		}
+		if value, ok := named[spec.Name.Value]; ok {
+			if err := callEnv.Define(spec.Name.Value, value); err != nil {
+				return e.newError(spec.Name, "%s", err.Error())
+			}
+			continue
+		}
+		if i < len(positional) {
+			if err := callEnv.Define(spec.Name.Value, positional[i]); err != nil {
+				return e.newError(spec.Name, "%s", err.Error())
+			}
+			continue
+		}
+		if spec.Default != nil {
+			value := e.Eval(spec.Default, callEnv)
+			if isAbrupt(value) {
+				return value
+			}
+			if err := callEnv.Define(spec.Name.Value, value); err != nil {
+				return e.newError(spec.Name, "%s", err.Error())
+			}
+			continue
+		}
+		return e.newError(node, "%s '%s' membutuhkan %d argumen, tetapi diberikan %d", kind, name, len(specs), len(args))
+	}
+	return nil
+}
 func (e *Evaluator) CallFromBuiltin(callable object.Value, args []object.Value) (object.Value, error) {
 	node := e.builtinCallNode
 	if node == nil {
@@ -999,6 +1113,20 @@ func (e *Evaluator) evalIndexExpr(node *ast.IndexExpr, env *object.Environment) 
 			return e.newError(node, "kunci %s tidak ditemukan pada peta", object.Inspect(indexValue))
 		}
 		return value
+	case *object.Rentang:
+		number, ok := indexValue.(object.Angka)
+		if !ok {
+			return e.newError(node.Index, "indeks rentang harus berupa Angka, bukan %s", typeLabel(indexValue))
+		}
+		num := float64(number)
+		if math.IsNaN(num) || math.IsInf(num, 0) || math.Trunc(num) != num {
+			return e.newError(node.Index, "indeks rentang harus berupa bilangan bulat")
+		}
+		value, ok := collection.At(int64(num))
+		if !ok {
+			return e.newError(node.Index, "indeks rentang %s di luar batas", object.Inspect(indexValue))
+		}
+		return object.Angka(value)
 	default:
 		return e.newError(node, "tidak dapat mengindeks nilai bertipe %s", typeLabel(container))
 	}
@@ -1068,7 +1196,7 @@ func (e *Evaluator) evalNewExpr(node *ast.NewExpr, env *object.Environment) obje
 	}
 	instance := object.NewInstance(kelas)
 	if initMethod, found := instance.LookupMethod("init"); found {
-		result := e.callFunction(node, initMethod, args)
+		result := e.callFunctionNamed(node, initMethod, args, node.ArgNames)
 		if err := runtimeErrorOf(result); err != nil {
 			return err
 		}

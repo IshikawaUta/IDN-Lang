@@ -18,7 +18,7 @@ Kode sumber -> Lexer -> Parser -> AST -> Evaluator -> Hasil
 - `cmd/idn` menyediakan CLI, REPL, formatter, package manager, VM, debugger, dan LSP.
 - `format` memformat sumber IDN secara kanonik berbasis token.
 - `paket` mengelola manifest, lock, cache, dan pemasangan dependensi.
-- `vm` mengompilasi AST menjadi instruksi lalu mengeksekusinya pada stack VM.
+- `vm` mengompilasi AST menjadi instruksi lalu mengeksekusinya pada stack VM, termasuk opcode untuk interpolasi, destrukturisasi, `pilih`, assignment gabungan, parameter default/variadik/bernama, dan `akhirnya`.
 - `lsp` menyediakan server Language Server Protocol (JSON-RPC) dengan diagnostik, hover, completion, dan document symbol.
 - `version` menyimpan konstanta versi tunggal yang dipakai CLI dan LSP.
 - `assets/` berisi ikon resmi; `installer/` berisi skrip Inno Setup untuk installer Windows.
@@ -74,7 +74,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 ## 5. Nilai dan Environment
 
-- `Angka`, `Teks`, `Boolean`, dan `Kosong` adalah tipe nilai; `Daftar`, `Peta`, `Fungsi`, `Kelas`, `Instans`, `Modul`, dan `Builtin` adalah pointer sehingga memiliki semantik referensi.
+- `Angka`, `Teks`, `Boolean`, dan `Kosong` adalah tipe nilai; `Daftar`, `Peta`, `Rentang`, `Fungsi`, `Kelas`, `Instans`, `Modul`, dan `Builtin` adalah pointer sehingga memiliki semantik referensi. `Rentang` menyimpan batas dan langkah serta menghasilkan elemen secara lazy.
 - `Peta` menyimpan `entries` berurutan dan `index` tambahan untuk pencarian berdasarkan kunci Teks/Angka/Boolean.
 - `Environment` menyimpan daftar `bindings` berurutan (nama, nilai, penanda konstanta) dan `Outer`; scope besar membangun indeks nama secara lazy agar pencarian tetap cepat.
   - `NewEnclosedEnvironmentWithCapacity` dipakai frame pemanggilan fungsi untuk menghindari alokasi ulang daftar binding.
@@ -162,14 +162,14 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 ### 9.3 Formatter
 
-- `format.Source` memindai token, menormalkan indentasi empat spasi dan spasi operator, menghapus titik koma, serta mempertahankan komentar dan baris kosong.
+- `format.Source` memindai token, menormalkan indentasi empat spasi dan spasi operator, menghapus titik koma, serta mempertahankan komentar dan baris kosong. Token `+=`, `-=`, `*=`, `/=`, `%=`, `...`, interpolasi teks, dan pola destrukturisasi ditangani agar hasil format tetap dapat diparse.
 - `format.File` dan `format.Check` dipakai perintah `idn fmt`.
 
 ### 9.4 Bytecode VM
 
 - `vm/compiler.go` mengompilasi program menjadi `chunk` berisi instruksi, konstanta, nama, dan posisi.
 - `vm/vm.go` menjalankan instruksi dengan stack nilai dan `runChunk` rekursif untuk blok/kondisi/fungsi; `popValues` memakai view slice stack dan `opArray` menyalin elemen agar tidak terjadi aliasing.
-- VM mendukung literal, operator, kontrol alur, fungsi/closures, kelas/mixin/refleksi, error, impor lokal/paket, dan modul bawaan.
+- VM mendukung literal, operator, kontrol alur, fungsi/closures, kelas/mixin/refleksi, error, impor lokal/paket, modul bawaan, serta fitur sintaks v2.3: operator gabungan, interpolasi, parameter default/bernama/variadik, `akhirnya`, `rentang` lazy, destrukturisasi, dan `pilih`/`kasus`.
 - Optimasi v2.1: `Environment` berbasis slice binding dengan indeks lazy, konstanta dialokasikan lazy, dan environment pemanggilan fungsi dialokasikan dengan kapasitas parameter.
 - Error memakai `evaluator.RuntimeError` dan stack frame yang sama agar format error konsisten.
 
@@ -178,7 +178,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - `lsp.Server.Serve` membaca/menulis pesan berbingkai `Content-Length` dan menangani `initialize`, `shutdown`, `exit`, sinkronisasi dokumen inkremental (`textDocumentSync: 2`), `publishDiagnostics`, `hover`, `completion`, dan `textDocument/documentSymbol`.
 - Perubahan dokumen dengan rentang posisi dikonversi dari satuan kode UTF-16 LSP ke offset byte; perubahan tanpa rentang mengganti seluruh isi.
 - Diagnostik berasal dari `parser.SyntaxError`, dikonversi ke posisi LSP nol-basis.
-- Document symbol dibangun dari AST tingkat atas: fungsi, kelas beserta metode anak, variabel, dan konstanta.
+- Document symbol dibangun dari AST tingkat atas: fungsi, kelas beserta metode anak, variabel, konstanta, serta variabel hasil destrukturisasi. Completion dan hover mencakup keyword kontekstual `pilih`, `kasus`, `akhirnya` dan fungsi `rentang`.
 
 ### 9.6 Debugger
 
@@ -188,7 +188,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 ### 9.7 Versi, Ikon, dan Installer
 
-- `version.Version` adalah sumber tunggal versi; pada rilis ini bernilai `2.2.0`. `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
+- `version.Version` adalah sumber tunggal versi; pada rilis ini bernilai `2.3.0`. `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
 - `version/version_test.go` (`TestVersionConsistency`) memeriksa keselarasan versi dengan default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; kegagalan gate menandakan dokumen atau konfigurasi rilis perlu diperbarui.
 - Target `make verify-version` menjalankan test tersebut dan dipanggil sebagai langkah awal job CI sebelum `go test ./...`.
 - `assets/icon.svg` adalah sumber vektor ikon merah putih dengan bendera Indonesia; `assets/icon.png` dan `assets/icon.ico` dihasilkan dari desain yang sama.
@@ -201,12 +201,19 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - `cmd/idn/migrasi.go` menyediakan `idn migrasi [--check] [path...]`.
 - Direktori dipindai rekursif untuk berkas `.idn`, `idn.toml`, dan `idn.lock`; `.git`, `.idn`, dan `vendor` dilewati.
 - Validasi `.idn` memakai lexer/parser, `idn.toml` memakai `paket.ParseManifest`, dan `idn.lock` memakai `paket.ParseLock`.
-- `--check` tidak menulis berkas. Pada v2.2.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
+- `--check` tidak menulis berkas. Pada v2.3.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
 - Fixture v1 berada di `cmd/idn/testdata/v1/`; test `cmd/idn/kompatibilitas_test.go` memverifikasi program, modul, paket, lock, rebuild cache, idempotensi migrasi, dan error fixture.
 
-### 9.9 Kebijakan Kompatibilitas v2
+### 9.9 Fitur Sintaks Fase 23 (v2.3)
 
-- v2.2.0 mempertahankan sintaks/semantik bahasa, modul lokal, dan skema `idn.toml`/`idn.lock` v1.
+- AST menambahkan `CompoundAssignStmt`, `InterpString`, `Param`, `SwitchStmt`, `CaseClause`, `DestructureStmt`, `AssignDestructureStmt`, `ListPattern`, `MapPattern`, serta `TryStmt.Finally`; `CallExpr`/`NewExpr` menyimpan nama argumen bernama.
+- Parser mengenali keyword kontekstual `pilih`/`kasus`/`akhirnya`, interpolasi `${...}`, parameter default/variadik, argumen bernama, destrukturisasi, `akhirnya`, dan `pilih`/`kasus` sesuai proposal `docs/proposal/fase-23-kenyamanan-sintaks.md`.
+- Evaluator dan VM berbagi semantik baru: default dievaluasi saat panggilan, `rentang` adalah tipe lazy `object.Rentang`, `akhirnya` selalu dijalankan, dan assignment gabungan mengevaluasi target sekali. Test paritas dan seed fuzz diferensial ditambahkan di `evaluator/extensions_test.go`, `vm/extensions_test.go`, dan `vm/differential_fuzz_test.go`.
+- `docs/bahasa.md` memuat aturan sintaks dan keputusan desain seluruh fitur v2.3.0.
+
+### 9.10 Kebijakan Kompatibilitas v2
+
+- v2.3.0 tetap kompatibel dengan program v2 yang valid, modul lokal, dan skema `idn.toml`/`idn.lock` v1; fitur Fase 23 bersifat aditif.
 - Cache `.idn/paket/` tidak dijamin stabil dan boleh dihapus lalu dibangun ulang.
 - Format bytecode/VM internal bukan format publik; API Go internal/ekspor bebas berubah.
 - Tidak ada dual-runtime permanen atau flag `--kompatibel-v1`; migrasi resmi melalui `idn migrasi [--check]`.

@@ -27,6 +27,12 @@ const (
 	AND      TokenType = "&&"
 	OR       TokenType = "||"
 
+	PLUS_ASSIGN  TokenType = "+="
+	MINUS_ASSIGN TokenType = "-="
+	MUL_ASSIGN   TokenType = "*="
+	DIV_ASSIGN   TokenType = "/="
+	MOD_ASSIGN   TokenType = "%="
+
 	LPAREN   TokenType = "("
 	RPAREN   TokenType = ")"
 	LBRACE   TokenType = "{"
@@ -64,10 +70,12 @@ const (
 )
 
 type Token struct {
-	Type    TokenType
-	Literal string
-	Line    int
-	Col     int
+	Type     TokenType
+	Literal  string
+	Raw      string
+	Backtick bool
+	Line     int
+	Col      int
 }
 
 var keywords = map[string]TokenType{

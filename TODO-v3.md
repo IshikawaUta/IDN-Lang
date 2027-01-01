@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 22 selesai; Fase 23 belum dimulai
+- **Status:** Fase 23 selesai (tag v2.3.0 belum dibuat); Fase 24 belum dimulai
 
 ## Tujuan dan Batasan
 
@@ -71,14 +71,14 @@ Berkas: `evaluator/benchmark_test.go`, `vm/benchmark_test.go`, `.github/workflow
 - [x] Minta persetujuan sebelum membuat tag `v2.2.0`.
 
 ## Fase 23: Kenyamanan Sintaks (v2.3)
-- [ ] 23.0 Putuskan penanganan keyword baru agar kode lama tidak rusak: keyword kontekstual, atau tunda ke v3.
-- [ ] 23.1 Operator `+=`, `-=`, `*=`, `/=`, `%=`.
-- [ ] 23.2 Interpolasi teks, misalnya `"Halo ${nama}"`, tanpa mengubah arti teks lama yang memuat `${`.
-- [ ] 23.3 Parameter default, argumen bernama, dan parameter variadik.
-- [ ] 23.4 Blok `akhirnya` pada `coba`/`tangkap`.
-- [ ] 23.5 Rentang angka, misalnya `rentang(0, 10)`, tanpa membuat daftar penuh.
-- [ ] 23.6 Destrukturisasi daftar dan peta.
-- [ ] 23.7 Percabangan `pilih`/`kasus`.
+- [x] 23.0 Putuskan penanganan keyword baru agar kode lama tidak rusak: keyword kontekstual, atau tunda ke v3.
+- [x] 23.1 Operator `+=`, `-=`, `*=`, `/=`, `%=`.
+- [x] 23.2 Interpolasi teks, misalnya `"Halo ${nama}"`, tanpa mengubah arti teks lama yang memuat `${`.
+- [x] 23.3 Parameter default, argumen bernama, dan parameter variadik.
+- [x] 23.4 Blok `akhirnya` pada `coba`/`tangkap`.
+- [x] 23.5 Rentang angka, misalnya `rentang(0, 10)`, tanpa membuat daftar penuh.
+- [x] 23.6 Destrukturisasi daftar dan peta.
+- [x] 23.7 Percabangan `pilih`/`kasus`.
 
 ## Fase 24: Pustaka Standar (v2.4)
 - [ ] 24.1 Rancang model izin untuk akses berkas, jaringan, dan lingkungan, termasuk perilaku bawaan yang tidak merusak program lama.

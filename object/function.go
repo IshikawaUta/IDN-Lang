@@ -23,14 +23,15 @@ func (b *Builtin) Inspect() string {
 }
 
 type Fungsi struct {
-	Name   string
-	Params []*ast.Identifier
-	Body   *ast.BlockStmt
-	Env    *Environment
-	Self   *Instans
-	Owner  *Kelas
-	File   string
-	Chunk  any
+	Name       string
+	Params     []*ast.Identifier
+	ParamSpecs []*ast.Param
+	Body       *ast.BlockStmt
+	Env        *Environment
+	Self       *Instans
+	Owner      *Kelas
+	File       string
+	Chunk      any
 }
 
 func (f *Fungsi) Type() string { return "fungsi" }

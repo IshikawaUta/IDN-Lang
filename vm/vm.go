@@ -57,6 +57,11 @@ const (
 	opFor
 	opTry
 	opThrow
+	opInterp
+	opDestructure
+	opSwitch
+	opCompoundField
+	opCompoundIndex
 	opReturn
 	opBreak
 	opContinue
@@ -84,10 +89,12 @@ type chunk struct {
 }
 
 type functionData struct {
-	name   string
-	params []*ast.Identifier
-	body   *ast.BlockStmt
-	chunk  *chunk
+	name          string
+	params        []*ast.Identifier
+	paramSpecs    []*ast.Param
+	body          *ast.BlockStmt
+	chunk         *chunk
+	defaultChunks []*chunk
 }
 
 type namedPosition struct {
@@ -126,6 +133,32 @@ type tryData struct {
 	body     *chunk
 	catch    *chunk
 	variable string
+	finally  *chunk
+	hasCatch bool
+}
+
+type switchClause struct {
+	values        []*chunk
+	body          *chunk
+	defaultClause bool
+}
+
+type switchData struct {
+	clauses []switchClause
+}
+
+type destructureData struct {
+	pattern ast.DestructurePattern
+	mode    int
+}
+
+type compoundData struct {
+	operator  string
+	rhs       *chunk
+	field     string
+	targetPos position
+	indexPos  position
+	stmtPos   position
 }
 
 type flow uint8
@@ -397,7 +430,11 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 		case opCall:
 			args := popValues(&stack, ins.a)
 			callable := popValue(&stack)
-			callResult := v.callValue(ins.pos, callable, args)
+			var names []string
+			if stored, ok := ins.value.([]string); ok {
+				names = stored
+			}
+			callResult := v.callValueNamed(ins.pos, callable, args, names)
 			if callResult.err != nil || callResult.flow != flowNormal {
 				return callResult
 			}
@@ -471,7 +508,11 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 		case opNew:
 			args := popValues(&stack, ins.a)
 			classValue := popValue(&stack)
-			value, err := v.newInstance(ins.pos, classValue, args)
+			var names []string
+			if stored, ok := ins.value.([]string); ok {
+				names = stored
+			}
+			value, err := v.newInstanceNamed(ins.pos, classValue, args, names)
 			if err != nil {
 				return result{err: err}
 			}
@@ -498,7 +539,7 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			stack = append(stack, proxy)
 		case opFunc:
 			data := ins.value.(*functionData)
-			stack = append(stack, &object.Fungsi{Name: data.name, Params: data.params, Body: data.body, Env: env, File: v.currentFile(), Chunk: data})
+			stack = append(stack, &object.Fungsi{Name: data.name, Params: data.params, ParamSpecs: data.paramSpecs, Body: data.body, Env: env, File: v.currentFile(), Chunk: data})
 		case opClass:
 			data := ins.value.(*classData)
 			classValue, err := v.makeClass(ins.pos, data, env)
@@ -562,6 +603,36 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			if iterableResult.err != nil || iterableResult.flow != flowNormal {
 				return iterableResult
 			}
+			if rentang, ok := iterableResult.value.(*object.Rentang); ok {
+				length := rentang.Len()
+				for i := int64(0); i < length; i++ {
+					if v.maxSteps > 0 {
+						v.steps++
+						if v.steps > v.maxSteps {
+							return v.errorResult(ins.pos, "batas langkah eksekusi terlampaui (maksimum %d)", v.maxSteps)
+						}
+					}
+					iterationEnv := object.NewEnclosedEnvironment(env)
+					if defineErr := iterationEnv.Define(data.variable, object.Angka(rentang.Start+i*rentang.Step)); defineErr != nil {
+						return v.errorResult(ins.pos, "%s", defineErr.Error())
+					}
+					bodyResult := v.runChunk(data.body, object.NewEnclosedEnvironment(iterationEnv))
+					if bodyResult.err != nil {
+						return bodyResult
+					}
+					switch bodyResult.flow {
+					case flowNormal:
+					case flowBreak:
+						i = length
+					case flowContinue:
+						continue
+					case flowReturn:
+						return bodyResult
+					}
+				}
+				stack = append(stack, nil)
+				continue
+			}
 			elements, err := v.iterableValues(data.iterablePos, iterableResult.value)
 			if err != nil {
 				return result{err: err}
@@ -596,29 +667,155 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 		case opTry:
 			data := ins.value.(*tryData)
 			bodyResult := v.runChunk(data.body, object.NewEnclosedEnvironment(env))
-			if bodyResult.err == nil {
-				if bodyResult.flow != flowNormal {
+			resultValue := bodyResult
+			if bodyResult.err != nil && data.hasCatch {
+				caught := object.Value(object.Teks(bodyResult.err.Message))
+				if bodyResult.err.IsThrow {
+					caught = bodyResult.err.Thrown
+				}
+				if caught == nil {
+					caught = object.Kosong{}
+				}
+				catchEnv := object.NewEnclosedEnvironment(env)
+				if defineErr := catchEnv.Define(data.variable, caught); defineErr != nil {
+					return v.errorResult(ins.pos, "%s", defineErr.Error())
+				}
+				resultValue = v.runChunk(data.catch, catchEnv)
+			}
+			if data.finally != nil && len(data.finally.code) > 0 {
+				finallyResult := v.runChunk(data.finally, object.NewEnclosedEnvironment(env))
+				if finallyResult.err != nil || finallyResult.flow != flowNormal {
+					return finallyResult
+				}
+			}
+			if resultValue.err != nil || resultValue.flow != flowNormal {
+				return resultValue
+			}
+			stack = append(stack, resultValue.value)
+		case opInterp:
+			values := popValues(&stack, ins.a)
+			var b strings.Builder
+			for _, value := range values {
+				text, formatErr := object.Format(value)
+				if formatErr != nil {
+					return v.errorResult(ins.pos, "%s", formatErr.Error())
+				}
+				b.WriteString(text)
+			}
+			stack = append(stack, object.Teks(b.String()))
+		case opDestructure:
+			value := popValue(&stack)
+			data := ins.value.(*destructureData)
+			if err := v.bindDestructure(data.pattern, data.mode, value, env); err != nil {
+				return result{err: err}
+			}
+			stack = append(stack, nil)
+		case opSwitch:
+			subject := popValue(&stack)
+			data := ins.value.(*switchData)
+			var defaultClause *switchClause
+			matched := false
+			for i := range data.clauses {
+				clause := &data.clauses[i]
+				if clause.defaultClause {
+					defaultClause = clause
+					continue
+				}
+				for _, valueChunk := range clause.values {
+					valueResult := v.runChunk(valueChunk, env)
+					if valueResult.err != nil || valueResult.flow != flowNormal {
+						return valueResult
+					}
+					if object.Equals(subject, valueResult.value) {
+						bodyResult := v.runChunk(clause.body, object.NewEnclosedEnvironment(env))
+						if bodyResult.err != nil || bodyResult.flow != flowNormal {
+							return bodyResult
+						}
+						stack = append(stack, bodyResult.value)
+						matched = true
+						break
+					}
+				}
+				if matched {
+					break
+				}
+			}
+			if !matched && defaultClause != nil {
+				bodyResult := v.runChunk(defaultClause.body, object.NewEnclosedEnvironment(env))
+				if bodyResult.err != nil || bodyResult.flow != flowNormal {
 					return bodyResult
 				}
 				stack = append(stack, bodyResult.value)
-				continue
+			} else if !matched {
+				stack = append(stack, nil)
 			}
-			caught := object.Value(object.Teks(bodyResult.err.Message))
-			if bodyResult.err.IsThrow {
-				caught = bodyResult.err.Thrown
+		case opCompoundField:
+			data := ins.value.(*compoundData)
+			receiver := peekValue(stack, 0)
+			instance, ok := receiver.(*object.Instans)
+			if !ok {
+				return v.errorResult(data.targetPos, "tidak dapat mengatur field '%s' pada nilai bertipe %s", data.field, typeLabel(receiver))
 			}
-			if caught == nil {
-				caught = object.Kosong{}
+			oldValue, exists := instance.Fields[data.field]
+			if !exists {
+				return v.errorResult(data.targetPos, "field '%s' tidak ditemukan pada instans %s", data.field, instanceClass(instance))
 			}
-			catchEnv := object.NewEnclosedEnvironment(env)
-			if defineErr := catchEnv.Define(data.variable, caught); defineErr != nil {
-				return v.errorResult(ins.pos, "%s", defineErr.Error())
+			rhsResult := v.runChunk(data.rhs, env)
+			if rhsResult.err != nil || rhsResult.flow != flowNormal {
+				return rhsResult
 			}
-			catchResult := v.runChunk(data.catch, catchEnv)
-			if catchResult.err != nil || catchResult.flow != flowNormal {
-				return catchResult
+			value := v.evalInfix(data.stmtPos, data.operator, oldValue, rhsResult.value)
+			if err, isErr := value.(*evaluator.RuntimeError); isErr {
+				return result{err: err}
 			}
-			stack = append(stack, catchResult.value)
+			instance.Fields[data.field] = value
+			popValue(&stack)
+			stack = append(stack, nil)
+		case opCompoundIndex:
+			data := ins.value.(*compoundData)
+			index := popValue(&stack)
+			container := popValue(&stack)
+			var oldValue object.Value
+			switch collection := container.(type) {
+			case *object.Daftar:
+				position, err := v.listIndex(data.indexPos, collection, index)
+				if err != nil {
+					return result{err: err}
+				}
+				oldValue = collection.Elements[position]
+			case *object.Peta:
+				value, ok, err := collection.Get(index)
+				if err != nil {
+					return v.errorResult(data.indexPos, "%s", err.Error())
+				}
+				if !ok {
+					return v.errorResult(data.targetPos, "kunci %s tidak ditemukan pada peta", object.Inspect(index))
+				}
+				oldValue = value
+			default:
+				return v.errorResult(data.targetPos, "tidak dapat mengatur indeks pada nilai bertipe %s", typeLabel(container))
+			}
+			rhsResult := v.runChunk(data.rhs, env)
+			if rhsResult.err != nil || rhsResult.flow != flowNormal {
+				return rhsResult
+			}
+			value := v.evalInfix(data.stmtPos, data.operator, oldValue, rhsResult.value)
+			if err, isErr := value.(*evaluator.RuntimeError); isErr {
+				return result{err: err}
+			}
+			switch collection := container.(type) {
+			case *object.Daftar:
+				position, err := v.listIndex(data.indexPos, collection, index)
+				if err != nil {
+					return result{err: err}
+				}
+				collection.Elements[position] = value
+			case *object.Peta:
+				if err := collection.Set(index, value); err != nil {
+					return v.errorResult(data.indexPos, "%s", err.Error())
+				}
+			}
+			stack = append(stack, nil)
 		case opThrow:
 			value := popValue(&stack)
 			messageValue, formatErr := object.Format(value)
@@ -687,10 +884,19 @@ func peekValue(stack []object.Value, depth int) object.Value {
 }
 
 func (v *VM) callValue(pos position, callable object.Value, args []object.Value) result {
+	return v.callValueNamed(pos, callable, args, nil)
+}
+
+func (v *VM) callValueNamed(pos position, callable object.Value, args []object.Value, names []string) result {
 	switch fn := callable.(type) {
 	case *object.Fungsi:
-		return v.callFunction(pos, fn, args)
+		return v.callFunctionNamed(pos, fn, args, names)
 	case *object.Builtin:
+		for _, argName := range names {
+			if argName != "" {
+				return v.errorResult(pos, "fungsi bawaan tidak mendukung argumen bernama")
+			}
+		}
 		if fn.Fn == nil {
 			return v.errorResult(pos, "fungsi bawaan '%s' tidak valid", fn.Name)
 		}
@@ -714,11 +920,7 @@ func (v *VM) callValue(pos position, callable object.Value, args []object.Value)
 	}
 }
 
-func (v *VM) callFunction(pos position, fn *object.Fungsi, args []object.Value) result {
-	if len(args) != len(fn.Params) {
-		kind, name := functionName(fn)
-		return v.errorResult(pos, "%s '%s' membutuhkan %d argumen, tetapi diberikan %d", kind, name, len(fn.Params), len(args))
-	}
+func (v *VM) callFunctionNamed(pos position, fn *object.Fungsi, args []object.Value, names []string) result {
 	if v.callDepth+1 > v.maxCallDepth {
 		return v.errorResult(pos, "batas kedalaman rekursi terlampaui (maksimum %d)", v.maxCallDepth)
 	}
@@ -727,7 +929,7 @@ func (v *VM) callFunction(pos position, fn *object.Fungsi, args []object.Value) 
 		if fn.Body == nil {
 			return v.errorResult(pos, "fungsi '%s' tidak memiliki badan", fn.Name)
 		}
-		data = compileFunction(fn.Name, fn.Params, fn.Body)
+		data = compileFunction(fn.Name, fn.Params, fn.ParamSpecs, fn.Body)
 	}
 	callFile := v.currentFile()
 	kind, name := functionName(fn)
@@ -743,10 +945,8 @@ func (v *VM) callFunction(pos position, fn *object.Fungsi, args []object.Value) 
 	}()
 
 	callEnv := object.NewEnclosedEnvironmentWithCapacity(fn.Env, len(fn.Params)+2)
-	for i, param := range fn.Params {
-		if err := callEnv.Define(param.Value, args[i]); err != nil {
-			return v.errorResult(pos, "%s", err.Error())
-		}
+	if err := v.bindParams(pos, fn, data, args, names, callEnv); err != nil {
+		return result{err: err}
 	}
 	if fn.Self != nil {
 		if err := callEnv.Define("diri", fn.Self); err != nil {
@@ -769,6 +969,211 @@ func (v *VM) callFunction(pos position, fn *object.Fungsi, args []object.Value) 
 		return v.errorResult(pos, "alur kontrol tidak valid di dalam fungsi")
 	}
 	return result{value: object.Kosong{}}
+}
+
+func (v *VM) bindParams(pos position, fn *object.Fungsi, data *functionData, args []object.Value, names []string, callEnv *object.Environment) *evaluator.RuntimeError {
+	specs := fn.ParamSpecs
+	if len(specs) == 0 {
+		for _, param := range fn.Params {
+			specs = append(specs, &ast.Param{Name: param})
+		}
+	}
+	if data == nil {
+		data = &functionData{}
+	}
+	kind, name := functionName(fn)
+	if len(specs) == 0 {
+		if len(args) != 0 {
+			return v.newError(pos, "%s '%s' membutuhkan 0 argumen, tetapi diberikan %d", kind, name, len(args))
+		}
+		return nil
+	}
+	named := make(map[string]object.Value, len(names))
+	for i, argName := range names {
+		if argName == "" {
+			continue
+		}
+		if _, exists := named[argName]; exists {
+			return v.newError(pos, "argumen bernama '%s' duplikat", argName)
+		}
+		named[argName] = args[i]
+	}
+	positional := args
+	if len(names) > 0 {
+		positionalCount := len(args)
+		for i, argName := range names {
+			if argName != "" {
+				positionalCount = i
+				break
+			}
+		}
+		positional = args[:positionalCount]
+	}
+	known := make(map[string]bool, len(specs))
+	variadicIndex := -1
+	for i, spec := range specs {
+		known[spec.Name.Value] = true
+		if spec.Variadic {
+			variadicIndex = i
+		}
+	}
+	for argName := range named {
+		if !known[argName] {
+			return v.newError(pos, "%s '%s' tidak memiliki parameter bernama '%s'", kind, name, argName)
+		}
+	}
+	if variadicIndex < 0 && len(positional) > len(specs) {
+		return v.newError(pos, "%s '%s' membutuhkan %d argumen, tetapi diberikan %d", kind, name, len(specs), len(args))
+	}
+	for i, spec := range specs {
+		if spec.Variadic {
+			rest := make([]object.Value, 0)
+			if i < len(positional) {
+				rest = append(rest, positional[i:]...)
+			}
+			if err := callEnv.Define(spec.Name.Value, object.NewDaftar(rest...)); err != nil {
+				return v.newError(positionOf(spec.Name), "%s", err.Error())
+			}
+			continue
+		}
+		if value, ok := named[spec.Name.Value]; ok {
+			if err := callEnv.Define(spec.Name.Value, value); err != nil {
+				return v.newError(positionOf(spec.Name), "%s", err.Error())
+			}
+			continue
+		}
+		if i < len(positional) {
+			if err := callEnv.Define(spec.Name.Value, positional[i]); err != nil {
+				return v.newError(positionOf(spec.Name), "%s", err.Error())
+			}
+			continue
+		}
+		if spec.Default != nil {
+			var defaultChunk *chunk
+			if i < len(data.defaultChunks) {
+				defaultChunk = data.defaultChunks[i]
+			}
+			if defaultChunk == nil {
+				defaultChunk = &chunk{}
+				compileExpression(defaultChunk, spec.Default)
+			}
+			defaultResult := v.runChunk(defaultChunk, callEnv)
+			if defaultResult.err != nil || defaultResult.flow != flowNormal {
+				if defaultResult.err != nil {
+					return defaultResult.err
+				}
+				return v.newError(pos, "alur kontrol tidak valid di dalam nilai default")
+			}
+			if err := callEnv.Define(spec.Name.Value, defaultResult.value); err != nil {
+				return v.newError(positionOf(spec.Name), "%s", err.Error())
+			}
+			continue
+		}
+		return v.newError(pos, "%s '%s' membutuhkan %d argumen, tetapi diberikan %d", kind, name, len(specs), len(args))
+	}
+	return nil
+}
+
+func (v *VM) bindDestructure(pattern ast.DestructurePattern, mode int, value object.Value, env *object.Environment) *evaluator.RuntimeError {
+	bind := func(name *ast.Identifier, val object.Value) *evaluator.RuntimeError {
+		var err error
+		switch mode {
+		case 0:
+			err = env.Define(name.Value, val)
+		case 1:
+			err = env.DefineConst(name.Value, val)
+		default:
+			err = env.Set(name.Value, val)
+		}
+		if err != nil {
+			return v.newError(positionOf(name), "%s", err.Error())
+		}
+		return nil
+	}
+	patternPos := func(node ast.Node) position {
+		switch p := node.(type) {
+		case *ast.ListPattern:
+			return positionOf(p)
+		case *ast.MapPattern:
+			return positionOf(p)
+		default:
+			return position{line: 1, col: 1}
+		}
+	}
+	switch p := pattern.(type) {
+	case *ast.ListPattern:
+		list, ok := value.(*object.Daftar)
+		if !ok {
+			return v.newError(patternPos(p), "destrukturisasi daftar membutuhkan Daftar, bukan %s", typeLabel(value))
+		}
+		if p.Rest == nil {
+			if len(list.Elements) != len(p.Names) {
+				return v.newError(patternPos(p), "destrukturisasi daftar membutuhkan %d elemen, tetapi diberikan %d", len(p.Names), len(list.Elements))
+			}
+		} else if len(list.Elements) < len(p.Names) {
+			return v.newError(patternPos(p), "destrukturisasi daftar membutuhkan minimal %d elemen, tetapi diberikan %d", len(p.Names), len(list.Elements))
+		}
+		for i, name := range p.Names {
+			if err := bind(name, list.Elements[i]); err != nil {
+				return err
+			}
+		}
+		if p.Rest != nil {
+			rest := make([]object.Value, len(list.Elements)-len(p.Names))
+			copy(rest, list.Elements[len(p.Names):])
+			if err := bind(p.Rest, object.NewDaftar(rest...)); err != nil {
+				return err
+			}
+		}
+		return nil
+	case *ast.MapPattern:
+		peta, ok := value.(*object.Peta)
+		if !ok {
+			return v.newError(patternPos(p), "destrukturisasi peta membutuhkan Peta, bukan %s", typeLabel(value))
+		}
+		for i, keyExpr := range p.Keys {
+			keyLit, ok := keyExpr.(*ast.StringLit)
+			if !ok {
+				return v.newError(positionOf(keyExpr), "kunci pola peta harus berupa teks")
+			}
+			keyValue := object.Teks(keyLit.Value)
+			val, found, err := peta.Get(keyValue)
+			if err != nil {
+				return v.newError(positionOf(keyExpr), "%s", err.Error())
+			}
+			if !found {
+				return v.newError(positionOf(keyExpr), "kunci %s tidak ditemukan pada peta", object.Inspect(keyValue))
+			}
+			if bindErr := bind(p.Names[i], val); bindErr != nil {
+				return bindErr
+			}
+		}
+		return nil
+	default:
+		return v.newError(position{line: 1, col: 1}, "pola destrukturisasi tidak dikenal")
+	}
+}
+
+func (v *VM) newInstanceNamed(pos position, classValue object.Value, args []object.Value, names []string) (object.Value, *evaluator.RuntimeError) {
+	kelas, ok := classValue.(*object.Kelas)
+	if !ok {
+		return nil, v.newError(pos, "baru hanya dapat digunakan dengan kelas, bukan %s", typeLabel(classValue))
+	}
+	instance := object.NewInstance(kelas)
+	if initMethod, found := instance.LookupMethod("init"); found {
+		result := v.callFunctionNamed(pos, initMethod, args, names)
+		if result.err != nil {
+			return nil, result.err
+		}
+		if result.flow != flowNormal {
+			return nil, v.newError(pos, "alur kontrol tidak valid di dalam konstruktor")
+		}
+		return instance, nil
+	}
+	if len(args) != 0 {
+		return nil, v.newError(pos, "kelas '%s' tidak memiliki konstruktor 'init' tetapi menerima %d argumen", kelas.Name, len(args))
+	}
+	return instance, nil
 }
 
 func functionName(fn *object.Fungsi) (kind, name string) {
@@ -817,31 +1222,9 @@ func (v *VM) makeClass(pos position, data *classData, env *object.Environment) (
 	methods := make(map[string]*object.Fungsi, len(data.methods))
 	for _, name := range data.methodOrder {
 		method := data.methods[name]
-		methods[name] = &object.Fungsi{Name: name, Params: method.params, Body: method.body, Env: env, File: v.currentFile(), Chunk: method}
+		methods[name] = &object.Fungsi{Name: name, Params: method.params, ParamSpecs: method.paramSpecs, Body: method.body, Env: env, File: v.currentFile(), Chunk: method}
 	}
 	return object.NewKelasWithMixins(data.name, parent, mixins, methods), nil
-}
-
-func (v *VM) newInstance(pos position, classValue object.Value, args []object.Value) (object.Value, *evaluator.RuntimeError) {
-	kelas, ok := classValue.(*object.Kelas)
-	if !ok {
-		return nil, v.newError(pos, "baru hanya dapat digunakan dengan kelas, bukan %s", typeLabel(classValue))
-	}
-	instance := object.NewInstance(kelas)
-	if initMethod, found := instance.LookupMethod("init"); found {
-		result := v.callFunction(pos, initMethod, args)
-		if result.err != nil {
-			return nil, result.err
-		}
-		if result.flow != flowNormal {
-			return nil, v.newError(pos, "alur kontrol tidak valid di dalam konstruktor")
-		}
-		return instance, nil
-	}
-	if len(args) != 0 {
-		return nil, v.newError(pos, "kelas '%s' tidak memiliki konstruktor 'init' tetapi menerima %d argumen", kelas.Name, len(args))
-	}
-	return instance, nil
 }
 
 func (v *VM) resolveFieldCall(pos position, receiver object.Value, field string) (object.Value, *evaluator.RuntimeError) {
@@ -914,6 +1297,20 @@ func (v *VM) evalIndex(pos, indexPos position, container, index object.Value) (o
 			return nil, v.newError(pos, "kunci %s tidak ditemukan pada peta", object.Inspect(index))
 		}
 		return value, nil
+	case *object.Rentang:
+		number, ok := index.(object.Angka)
+		if !ok {
+			return nil, v.newError(indexPos, "indeks rentang harus berupa Angka, bukan %s", typeLabel(index))
+		}
+		num := float64(number)
+		if math.IsNaN(num) || math.IsInf(num, 0) || math.Trunc(num) != num {
+			return nil, v.newError(indexPos, "indeks rentang harus berupa bilangan bulat")
+		}
+		value, ok := collection.At(int64(num))
+		if !ok {
+			return nil, v.newError(indexPos, "indeks rentang %s di luar batas", object.Inspect(index))
+		}
+		return object.Angka(value), nil
 	default:
 		return nil, v.newError(pos, "tidak dapat mengindeks nilai bertipe %s", typeLabel(container))
 	}
@@ -979,6 +1376,8 @@ func (v *VM) iterableValues(pos position, iterable object.Value) ([]object.Value
 		return elements, nil
 	case *object.Peta:
 		return value.Keys(), nil
+	case *object.Rentang:
+		return value.Values(), nil
 	case object.Teks:
 		elements := make([]object.Value, 0, len([]rune(string(value))))
 		for _, r := range string(value) {

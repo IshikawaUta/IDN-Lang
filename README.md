@@ -22,6 +22,18 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp` dengan sinkronisasi dokumen inkremental serta document symbol.
 - Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
 
+## Fitur v2.3.0
+
+IDN **v2.3.0** menambahkan kenyamanan sintaks tanpa breaking change untuk program v2:
+
+- Operator assignment gabungan `+=`, `-=`, `*=`, `/=`, dan `%=`.
+- Interpolasi teks `${...}` pada teks berkutip dan backtick.
+- Parameter default, argumen bernama `nama = nilai`, dan parameter variadik `...nama`.
+- Blok `akhirnya` pada `coba`/`tangkap`.
+- Fungsi bawaan `rentang(awal, akhir, langkah?)` dengan tipe lazy `rentang`.
+- Destrukturisasi daftar dan peta untuk deklarasi dan assignment.
+- Percabangan `pilih`/`kasus`/`lainnya`.
+
 ## Fitur v2.2.0
 
 IDN **v2.2.0** difokuskan pada fondasi mutu tanpa perubahan sintaks atau semantik bahasa:
@@ -52,7 +64,7 @@ Fitur transisi v2:
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.2.0). Windows juga tersedia installer `idn_2.2.0_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.3.0). Windows juga tersedia installer `idn_2.3.0_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -176,6 +188,10 @@ go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m
 ```
 
 Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`. Golden konformansi berada di `examples/testdata/golden/`; contoh baru tanpa golden akan menggagalkan test.
+
+## Rilis v2.3.0
+
+IDN **v2.3.0** dirilis pada 1 Januari 2027 dengan fitur kenyamanan sintaks: operator gabungan, interpolasi teks, parameter default/bernama/variadik, `akhirnya`, `rentang`, destrukturisasi, dan `pilih`/`kasus`. Tidak ada breaking change sintaks/semantik v2. Aset rilis memakai nama `idn_2.3.0_*`.
 
 ## Rilis v2.2.0
 

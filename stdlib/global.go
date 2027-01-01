@@ -73,9 +73,42 @@ func NewEnvironment(cfg Config) *object.Environment {
 			return object.Angka(len(value.Elements)), nil
 		case *object.Peta:
 			return object.Angka(value.Len()), nil
+		case *object.Rentang:
+			return object.Angka(float64(value.Len())), nil
 		default:
 			return nil, fmt.Errorf("fungsi 'panjang' tidak mendukung tipe %s", typeLabel(args[0]))
 		}
+	})
+
+	define("rentang", func(args []object.Value) (object.Value, error) {
+		if len(args) < 2 || len(args) > 3 {
+			return nil, fmt.Errorf("fungsi 'rentang' membutuhkan 2 atau 3 argumen, tetapi diberikan %d", len(args))
+		}
+		start, err := integerArg("rentang", args, 0)
+		if err != nil {
+			return nil, err
+		}
+		end, err := integerArg("rentang", args, 1)
+		if err != nil {
+			return nil, err
+		}
+		step := 1
+		if len(args) == 3 {
+			step, err = integerArg("rentang", args, 2)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if step == 0 {
+			return nil, errors.New("langkah rentang tidak boleh 0")
+		}
+		if start < end && step < 0 {
+			return nil, errors.New("langkah rentang harus positif untuk rentang naik")
+		}
+		if start > end && step > 0 {
+			return nil, errors.New("langkah rentang harus negatif untuk rentang turun")
+		}
+		return object.NewRentang(int64(start), int64(end), int64(step)), nil
 	})
 
 	define("tipe", func(args []object.Value) (object.Value, error) {
@@ -235,7 +268,7 @@ func NewEnvironment(cfg Config) *object.Environment {
 		if err := arity("petakan", args, 2); err != nil {
 			return nil, err
 		}
-		list, err := daftarArg("petakan", args, 0)
+		list, err := iterableArg("petakan", args, 0)
 		if err != nil {
 			return nil, err
 		}
@@ -263,7 +296,7 @@ func NewEnvironment(cfg Config) *object.Environment {
 		if err := arity("saring", args, 2); err != nil {
 			return nil, err
 		}
-		list, err := daftarArg("saring", args, 0)
+		list, err := iterableArg("saring", args, 0)
 		if err != nil {
 			return nil, err
 		}

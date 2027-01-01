@@ -81,6 +81,16 @@ func daftarArg(name string, args []object.Value, index int) (*object.Daftar, err
 	return value, nil
 }
 
+func iterableArg(name string, args []object.Value, index int) (*object.Daftar, error) {
+	if list, ok := args[index].(*object.Daftar); ok {
+		return list, nil
+	}
+	if rentang, ok := args[index].(*object.Rentang); ok {
+		return object.NewDaftar(rentang.Values()...), nil
+	}
+	return nil, fmt.Errorf("argumen ke-%d fungsi '%s' harus bertipe Daftar atau Rentang, bukan %s", index+1, name, typeLabel(args[index]))
+}
+
 func petaArg(name string, args []object.Value, index int) (*object.Peta, error) {
 	value, ok := args[index].(*object.Peta)
 	if !ok {

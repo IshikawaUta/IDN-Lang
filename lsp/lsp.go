@@ -446,9 +446,33 @@ func documentSymbols(text string) []documentSymbol {
 			add(node.Name, 13, "variabel") //nolint:misspell // istilah bahasa Indonesia
 		case *ast.ConstStmt:
 			add(node.Name, 14, "konstanta")
+		case *ast.DestructureStmt:
+			kind := 13
+			detail := "variabel" //nolint:misspell // istilah bahasa Indonesia
+			if node.Const {
+				kind = 14
+				detail = "konstanta"
+			}
+			addPatternSymbols(node.Pattern, kind, detail, add)
 		}
 	}
 	return symbols
+}
+
+func addPatternSymbols(pattern ast.DestructurePattern, kind int, detail string, add func(*ast.Identifier, int, string)) {
+	switch p := pattern.(type) {
+	case *ast.ListPattern:
+		for _, name := range p.Names {
+			add(name, kind, detail)
+		}
+		if p.Rest != nil {
+			add(p.Rest, kind, detail)
+		}
+	case *ast.MapPattern:
+		for _, name := range p.Names {
+			add(name, kind, detail)
+		}
+	}
 }
 
 func wordAt(text string, pos position) string {
@@ -556,6 +580,9 @@ var keywordDocumentation = map[string]string{
 	"diri":       "referensi instans saat ini",
 	"coba":       "blok penanganan error",
 	"tangkap":    "menangkap error",
+	"akhirnya":   "blok yang selalu dijalankan setelah coba atau tangkap",
+	"pilih":      "percabangan berdasarkan nilai",
+	"kasus":      "cabang nilai pada pilih",
 	"lempar":     "melempar nilai error",
 	"impor":      "mengimpor modul",
 	"benar":      "literal boolean benar",
@@ -588,6 +615,7 @@ var builtinDocumentation = map[string]string{
 	"kunci":      "mengambil kunci peta",
 	"nilai":      "mengambil nilai peta",
 	"punya":      "memeriksa keberadaan kunci peta",
+	"rentang":    "membuat nilai rentang angka lazy",
 }
 
 func readMessage(r *bufio.Reader) ([]byte, error) {

@@ -320,7 +320,7 @@ idn run main.idn
 
 ## 13. Migrasi ke IDN v2
 
-IDN v2.1.0 mempertahankan sintaks bahasa serta skema `idn.toml`/`idn.lock` v1. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
+IDN v2.3.0 mempertahankan kompatibilitas bahasa serta skema `idn.toml`/`idn.lock` v1; fitur v2.3 bersifat aditif. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
 
 ```bash
 idn migrasi --check .
@@ -339,7 +339,51 @@ idn vm main.idn
 
 Jika memakai proyek paket, hapus `.idn/paket/` sebelum `idn paket pasang` saat ragu terhadap cache lama. Langkah lengkap, breaking change (tidak ada untuk v2.0.0 maupun v2.1.0), daftar versi komponen, dan batas `--kompatibel-v1` ada di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Contoh program v2 yang tetap kompatibel tersedia di [`examples/kompatibel_v2.idn`](../examples/kompatibel_v2.idn).
 
-## 14. Lanjut Membaca
+## 14. Kenyamanan Sintaks (v2.3)
+
+```idn
+fungsi sapa(nama, sapaan = "Halo", ...sisa) {
+    kembalikan sapaan + " " + nama + ":" + ke_teks(panjang(sisa))
+}
+
+cetak(sapa("Ani"))
+cetak(sapa("Budi", sapaan = "Pagi", 1, 2))
+
+var nama = "Dina"
+cetak("Halo, ${nama}!")
+
+var nilai = 5
+nilai += 3
+
+var [a, b, ...sisa] = [1, 2, 3, 4]
+cetak(a, b, sisa)
+
+var total = 0
+untuk n dalam rentang(0, 5) {
+    total += n
+}
+
+coba {
+    lempar "boom"
+} tangkap (e) {
+    cetak(e)
+} akhirnya {
+    cetak("selesai")
+}
+
+pilih total {
+kasus 10 {
+    cetak("sepuluh")
+}
+lainnya {
+    cetak("lain")
+}
+}
+```
+
+Lihat [`docs/bahasa.md`](bahasa.md) dan `examples/kenyamanan_sintaks.idn` untuk aturan lengkap.
+
+## 15. Lanjut Membaca
 
 - `docs/instalasi.md` untuk instalasi dari rilis, installer Windows, checksum, dan build dari sumber.
 - `docs/cli.md` untuk referensi lengkap seluruh perintah CLI, REPL, debugger, formatter, VM, dan LSP.

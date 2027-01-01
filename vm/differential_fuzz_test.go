@@ -157,6 +157,33 @@ d`,
 f()`,
 	`cetak(1 == 1, 1 != 2, "a" < "b")`,
 	`untuk A dalam!""{}`,
+	`0[A]%=0`,
+	`var nama = "Dina"
+["Halo, ${nama}!", "${1 + 2}", "literal \${x}", ` + "`harga ${1 + 1}`" + `]`,
+	`fungsi f(a, b = a + 1, ...sisa) { kembalikan [a, b, sisa] }
+[f(3), f(3, b = 10), f(1, 2, 3, 4)]`,
+	`var x = 5
+x += 3
+var d = [10, 20]
+d[1] *= 2
+var s = "a"
+s += "b"
+[x, d, s]`,
+	`coba { lempar "a" } tangkap (e) { cetak(e) } akhirnya { cetak("f") }`,
+	`var out = []
+untuk i dalam [1, 2, 3] {
+	pilih i {
+	kasus 1, 2 { out = out + ["a"] }
+	lainnya { out = out + ["b"] }
+	}
+}
+out`,
+	`var [a, b, ...sisa] = [1, 2, 3, 4]
+var {"x": x} = {"x": "X"}
+[a, b, sisa, x]`,
+	`var total = 0
+untuk n dalam rentang(0, 5) { total += n }
+[total, panjang(rentang(0, 5)), rentang(0, 5)[2]]`,
 }
 
 func FuzzDifferential(f *testing.F) {

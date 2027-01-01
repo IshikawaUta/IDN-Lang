@@ -49,6 +49,7 @@ type Parser struct {
 	parseDepth int
 	inFunction int
 	inLoop     int
+	inFinally  int
 }
 
 func New(l *lexer.Lexer) *Parser {
@@ -265,6 +266,9 @@ func (p *Parser) parseStatement() ast.Statement {
 	case token.LBRACE:
 		return p.parseBlockStmt()
 	default:
+		if p.current().Type == token.IDENT && p.current().Literal == "pilih" && p.looksLikeSwitch() {
+			return p.parseSwitchStmt()
+		}
 		return p.parseAssignOrExprStmt()
 	}
 }
@@ -272,6 +276,21 @@ func (p *Parser) parseStatement() ast.Statement {
 func (p *Parser) parseVarStmt() ast.Statement {
 	tok := p.current()
 	p.advance()
+	if p.current().Type == token.LBRACKET || p.current().Type == token.LBRACE {
+		pattern := p.parseDestructurePattern()
+		if pattern == nil {
+			return nil
+		}
+		if _, ok := p.expect(token.ASSIGN); !ok {
+			return nil
+		}
+		p.skipNewlines()
+		value := p.parseExpression(precedenceLowest)
+		if value == nil {
+			return nil
+		}
+		return &ast.DestructureStmt{Base: ast.Base{Token: tok}, Pattern: pattern, Value: value}
+	}
 	if p.current().Type != token.IDENT {
 		p.failAtCurrent("diharapkan nama variabel setelah 'var' tetapi menemukan %s", describeFound(p.current())) //nolint:misspell // istilah bahasa Indonesia
 		return nil
@@ -295,6 +314,21 @@ func (p *Parser) parseVarStmt() ast.Statement {
 func (p *Parser) parseConstStmt() ast.Statement {
 	tok := p.current()
 	p.advance()
+	if p.current().Type == token.LBRACKET || p.current().Type == token.LBRACE {
+		pattern := p.parseDestructurePattern()
+		if pattern == nil {
+			return nil
+		}
+		if _, ok := p.expect(token.ASSIGN); !ok {
+			return nil
+		}
+		p.skipNewlines()
+		value := p.parseExpression(precedenceLowest)
+		if value == nil {
+			return nil
+		}
+		return &ast.DestructureStmt{Base: ast.Base{Token: tok}, Const: true, Pattern: pattern, Value: value}
+	}
 	if p.current().Type != token.IDENT {
 		p.failAtCurrent("diharapkan nama konstanta setelah 'tetap' tetapi menemukan %s", describeFound(p.current()))
 		return nil
@@ -321,7 +355,36 @@ func (p *Parser) parseAssignOrExprStmt() ast.Statement {
 	if expr == nil {
 		return nil
 	}
+	if isCompoundAssignToken(p.current().Type) {
+		if !isAssignable(expr) {
+			p.failAtCurrent("target assignment tidak valid")
+			return nil
+		}
+		opTok := p.advance()
+		p.skipNewlines()
+		value := p.parseExpression(precedenceLowest)
+		if value == nil {
+			return nil
+		}
+		return &ast.CompoundAssignStmt{Base: ast.Base{Token: tok}, Target: expr, Operator: opTok.Literal, Value: value}
+	}
 	if p.current().Type == token.ASSIGN {
+		var pattern ast.DestructurePattern
+		if _, ok := expr.(*ast.ArrayLit); ok {
+			pattern = patternFromExpression(expr)
+		}
+		if _, ok := expr.(*ast.MapLit); ok {
+			pattern = patternFromExpression(expr)
+		}
+		if pattern != nil {
+			p.advance()
+			p.skipNewlines()
+			value := p.parseExpression(precedenceLowest)
+			if value == nil {
+				return nil
+			}
+			return &ast.AssignDestructureStmt{Base: ast.Base{Token: tok}, Pattern: pattern, Value: value}
+		}
 		if !isAssignable(expr) {
 			p.failAtCurrent("target assignment tidak valid")
 			return nil
@@ -348,6 +411,10 @@ func isAssignable(expr ast.Expression) bool {
 
 func (p *Parser) parseReturnStmt() ast.Statement {
 	tok := p.current()
+	if p.inFinally > 0 {
+		p.failAt(tok, "kembalikan tidak boleh digunakan di dalam akhirnya")
+		return nil
+	}
 	if p.inFunction == 0 {
 		p.failAt(tok, "kembalikan hanya boleh digunakan di dalam fungsi")
 		return nil
@@ -459,6 +526,10 @@ func (p *Parser) parseForStmt() ast.Statement {
 
 func (p *Parser) parseBreakStmt() ast.Statement {
 	tok := p.current()
+	if p.inFinally > 0 {
+		p.failAt(tok, "berhenti tidak boleh digunakan di dalam akhirnya")
+		return nil
+	}
 	if p.inLoop == 0 {
 		p.failAt(tok, "berhenti hanya boleh digunakan di dalam perulangan")
 		return nil
@@ -469,6 +540,10 @@ func (p *Parser) parseBreakStmt() ast.Statement {
 
 func (p *Parser) parseContinueStmt() ast.Statement {
 	tok := p.current()
+	if p.inFinally > 0 {
+		p.failAt(tok, "lanjutkan tidak boleh digunakan di dalam akhirnya")
+		return nil
+	}
 	if p.inLoop == 0 {
 		p.failAt(tok, "lanjutkan hanya boleh digunakan di dalam perulangan")
 		return nil
@@ -488,7 +563,7 @@ func (p *Parser) parseFuncStmt() ast.Statement {
 	if _, ok := p.expect(token.LPAREN); !ok {
 		return nil
 	}
-	params := p.parseParams()
+	params, specs := p.parseParamsSpec()
 	if p.hasErrors() {
 		return nil
 	}
@@ -501,10 +576,11 @@ func (p *Parser) parseFuncStmt() ast.Statement {
 		return nil
 	}
 	return &ast.FuncStmt{
-		Base:   ast.Base{Token: tok},
-		Name:   &ast.Identifier{Base: ast.Base{Token: nameTok}, Value: nameTok.Literal},
-		Params: params,
-		Body:   body,
+		Base:       ast.Base{Token: tok},
+		Name:       &ast.Identifier{Base: ast.Base{Token: nameTok}, Value: nameTok.Literal},
+		Params:     params,
+		ParamSpecs: specs,
+		Body:       body,
 	}
 }
 
@@ -514,7 +590,7 @@ func (p *Parser) parseFuncLit() ast.Expression {
 	if _, ok := p.expect(token.LPAREN); !ok {
 		return nil
 	}
-	params := p.parseParams()
+	params, specs := p.parseParamsSpec()
 	if p.hasErrors() {
 		return nil
 	}
@@ -526,45 +602,21 @@ func (p *Parser) parseFuncLit() ast.Expression {
 	if body == nil {
 		return nil
 	}
-	return &ast.FuncLit{Base: ast.Base{Token: tok}, Params: params, Body: body}
+	return &ast.FuncLit{Base: ast.Base{Token: tok}, Params: params, ParamSpecs: specs, Body: body}
 }
 
 func (p *Parser) parseFunctionBody() *ast.BlockStmt {
 	oldLoop := p.inLoop
 	oldFunction := p.inFunction
+	oldFinally := p.inFinally
 	p.inLoop = 0
 	p.inFunction++
+	p.inFinally = 0
 	body := p.parseBlockStmt()
 	p.inLoop = oldLoop
 	p.inFunction = oldFunction
+	p.inFinally = oldFinally
 	return body
-}
-
-func (p *Parser) parseParams() []*ast.Identifier {
-	p.skipNewlines()
-	if p.current().Type == token.RPAREN {
-		return nil
-	}
-	var params []*ast.Identifier
-	for {
-		if p.current().Type != token.IDENT {
-			p.failAtCurrent("diharapkan nama parameter tetapi menemukan %s", describeFound(p.current()))
-			return nil
-		}
-		tok := p.advance()
-		params = append(params, &ast.Identifier{Base: ast.Base{Token: tok}, Value: tok.Literal})
-		p.skipNewlines()
-		if p.current().Type != token.COMMA {
-			break
-		}
-		p.advance()
-		p.skipNewlines()
-		if p.current().Type == token.RPAREN {
-			p.failAtCurrent("diharapkan nama parameter setelah ',' tetapi menemukan ')'")
-			return nil
-		}
-	}
-	return params
 }
 
 func (p *Parser) parseClassStmt() ast.Statement {
@@ -653,32 +705,46 @@ func (p *Parser) parseTryStmt() ast.Statement {
 	if body == nil {
 		return nil
 	}
+	stmt := &ast.TryStmt{Base: ast.Base{Token: tok}, Body: body}
 	p.skipNewlines()
-	if _, ok := p.expect(token.CATCH); !ok {
+	if p.current().Type == token.CATCH {
+		p.advance()
+		if _, ok := p.expect(token.LPAREN); !ok {
+			return nil
+		}
+		if p.current().Type != token.IDENT {
+			p.failAtCurrent("diharapkan nama variabel error tetapi menemukan %s", describeFound(p.current())) //nolint:misspell // istilah bahasa Indonesia
+			return nil
+		}
+		varTok := p.advance()
+		if _, ok := p.expect(token.RPAREN); !ok {
+			return nil
+		}
+		p.skipNewlines()
+		catch := p.parseBlockStmt()
+		if catch == nil {
+			return nil
+		}
+		stmt.CatchVar = &ast.Identifier{Base: ast.Base{Token: varTok}, Value: varTok.Literal}
+		stmt.Catch = catch
+	}
+	if p.looksLikeFinally() {
+		p.skipNewlines()
+		p.advance()
+		p.skipNewlines()
+		p.inFinally++
+		finally := p.parseBlockStmt()
+		p.inFinally--
+		if finally == nil {
+			return nil
+		}
+		stmt.Finally = finally
+	}
+	if stmt.Catch == nil && stmt.Finally == nil {
+		p.failAtCurrent("diharapkan 'tangkap' tetapi menemukan %s", describeFound(p.current()))
 		return nil
 	}
-	if _, ok := p.expect(token.LPAREN); !ok {
-		return nil
-	}
-	if p.current().Type != token.IDENT {
-		p.failAtCurrent("diharapkan nama variabel error tetapi menemukan %s", describeFound(p.current())) //nolint:misspell // istilah bahasa Indonesia
-		return nil
-	}
-	varTok := p.advance()
-	if _, ok := p.expect(token.RPAREN); !ok {
-		return nil
-	}
-	p.skipNewlines()
-	catch := p.parseBlockStmt()
-	if catch == nil {
-		return nil
-	}
-	return &ast.TryStmt{
-		Base:     ast.Base{Token: tok},
-		Body:     body,
-		CatchVar: &ast.Identifier{Base: ast.Base{Token: varTok}, Value: varTok.Literal},
-		Catch:    catch,
-	}
+	return stmt
 }
 
 func (p *Parser) parseThrowStmt() ast.Statement {
@@ -837,7 +903,7 @@ func (p *Parser) parsePrefix() ast.Expression {
 		return &ast.NumberLit{Base: ast.Base{Token: tok}, Value: value}
 	case token.STRING:
 		p.advance()
-		return &ast.StringLit{Base: ast.Base{Token: tok}, Value: tok.Literal}
+		return p.parseStringExpression(tok)
 	case token.TRUE:
 		p.advance()
 		return &ast.BoolLit{Base: ast.Base{Token: tok}, Value: true}
@@ -896,14 +962,14 @@ func (p *Parser) parseInfix(left ast.Expression, precedence int) ast.Expression 
 	switch tok.Type {
 	case token.LPAREN:
 		p.advance()
-		args := p.parseCallArgs()
+		args, names := p.parseCallArgsNamed()
 		if p.hasErrors() {
 			return nil
 		}
 		if _, ok := p.expect(token.RPAREN); !ok {
 			return nil
 		}
-		return &ast.CallExpr{Base: ast.Base{Token: tok}, Function: left, Args: args}
+		return &ast.CallExpr{Base: ast.Base{Token: tok}, Function: left, Args: args, ArgNames: names}
 	case token.LBRACKET:
 		p.advance()
 		p.skipNewlines()
@@ -938,32 +1004,6 @@ func (p *Parser) parseInfix(left ast.Expression, precedence int) ast.Expression 
 			Right:    right,
 		}
 	}
-}
-
-func (p *Parser) parseCallArgs() []ast.Expression {
-	p.skipNewlines()
-	if p.current().Type == token.RPAREN {
-		return nil
-	}
-	var args []ast.Expression
-	for {
-		arg := p.parseExpression(precedenceLowest)
-		if arg == nil || p.hasErrors() {
-			return nil
-		}
-		args = append(args, arg)
-		p.skipNewlines()
-		if p.current().Type != token.COMMA {
-			break
-		}
-		p.advance()
-		p.skipNewlines()
-		if p.current().Type == token.RPAREN {
-			p.failAtCurrent("diharapkan argumen setelah ',' tetapi menemukan ')'")
-			return nil
-		}
-	}
-	return args
 }
 
 func (p *Parser) parseArrayLit() ast.Expression {
@@ -1064,12 +1104,12 @@ func (p *Parser) parseNewExpr() ast.Expression {
 	if _, ok := p.expect(token.LPAREN); !ok {
 		return nil
 	}
-	args := p.parseCallArgs()
+	args, names := p.parseCallArgsNamed()
 	if p.hasErrors() {
 		return nil
 	}
 	if _, ok := p.expect(token.RPAREN); !ok {
 		return nil
 	}
-	return &ast.NewExpr{Base: ast.Base{Token: tok}, Class: classExpr, Args: args}
+	return &ast.NewExpr{Base: ast.Base{Token: tok}, Class: classExpr, Args: args, ArgNames: names}
 }

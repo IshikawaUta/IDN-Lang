@@ -92,18 +92,43 @@ func (l *Lexer) NextToken() token.Token {
 		l.advance()
 		return token.Token{Type: token.BANG, Literal: "!", Line: line, Col: col}
 	case '+':
+		if l.peekNext() == '=' {
+			l.advance()
+			l.advance()
+			return token.Token{Type: token.PLUS_ASSIGN, Literal: "+=", Line: line, Col: col}
+		}
 		l.advance()
 		return token.Token{Type: token.PLUS, Literal: "+", Line: line, Col: col}
 	case '-':
+		if l.peekNext() == '=' {
+			l.advance()
+			l.advance()
+			return token.Token{Type: token.MINUS_ASSIGN, Literal: "-=", Line: line, Col: col}
+		}
 		l.advance()
 		return token.Token{Type: token.MINUS, Literal: "-", Line: line, Col: col}
 	case '*':
+		if l.peekNext() == '=' {
+			l.advance()
+			l.advance()
+			return token.Token{Type: token.MUL_ASSIGN, Literal: "*=", Line: line, Col: col}
+		}
 		l.advance()
 		return token.Token{Type: token.ASTERISK, Literal: "*", Line: line, Col: col}
 	case '/':
+		if l.peekNext() == '=' {
+			l.advance()
+			l.advance()
+			return token.Token{Type: token.DIV_ASSIGN, Literal: "/=", Line: line, Col: col}
+		}
 		l.advance()
 		return token.Token{Type: token.SLASH, Literal: "/", Line: line, Col: col}
 	case '%':
+		if l.peekNext() == '=' {
+			l.advance()
+			l.advance()
+			return token.Token{Type: token.MOD_ASSIGN, Literal: "%=", Line: line, Col: col}
+		}
 		l.advance()
 		return token.Token{Type: token.PERCENT, Literal: "%", Line: line, Col: col}
 	case '<':
@@ -234,6 +259,7 @@ func (l *Lexer) readNumber(line, col int) token.Token {
 func (l *Lexer) readString(line, col int) token.Token {
 	quote := l.advance()
 	var b strings.Builder
+	var raw strings.Builder
 	for {
 		ch := l.peek()
 		if ch == 0 || ch == '\n' {
@@ -246,6 +272,10 @@ func (l *Lexer) readString(line, col int) token.Token {
 		}
 		if ch == quote {
 			l.advance()
+			rawText := raw.String()
+			if strings.Contains(rawText, "${") {
+				return token.Token{Type: token.STRING, Literal: rawText, Raw: rawText, Line: line, Col: col}
+			}
 			return token.Token{Type: token.STRING, Literal: b.String(), Line: line, Col: col}
 		}
 		if ch == '\\' {
@@ -260,6 +290,12 @@ func (l *Lexer) readString(line, col int) token.Token {
 				}
 			}
 			l.advance()
+			raw.WriteRune('\\')
+			raw.WriteRune(esc)
+			if esc == '$' {
+				b.WriteRune('$')
+				continue
+			}
 			switch esc {
 			case 'n':
 				b.WriteRune('\n')
@@ -283,7 +319,9 @@ func (l *Lexer) readString(line, col int) token.Token {
 			}
 			continue
 		}
-		b.WriteRune(l.advance())
+		ch = l.advance()
+		raw.WriteRune(ch)
+		b.WriteRune(ch)
 	}
 }
 
@@ -303,7 +341,10 @@ func (l *Lexer) readRawString(line, col int) token.Token {
 		if ch == '`' {
 			literal := string(l.input[start:l.pos])
 			l.advance()
-			return token.Token{Type: token.STRING, Literal: literal, Line: line, Col: col}
+			if strings.Contains(literal, "${") {
+				return token.Token{Type: token.STRING, Literal: literal, Raw: literal, Backtick: true, Line: line, Col: col}
+			}
+			return token.Token{Type: token.STRING, Literal: literal, Backtick: true, Line: line, Col: col}
 		}
 		l.advance()
 	}

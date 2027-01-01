@@ -182,10 +182,15 @@ func scanQuoted(runes []rune, pos, line, col *int, quote rune, raw bool) (string
 }
 
 func scanOperator(runes []rune, pos, line, col *int) string {
+	if *pos+2 < len(runes) && string(runes[*pos:*pos+3]) == "..." {
+		*pos += 3
+		*col += 3
+		return "..."
+	}
 	if *pos+1 < len(runes) {
 		pair := string(runes[*pos : *pos+2])
 		switch pair {
-		case "==", "!=", "<=", ">=", "&&", "||":
+		case "==", "!=", "<=", ">=", "&&", "||", "+=", "-=", "*=", "/=", "%=":
 			*pos += 2
 			*col += 2
 			return pair
@@ -289,7 +294,7 @@ func formatTokens(tokens []sourceToken) string {
 		}
 		if token.text == "}" && index+1 < len(tokens) {
 			next := tokens[index+1]
-			if next.kind != tokenNewline && next.kind != tokenComment && !isClosingToken(next.text) {
+			if next.kind != tokenNewline && next.kind != tokenComment && next.kind != tokenOperator && !isClosingToken(next.text) {
 				forceNewline = true
 			}
 		}
@@ -320,7 +325,7 @@ func needsSpace(previous *sourceToken, current sourceToken) bool {
 		return false
 	}
 	switch previous.text {
-	case "(", "[", ".", "!", "{":
+	case "(", "[", ".", "...", "!", "{":
 		return false
 	case ":", ",":
 		return true
@@ -341,6 +346,9 @@ func needsSpace(previous *sourceToken, current sourceToken) bool {
 		return previous.kind == tokenWord && isKeyword(previous.text) && previous.text != "fungsi"
 	}
 	if current.text == "[" {
+		if previous.text == ")" || previous.text == "]" {
+			return false
+		}
 		switch previous.kind {
 		case tokenWord:
 			return isKeyword(previous.text) && previous.text != "fungsi"
@@ -377,7 +385,7 @@ func needsSpace(previous *sourceToken, current sourceToken) bool {
 
 func isKeyword(text string) bool {
 	switch text {
-	case "var", "tetap", "fungsi", "kembalikan", "jika", "lainnya", "selama", "untuk", "dalam", "berhenti", "lanjutkan", "kelas", "induk", "campur", "baru", "diri", "coba", "tangkap", "lempar", "impor", "benar", "salah", "kosong":
+	case "var", "tetap", "fungsi", "kembalikan", "jika", "lainnya", "selama", "untuk", "dalam", "berhenti", "lanjutkan", "kelas", "induk", "campur", "baru", "diri", "coba", "tangkap", "lempar", "impor", "benar", "salah", "kosong", "pilih", "kasus", "akhirnya":
 		return true
 	default:
 		return false

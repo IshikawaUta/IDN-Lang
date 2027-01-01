@@ -1,0 +1,51 @@
+fungsi sapa(nama, sapaan = "Halo", ...sisa) {
+    kembalikan sapaan + " " + nama + " (" + ke_teks(panjang(sisa)) + ")"
+}
+
+cetak(sapa("Ani"))
+cetak(sapa("Budi", "Pagi", 1, 2))
+cetak(sapa(nama = "Cici", sapaan = "Siang"))
+
+var nama = "Dina"
+cetak("Halo, ${nama}! ${1 + 2}")
+cetak(`Halo ${nama}`)
+
+var nilai = 5
+nilai += 3
+cetak(nilai)
+
+var daftar = [10, 20]
+daftar[1] *= 2
+cetak(daftar)
+
+coba {
+    lempar "boom"
+} tangkap (e) {
+    cetak("tangkap:", e)
+} akhirnya {
+    cetak("akhirnya")
+}
+
+var [a, b, ...sisa] = [1, 2, 3, 4]
+cetak(a, b, sisa)
+
+var {"nama": nama_peta, "umur": umur} = {"nama": "E", "umur": 9}
+cetak(nama_peta, umur)
+
+var total = 0
+untuk n dalam rentang(0, 5) {
+    total += n
+}
+cetak(total, panjang(rentang(0, 5)), rentang(0, 5)[2])
+
+pilih 2 {
+kasus 1 {
+    cetak("satu")
+}
+kasus 2, 3 {
+    cetak("dua atau tiga")
+}
+lainnya {
+    cetak("lain")
+}
+}

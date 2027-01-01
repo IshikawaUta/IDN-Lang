@@ -4,6 +4,29 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2027-01-01
+
+### Ditambahkan
+
+- Operator assignment gabungan `+=`, `-=`, `*=`, `/=`, dan `%=` untuk variabel, field, dan indeks.
+- Interpolasi teks `${...}` pada teks berkutip ganda/tunggal dan backtick dengan literal `\${` untuk teks berkutip.
+- Parameter default, argumen bernama `nama = nilai`, dan parameter variadik `...nama`, termasuk untuk metode dan konstruktor `baru`.
+- Blok `akhirnya` pada `coba`/`tangkap` yang selalu dijalankan; `kembalikan`, `berhenti`, dan `lanjutkan` di dalamnya ditolak sebagai error sintaks.
+- Fungsi bawaan `rentang(awal, akhir, langkah?)` dengan tipe lazy `rentang` yang dapat diiterasi, diindeks, dan diukur dengan `panjang`; `tipe` mengembalikan `rentang`.
+- Destrukturisasi daftar (termasuk `...sisa`) dan peta untuk `var`, `tetap`, dan assignment daftar.
+- Percabangan `pilih`/`kasus`/`lainnya` dengan perbandingan `==` dan tanpa fallthrough; `pilih`, `kasus`, dan `akhirnya` bersifat keyword kontekstual.
+- Test parser, evaluator, VM, formatter, contoh `kenyamanan_sintaks.idn`, dan seed fuzz diferensial untuk seluruh sintaks baru.
+
+### Diperbaiki
+
+- Paritas urutan evaluasi dan posisi error assignment gabungan indeks antara evaluator dan VM.
+- Formatter menangani operator gabungan, `...`, interpolasi, postfix indeks, serta pola destrukturisasi peta tanpa merusak sintaks.
+- LSP menambahkan dokumentasi keyword/bawaan baru dan document symbol variabel hasil destrukturisasi.
+
+### Diubah
+
+- Versi aplikasi, installer, dan dokumen rilis naik ke `2.3.0`; tidak ada breaking change sintaks/semantik bahasa maupun skema `idn.toml`/`idn.lock` v1.
+
 ## [2.2.0] - 2027-01-01
 
 ### Ditambahkan
@@ -129,6 +152,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[2.3.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.3.0
 [2.2.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.2.0
 [2.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.1.0
 [2.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.0.0

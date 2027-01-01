@@ -14,12 +14,22 @@ func compileProgram(program *ast.Program) *chunk {
 	return code
 }
 
-func compileFunction(name string, params []*ast.Identifier, body *ast.BlockStmt) *functionData {
+func compileFunction(name string, params []*ast.Identifier, specs []*ast.Param, body *ast.BlockStmt) *functionData {
 	code := &chunk{}
 	if body != nil {
 		compileStatements(code, body.Statements)
 	}
-	return &functionData{name: name, params: params, body: body, chunk: code}
+	data := &functionData{name: name, params: params, paramSpecs: specs, body: body, chunk: code}
+	for _, spec := range specs {
+		if spec.Default != nil {
+			defaultChunk := &chunk{}
+			compileExpression(defaultChunk, spec.Default)
+			data.defaultChunks = append(data.defaultChunks, defaultChunk)
+		} else {
+			data.defaultChunks = append(data.defaultChunks, nil)
+		}
+	}
+	return data
 }
 
 func compileStatements(code *chunk, statements []ast.Statement) {
@@ -42,6 +52,20 @@ func compileStatement(code *chunk, node ast.Statement) {
 		code.emit(opDefineConst, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
 	case *ast.AssignStmt:
 		compileAssignment(code, stmt)
+	case *ast.CompoundAssignStmt:
+		compileCompoundAssign(code, stmt)
+	case *ast.DestructureStmt:
+		compileExpression(code, stmt.Value)
+		mode := 0
+		if stmt.Const {
+			mode = 1
+		}
+		code.emit(opDestructure, pos, 0, 0, &destructureData{pattern: stmt.Pattern, mode: mode})
+	case *ast.AssignDestructureStmt:
+		compileExpression(code, stmt.Value)
+		code.emit(opDestructure, pos, 0, 0, &destructureData{pattern: stmt.Pattern, mode: 2})
+	case *ast.SwitchStmt:
+		compileSwitch(code, stmt)
 	case *ast.IfStmt:
 		compileIf(code, stmt)
 	case *ast.WhileStmt:
@@ -60,7 +84,7 @@ func compileStatement(code *chunk, node ast.Statement) {
 		}
 		code.emit(opReturn, pos, 0, 0, nil)
 	case *ast.FuncStmt:
-		data := compileFunction(stmt.Name.Value, stmt.Params, stmt.Body)
+		data := compileFunction(stmt.Name.Value, stmt.Params, stmt.ParamSpecs, stmt.Body)
 		code.emit(opFunc, pos, 0, 0, data)
 		code.emit(opDefine, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
 	case *ast.ClassStmt:
@@ -137,12 +161,20 @@ func compileFor(code *chunk, stmt *ast.ForStmt) {
 }
 
 func compileTry(code *chunk, stmt *ast.TryStmt) {
-	data := &tryData{body: &chunk{}, catch: &chunk{}, variable: stmt.CatchVar.Value}
+	data := &tryData{body: &chunk{}, catch: &chunk{}}
+	if stmt.CatchVar != nil {
+		data.variable = stmt.CatchVar.Value
+	}
 	if stmt.Body != nil {
 		compileStatements(data.body, stmt.Body.Statements)
 	}
 	if stmt.Catch != nil {
+		data.hasCatch = true
 		compileStatements(data.catch, stmt.Catch.Statements)
+	}
+	if stmt.Finally != nil {
+		data.finally = &chunk{}
+		compileStatements(data.finally, stmt.Finally.Statements)
 	}
 	code.emit(opTry, positionOf(stmt), 0, 0, data)
 }
@@ -164,7 +196,7 @@ func compileClass(stmt *ast.ClassStmt) *classData {
 	}
 	for _, method := range stmt.Methods {
 		name := method.Name.Value
-		data.methods[name] = compileFunction(name, method.Params, method.Body)
+		data.methods[name] = compileFunction(name, method.Params, method.ParamSpecs, method.Body)
 		data.methodOrder = append(data.methodOrder, name)
 	}
 	return data
@@ -189,6 +221,11 @@ func compileExpression(code *chunk, node ast.Expression) {
 		code.emit(opConstant, pos, code.addConstant(object.Angka(expr.Value)), 0, nil)
 	case *ast.StringLit:
 		code.emit(opConstant, pos, code.addConstant(object.Teks(expr.Value)), 0, nil)
+	case *ast.InterpString:
+		for _, part := range expr.Parts {
+			compileExpression(code, part)
+		}
+		code.emit(opInterp, pos, len(expr.Parts), 0, nil)
 	case *ast.BoolLit:
 		code.emit(opConstant, pos, code.addConstant(object.Boolean(expr.Value)), 0, nil)
 	case *ast.NilLit:
@@ -230,14 +267,14 @@ func compileExpression(code *chunk, node ast.Expression) {
 			for _, arg := range expr.Args {
 				compileExpression(code, arg)
 			}
-			code.emit(opCall, pos, len(expr.Args), 0, nil)
+			code.emit(opCall, pos, len(expr.Args), 0, argNamesValue(expr.ArgNames))
 			return
 		}
 		compileExpression(code, expr.Function)
 		for _, arg := range expr.Args {
 			compileExpression(code, arg)
 		}
-		code.emit(opCall, pos, len(expr.Args), 0, nil)
+		code.emit(opCall, pos, len(expr.Args), 0, argNamesValue(expr.ArgNames))
 	case *ast.IndexExpr:
 		compileExpression(code, expr.Left)
 		compileExpression(code, expr.Index)
@@ -251,9 +288,9 @@ func compileExpression(code *chunk, node ast.Expression) {
 		for _, arg := range expr.Args {
 			compileExpression(code, arg)
 		}
-		code.emit(opNew, pos, len(expr.Args), 0, nil)
+		code.emit(opNew, pos, len(expr.Args), 0, argNamesValue(expr.ArgNames))
 	case *ast.FuncLit:
-		code.emit(opFunc, pos, 0, 0, compileFunction("", expr.Params, expr.Body))
+		code.emit(opFunc, pos, 0, 0, compileFunction("", expr.Params, expr.ParamSpecs, expr.Body))
 	case *ast.SelfExpr:
 		code.emit(opSelf, pos, 0, 0, nil)
 	case *ast.SuperExpr:

@@ -118,9 +118,10 @@ func (*ReturnStmt) statementNode() {}
 
 type FuncStmt struct {
 	Base
-	Name   *Identifier
-	Params []*Identifier
-	Body   *BlockStmt
+	Name       *Identifier
+	Params     []*Identifier
+	ParamSpecs []*Param
+	Body       *BlockStmt
 }
 
 func (*FuncStmt) statementNode() {}
@@ -140,6 +141,7 @@ type TryStmt struct {
 	Body     *BlockStmt
 	CatchVar *Identifier
 	Catch    *BlockStmt
+	Finally  *BlockStmt
 }
 
 func (*TryStmt) statementNode() {}
@@ -246,6 +248,7 @@ type CallExpr struct {
 	Base
 	Function Expression
 	Args     []Expression
+	ArgNames []string
 }
 
 func (*CallExpr) expressionNode() {}
@@ -268,16 +271,18 @@ func (*FieldExpr) expressionNode() {}
 
 type NewExpr struct {
 	Base
-	Class Expression
-	Args  []Expression
+	Class    Expression
+	Args     []Expression
+	ArgNames []string
 }
 
 func (*NewExpr) expressionNode() {}
 
 type FuncLit struct {
 	Base
-	Params []*Identifier
-	Body   *BlockStmt
+	Params     []*Identifier
+	ParamSpecs []*Param
+	Body       *BlockStmt
 }
 
 func (*FuncLit) expressionNode() {}

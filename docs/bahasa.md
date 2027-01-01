@@ -4,9 +4,9 @@ Dokumen ini menjelaskan sintaks, keyword, operator, tipe, semantik, dan keputusa
 
 ## Kompatibilitas Versi 2
 
-Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.1.0. Rilis v2.0.0 dan v2.1.0 tidak merencanakan perubahan sintaks atau semantik bahasa; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
+Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.x hingga v2.3.0. Rilis v2.3.0 menambahkan fitur sintaks secara aditif; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
 
-Panduan transisi, perintah `idn migrasi`, dan matriks kompatibilitas lengkap tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v2.1.0 adalah runtime default.
+Panduan transisi, perintah `idn migrasi`, dan matriks kompatibilitas lengkap tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v2.3.0 adalah runtime default.
 
 ## 1. Berkas dan Komentar
 
@@ -28,16 +28,20 @@ berhenti lanjutkan kelas induk campur baru diri coba tangkap lempar
 impor benar salah kosong
 ```
 
-Keyword tidak dapat dipakai sebagai nama variabel, fungsi, parameter, kelas, atau modul.
+Keyword tersebut tidak dapat dipakai sebagai nama variabel, fungsi, parameter, kelas, atau modul.
+
+Mulai v2.3.0 ada keyword kontekstual `pilih`, `kasus`, dan `akhirnya`. Ketiganya tetap dapat dipakai sebagai identifier di luar posisi sintaksisnya; `lainnya` tetap keyword yang sudah ada dan dipakai sebagai cabang `pilih`. `rentang` adalah fungsi bawaan, bukan keyword.
 
 ## 3. Literal dan Tipe
 
 - Angka: seluruhnya `float64`. Literal desimal saja, tanpa eksponen atau pemisah ribuan. `2.0` ditampilkan sebagai `2`.
-- Teks: kutip ganda `"..."` atau tunggal `'...'` dengan escape `\n`, `\t`, `\r`, `\\`, `\"`, `\'`. Escape lain menghasilkan error. Backtick `` `...` `` menghasilkan teks mentah multi-baris tanpa escape.
+- Teks: kutip ganda `"..."` atau tunggal `'...'` dengan escape `\n`, `\t`, `\r`, `\\`, `\"`, `\'`, dan `\$`. Escape lain menghasilkan error. Backtick `` `...` `` menghasilkan teks mentah multi-baris tanpa escape.
+- Interpolasi teks: `${ekspresi}` di dalam teks berkutip ganda/tunggal dan backtick dievaluasi lalu dikonversi dengan aturan `ke_teks`. Pada teks berkutip, `${` selalu memulai interpolasi dan literal `${` ditulis `\${`; interpolasi yang tidak ditutup atau ekspresinya tidak valid menghasilkan error sintaks. Pada backtick, hanya `${` yang diikuti ekspresi valid yang diinterpolasi; `${` lain dianggap teks literal.
 - Boolean: `benar`, `salah`.
 - Kosong: `kosong`.
 - Daftar: `[1, 2, 3]`. Koma di akhir diperbolehkan.
 - Peta: `{"a": 1, 2: "dua"}`. Kunci berupa Teks, Angka, atau Boolean. Koma di akhir diperbolehkan. Urutan penyisipan dipertahankan.
+- Rentang: `rentang(awal, akhir, langkah?)` menghasilkan tipe lazy `rentang` yang dapat diiterasi, diindeks, dan diukur dengan `panjang`.
 - Fungsi: `fungsi nama(a, b) { ... }` atau anonim `fungsi(a) { ... }`.
 
 `{` di awal pernyataan dibaca sebagai blok, bukan literal peta. Untuk memakai peta sebagai ekspresi di awal pernyataan, gunakan kurung atau inisialisasi variabel.
@@ -84,7 +88,7 @@ Presedensi dari terendah ke tertinggi:
 | 7 | `!`, `-` | unary |
 | 8 | `(...)`, `[...]`, `.` | pemanggilan, indeks, field |
 
-Operator biner asosiatif kiri. Assignment adalah statement, bukan ekspresi. `+=`, `-=`, `++`, dan `--` tidak didukung.
+Operator biner asosiatif kiri. Assignment adalah statement, bukan ekspresi. Mulai v2.3.0, `+=`, `-=`, `*=`, `/=`, dan `%=` didukung sebagai statement assignment gabungan untuk variabel, field, dan indeks; `++` dan `--` tetap tidak didukung. Target assignment gabungan dievaluasi sekali dan aturan tipe serta error mengikuti operator binernya.
 
 - `+` pada Daftar menghasilkan daftar baru hasil penggabungan.
 - `%` mengikuti `math.Mod`, sehingga `5.5 % 2` menghasilkan `1.5`.
@@ -107,16 +111,26 @@ tetap pi = 3.14
 ## 6. Fungsi
 
 ```idn
-fungsi tambah(a, b) {
+fungsi tambah(a, b = 1) {
     kembalikan a + b
+}
+
+fungsi sapa(nama, sapaan = "Halo", ...sisa) {
+    kembalikan sapaan + " " + nama
 }
 
 var kuadrat = fungsi(x) {
     kembalikan x * x
 }
+
+cetak(tambah(2))
+cetak(sapa("Ani", sapaan = "Pagi"))
 ```
 
-- Jumlah argumen harus sama dengan jumlah parameter.
+- Jumlah argumen harus sesuai dengan parameter wajib dan opsional. Parameter variadik `...nama` harus menjadi parameter terakhir dan menampung sisa argumen sebagai Daftar.
+- Parameter default dievaluasi saat fungsi dipanggil, di scope pemanggilan, dan hanya jika argumen tidak diberikan.
+- Parameter wajib tidak boleh berada setelah parameter default; parameter setelah parameter variadik ditolak.
+- Argumen posisi mendahului argumen bernama `nama = nilai`; argumen bernama tidak boleh duplikat atau menyebut parameter yang tidak ada. Argumen bernama juga berlaku untuk metode dan `baru Kelas(...)`.
 - Argumen dievaluasi dari kiri ke kanan.
 - Daftar, peta, dan instans diteruskan sebagai referensi.
 - Fungsi tanpa `kembalikan` menghasilkan `kosong`.
@@ -145,11 +159,46 @@ untuk item dalam koleksi {
 }
 ```
 
-- `untuk` pada daftar mengiterasi elemen, pada peta mengiterasi kunci sesuai urutan penyisipan, pada teks mengiterasi karakter Unicode.
+Percabangan `pilih`/`kasus`/`lainnya`:
+
+```idn
+pilih nilai {
+kasus 1, 2 {
+    cetak("satu atau dua")
+}
+kasus 3 {
+    cetak("tiga")
+}
+lainnya {
+    cetak("lain")
+}
+}
+```
+
+- `pilih` mengevaluasi nilai sekali lalu membandingkan dengan setiap nilai `kasus` memakai aturan `==`.
+- Setiap `kasus` menerima satu atau lebih ekspresi dipisah koma; `lainnya` opsional dan harus terakhir. Tidak ada fallthrough; hanya satu blok yang dijalankan.
+- `pilih` adalah statement, bukan ekspresi. `berhenti`/`lanjutkan` di dalamnya hanya berlaku jika `pilih` berada di dalam perulangan.
+
+- `untuk` pada daftar mengiterasi elemen, pada peta mengiterasi kunci sesuai urutan penyisipan, pada teks mengiterasi karakter Unicode, dan pada rentang mengiterasi angka secara lazy.
 - Setiap iterasi `untuk` membuat variabel baru sehingga closure menangkap nilai iterasinya.
 - Iterasi memakai snapshot koleksi; perubahan koleksi saat iterasi tidak memengaruhi iterasi yang sedang berjalan.
 - `berhenti` dan `lanjutkan` hanya berlaku di dalam perulangan.
 - `kembalikan` hanya berlaku di dalam fungsi.
+
+## 7.1 Destrukturisasi
+
+```idn
+var [a, b] = [1, 2]
+var [x, ...sisa] = [1, 2, 3]
+var {"nama": nama, "umur": umur} = p
+[a, b] = [3, 4]
+```
+
+- Destrukturisasi berlaku untuk `var`, `tetap`, dan assignment daftar.
+- Pola daftar tanpa `...` membutuhkan jumlah elemen sama; dengan `...nama` menerima elemen sisa sebagai Daftar baru.
+- Pola peta mengambil kunci yang disebutkan; kunci yang hilang menghasilkan error runtime dan kunci tambahan diabaikan.
+- Fase 23 mendukung pola satu tingkat tanpa default; pola bersarang dan default ditunda.
+- Aturan scope, deklarasi ulang, dan konstanta tetap mengikuti aturan variabel.
 
 ## 8. Daftar dan Peta
 
@@ -227,6 +276,7 @@ coba {
 - Untuk error runtime bawaan, `e` berisi Teks pesan error.
 - Untuk `lempar`, `e` berisi nilai yang dilempar.
 - `lempar` yang tidak ditangkap menghentikan program dengan error runtime.
+- Mulai v2.3.0, `coba` dapat memiliki blok `akhirnya` setelah `tangkap` atau tanpa `tangkap`. `akhirnya` selalu dijalankan saat blok `coba`/`tangkap` selesai, termasuk saat normal, `kembalikan`, `berhenti`, `lanjutkan`, atau error; error di `akhirnya` menggantikan error sebelumnya. `kembalikan`, `berhenti`, dan `lanjutkan` di dalam `akhirnya` ditolak sebagai error sintaks. Minimal satu dari `tangkap` atau `akhirnya` harus ada.
 
 Format error sintaks:
 
@@ -264,14 +314,15 @@ impor "./bantu"
 
 ## 12. Fungsi Bawaan
 
-Kontrak fungsi dan modul bawaan di bagian ini dipertahankan pada IDN v2.1.0.
+Kontrak fungsi dan modul bawaan di bagian ini dipertahankan dan diperluas pada IDN v2.3.0.
 
 ### Umum
 
 - `cetak(...)` - mencetak argumen dipisah spasi dan diakhiri baris baru; menghasilkan `kosong`.
 - `masukan(prompt)` - membaca satu baris; prompt opsional bertipe Teks. Menghasilkan Teks atau `kosong` saat EOF.
-- `panjang(x)` - panjang karakter Unicode Teks, elemen Daftar, atau entri Peta.
-- `tipe(x)` - nama tipe: `angka`, `teks`, `boolean`, `kosong`, `daftar`, `peta`, `fungsi`, `kelas`, `instans`, `modul`.
+- `panjang(x)` - panjang karakter Unicode Teks, elemen Daftar, entri Peta, atau jumlah elemen Rentang.
+- `tipe(x)` - nama tipe: `angka`, `teks`, `boolean`, `kosong`, `daftar`, `peta`, `rentang`, `fungsi`, `kelas`, `instans`, `modul`.
+- `rentang(awal, akhir, langkah?)` - membuat tipe lazy `rentang`; `langkah` default 1 dan tidak boleh 0; arah langkah harus sesuai `awal` dan `akhir`. Rentang dapat diiterasi, diindeks, dan diukur dengan `panjang`; `ke_teks` menampilkan `<rentang awal..akhir>`. `petakan`/`saring` atas rentang menghasilkan Daftar.
 - `ke_teks(x)` - format tampilan nilai.
 - `ke_angka(x)` - Angka; Teks parsial desimal; Boolean menjadi 1/0. Teks tidak valid menghasilkan error.
 - `ke_boolean(x)` - mengikuti aturan truthiness.
@@ -357,3 +408,6 @@ Keputusan untuk hal yang ambigu:
 - Debugger `idn debug` memakai hook per statement dengan perintah `langkah`, `lanjut`, breakpoint, `info`, dan `keluar`.
 - VM bytecode tersedia melalui `idn vm <berkas>` atau `idn run --vm <berkas>`.
 - Migrasi v2 memakai `idn migrasi [--check]`; tidak ada `--kompatibel-v1` atau dual-runtime. Rincian ada di `docs/migrasi-v1-ke-v2.md`.
+- Keyword baru v2.3.0 (`pilih`, `kasus`, `akhirnya`) bersifat kontekstual; `lainnya` tetap keyword lama. `rentang` adalah fungsi bawaan, bukan keyword.
+- Interpolasi teks v2.3.0: `${...}` selalu interpolasi pada teks berkutip dengan literal `\${`; pada backtick hanya `${...}` berisi ekspresi valid yang diinterpolasi.
+- `pilih`/`kasus` hanya statement; destrukturisasi Fase 23 dibatasi satu tingkat tanpa default; `rentang` adalah tipe lazy baru `rentang`.

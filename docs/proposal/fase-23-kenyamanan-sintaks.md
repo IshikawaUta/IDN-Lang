@@ -1,7 +1,7 @@
 # Proposal Fase 23: Kenyamanan Sintaks (v2.3)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Menunggu persetujuan pengguna
+- **Status:** Disetujui pengguna; diimplementasikan di Fase 23
 - **Baseline:** v2.2.0 (`32873ca`)
 - **Ruang lingkup:** Fase 23 saja; tidak mengubah semantik runtime yang sudah ada kecuali dinyatakan di bawah.
 
