@@ -971,7 +971,30 @@ func (v *VM) callFunctionNamed(pos position, fn *object.Fungsi, args []object.Va
 	return result{value: object.Kosong{}}
 }
 
+func vmSimpleParams(fn *object.Fungsi) bool {
+	if len(fn.ParamSpecs) == 0 {
+		return true
+	}
+	if len(fn.ParamSpecs) != len(fn.Params) {
+		return false
+	}
+	for _, spec := range fn.ParamSpecs {
+		if spec.Default != nil || spec.Variadic {
+			return false
+		}
+	}
+	return true
+}
+
 func (v *VM) bindParams(pos position, fn *object.Fungsi, data *functionData, args []object.Value, names []string, callEnv *object.Environment) *evaluator.RuntimeError {
+	if len(names) == 0 && len(args) == len(fn.Params) && vmSimpleParams(fn) {
+		for i, param := range fn.Params {
+			if err := callEnv.Define(param.Value, args[i]); err != nil {
+				return v.newError(positionOf(param), "%s", err.Error())
+			}
+		}
+		return nil
+	}
 	specs := fn.ParamSpecs
 	if len(specs) == 0 {
 		for _, param := range fn.Params {

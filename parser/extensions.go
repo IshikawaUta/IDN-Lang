@@ -576,5 +576,8 @@ func (p *Parser) parseCallArgsNamed() (args []ast.Expression, names []string) {
 			return nil, nil
 		}
 	}
+	if !seenNamed {
+		return args, nil
+	}
 	return args, names
 }

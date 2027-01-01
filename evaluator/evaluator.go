@@ -968,7 +968,30 @@ func (e *Evaluator) callFunctionNamed(node ast.Node, fn *object.Fungsi, args []o
 	return object.Kosong{}
 }
 
+func simpleParams(fn *object.Fungsi) bool {
+	if len(fn.ParamSpecs) == 0 {
+		return true
+	}
+	if len(fn.ParamSpecs) != len(fn.Params) {
+		return false
+	}
+	for _, spec := range fn.ParamSpecs {
+		if spec.Default != nil || spec.Variadic {
+			return false
+		}
+	}
+	return true
+}
+
 func (e *Evaluator) bindParams(node ast.Node, fn *object.Fungsi, args []object.Value, names []string, callEnv *object.Environment) object.Value {
+	if len(names) == 0 && len(args) == len(fn.Params) && simpleParams(fn) {
+		for i, param := range fn.Params {
+			if err := callEnv.Define(param.Value, args[i]); err != nil {
+				return e.newError(param, "%s", err.Error())
+			}
+		}
+		return nil
+	}
 	specs := fn.ParamSpecs
 	if len(specs) == 0 {
 		for _, param := range fn.Params {
