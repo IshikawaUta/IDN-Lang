@@ -30,7 +30,7 @@
 
 ## Kendala atau Pertanyaan
 
-- Rilis `v3.1.0`: tag anotasi `v3.1.0` pada `e5bbfc8`; workflow Release run `53155143587` sukses (`guard`, `release`, `installer`); 8 aset tersedia dan seluruh checksum cocok; binary Linux `IDN v3.1.0`, `eval "6 * 7"` -> `42`. CI tag run `53155143510` masih dalam antrean saat laporan diperbarui.
+- Rilis `v3.1.0`: tag anotasi `v3.1.0` pada `e5bbfc8`; workflow Release run `53155143587` sukses (`guard`, `release`, `installer`); 8 aset tersedia dan seluruh checksum cocok; binary Linux `IDN v3.1.0`, `eval "6 * 7"` -> `42`. CI tag run `53155143510` sukses.
 - Tidak ada blocker. Tag `v3.1.0` tidak dipindahkan setelah diterbitkan.
 
 ## Langkah Berikutnya

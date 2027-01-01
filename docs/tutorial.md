@@ -318,9 +318,9 @@ idn paket pasang
 idn run main.idn
 ```
 
-## 13. Migrasi ke IDN v2
+## 13. Migrasi ke IDN v2 dan v3
 
-IDN v2.5.0 mempertahankan kompatibilitas bahasa serta skema `idn.toml`/`idn.lock` v1; fitur v2.3, v2.4, dan v2.5 bersifat aditif. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
+IDN v3.1.0 mempertahankan modul lokal serta skema `idn.toml`/`idn.lock` v1, dan membawa breaking change tipe angka (`Bulat` vs `Angka`) serta konkurensi v3.0.0. Untuk proyek v2, lihat [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md). Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
 
 ```bash
 idn migrasi --check .
@@ -337,7 +337,7 @@ idn run main.idn
 idn vm main.idn
 ```
 
-Jika memakai proyek paket, hapus `.idn/paket/` sebelum `idn paket pasang` saat ragu terhadap cache lama. Langkah lengkap, breaking change (tidak ada untuk v2.0.0 maupun v2.1.0), daftar versi komponen, dan batas `--kompatibel-v1` ada di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Contoh program v2 yang tetap kompatibel tersedia di [`examples/kompatibel_v2.idn`](../examples/kompatibel_v2.idn).
+Jika memakai proyek paket, hapus `.idn/paket/` sebelum `idn paket pasang` saat ragu terhadap cache lama. Langkah lengkap migrasi v1 ke v2 ada di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md); migrasi v2 ke v3 ada di [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md). Contoh program v2 yang tetap kompatibel tersedia di [`examples/kompatibel_v2.idn`](../examples/kompatibel_v2.idn).
 
 ## 14. Kenyamanan Sintaks (v2.3)
 
