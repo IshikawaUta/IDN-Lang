@@ -59,6 +59,8 @@ func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLoo
 		return testCommand(args[1:], in, out, errOut, lookupEnv, tty)
 	case "cek":
 		return cekCommand(args[1:], in, out, errOut, lookupEnv, tty)
+	case "build":
+		return buildCommand(args[1:], out, errOut, lookupEnv, tty)
 	case "version", "--version", "-v":
 		fmt.Fprintf(out, "IDN v%s\n", Version)
 		return 0
@@ -73,7 +75,7 @@ func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLoo
 }
 
 func printUsage(w io.Writer) {
-	fmt.Fprintln(w, "Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|test|cek|version> [argumen]")
+	fmt.Fprintln(w, "Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|test|cek|build|version> [argumen]")
 	fmt.Fprintln(w, "Jalankan 'idn help' untuk ringkasan perintah.")
 }
 
@@ -86,13 +88,22 @@ func lspCommand(in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty tt
 }
 
 func runFileCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
-	useVM := false
-	if len(args) > 0 && args[0] == "--vm" {
-		useVM = true
-		args = args[1:]
+	useVM := true
+	for len(args) > 0 {
+		switch args[0] {
+		case "--vm":
+			useVM = true
+			args = args[1:]
+		case "--evaluator":
+			useVM = false
+			args = args[1:]
+		default:
+			goto parsed
+		}
 	}
+parsed:
 	if len(args) < 1 {
-		fmt.Fprintln(errOut, "Penggunaan: idn run [--vm] <berkas.idn> [argumen...]")
+		fmt.Fprintln(errOut, "Penggunaan: idn run [--vm|--evaluator] <berkas.idn> [argumen...]")
 		return 1
 	}
 	path := args[0]

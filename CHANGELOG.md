@@ -4,6 +4,19 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] - 2027-01-01
+
+### Ditambahkan
+
+- Constant folding bytecode untuk literal numerik/teks dan negasi bebas error; operasi yang dapat error (pembagian/modulus/overflow) tetap dieksekusi saat runtime.
+- Perintah `idn build [-o keluaran] <berkas.idn>` menghasilkan binary mandiri berisi payload program yang dijalankan VM.
+- `idn run` memakai VM secara default; flag `--evaluator` memilih evaluator; `--vm` tetap diterima.
+- Dokumentasi profil performa `docs/performa.md`.
+
+### Diubah
+
+- Versi aplikasi, installer, dan dokumen rilis naik ke `3.1.0`.
+
 ## [3.0.0] - 2027-01-01
 
 ### Ditambahkan
@@ -212,6 +225,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[3.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.1.0
 [3.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.0.0
 [2.5.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.5.0
 [2.4.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.4.0

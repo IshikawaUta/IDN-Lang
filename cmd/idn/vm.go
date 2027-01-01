@@ -27,6 +27,10 @@ func runVMFile(path string, programArgs []string, in io.Reader, out, errOut io.W
 		writeError(errOut, fmt.Sprintf("Kesalahan: tidak dapat membaca berkas '%s': %v", path, err), lookupEnv, tty)
 		return 1
 	}
+	return runVMSource(string(data), path, programArgs, in, out, errOut, lookupEnv, tty)
+}
+
+func runVMSource(source, path string, programArgs []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
 	machine := vm.New()
 	machine.SetFilename(path)
 	cfg := stdlib.Config{
@@ -47,7 +51,7 @@ func runVMFile(path string, programArgs []string, in io.Reader, out, errOut io.W
 		return 1
 	}
 	env := object.NewEnclosedEnvironment(builtins)
-	p := parser.New(lexer.New(string(data)))
+	p := parser.New(lexer.New(source))
 	p.SetFilename(path)
 	program := p.ParseProgram()
 	if parseErrors := p.Errors(); len(parseErrors) > 0 {

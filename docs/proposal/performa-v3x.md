@@ -1,7 +1,7 @@
 # Proposal Fase 27: Performa (v3.x)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Menunggu persetujuan pengguna
+- **Status:** Disetujui pengguna; diimplementasikan pada Fase 27
 - **Baseline:** v3.0.0 (`65a4a98`)
 - **Ruang lingkup:** Fase 27; optimasi performa tanpa mengubah semantik bahasa v3 (kecuali default backend CLI yang berubah menjadi VM).
 

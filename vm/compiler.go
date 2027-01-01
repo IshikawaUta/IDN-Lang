@@ -276,6 +276,10 @@ func compileExpression(code *chunk, node ast.Expression) {
 		return
 	}
 	pos := positionOf(node)
+	if value, ok := foldConstantExpression(node); ok {
+		code.emit(opConstant, pos, code.addConstant(value), 0, nil)
+		return
+	}
 	switch expr := node.(type) {
 	case *ast.Identifier:
 		code.emit(opGet, pos, code.addName(expr.Value), 0, nil)
@@ -400,4 +404,97 @@ func (c *chunk) addName(name string) int {
 	}
 	c.names = append(c.names, name)
 	return len(c.names) - 1
+}
+
+func foldConstantExpression(expr ast.Expression) (object.Value, bool) {
+	switch node := expr.(type) {
+	case *ast.NumberLit:
+		if node.IsInt {
+			return object.Bulat(node.IntValue), true
+		}
+		return object.Angka(node.Value), true
+	case *ast.StringLit:
+		return object.Teks(node.Value), true
+	case *ast.BoolLit:
+		return object.Boolean(node.Value), true
+	case *ast.PrefixExpr:
+		if node.Operator != "-" {
+			return nil, false
+		}
+		value, ok := foldConstantExpression(node.Right)
+		if !ok {
+			return nil, false
+		}
+		switch number := value.(type) {
+		case object.Bulat:
+			negated, valid := object.NegInt64(int64(number))
+			if !valid {
+				return nil, false
+			}
+			return object.Bulat(negated), true
+		case object.Angka:
+			return object.Angka(-float64(number)), true
+		default:
+			return nil, false
+		}
+	case *ast.InfixExpr:
+		if node.Operator == "&&" || node.Operator == "||" || node.Operator == "/" || node.Operator == "%" || node.Operator == "==" || node.Operator == "!=" || node.Operator == "<" || node.Operator == ">" || node.Operator == "<=" || node.Operator == ">=" {
+			return nil, false
+		}
+		left, lok := foldConstantExpression(node.Left)
+		right, rok := foldConstantExpression(node.Right)
+		if !lok || !rok {
+			return nil, false
+		}
+		switch node.Operator {
+		case "+":
+			switch l := left.(type) {
+			case object.Bulat:
+				switch r := right.(type) {
+				case object.Bulat:
+					sum, ok := object.AddInt64(int64(l), int64(r))
+					if !ok {
+						return nil, false
+					}
+					return object.Bulat(sum), true
+				case object.Angka:
+					return object.Angka(float64(l) + float64(r)), true
+				}
+			case object.Angka:
+				if r, ok := right.(object.Angka); ok {
+					return object.Angka(float64(l) + float64(r)), true
+				}
+				if r, ok := right.(object.Bulat); ok {
+					return object.Angka(float64(l) + float64(r)), true
+				}
+			case object.Teks:
+				if r, ok := right.(object.Teks); ok {
+					return object.Teks(string(l) + string(r)), true
+				}
+			}
+		case "-", "*":
+			lf, lok := object.NumericFloat(left)
+			rf, rok := object.NumericFloat(right)
+			if !lok || !rok {
+				return nil, false
+			}
+			if l, lok := left.(object.Bulat); lok {
+				if r, rok := right.(object.Bulat); rok {
+					if node.Operator == "-" {
+						if diff, ok := object.SubInt64(int64(l), int64(r)); ok {
+							return object.Bulat(diff), true
+						}
+					} else if product, ok := object.MulInt64(int64(l), int64(r)); ok {
+						return object.Bulat(product), true
+					}
+					return nil, false
+				}
+			}
+			if node.Operator == "-" {
+				return object.Angka(lf - rf), true
+			}
+			return object.Angka(lf * rf), true
+		}
+	}
+	return nil, false
 }

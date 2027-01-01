@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 26 selesai dan tag v3.0.0 sudah terbit; Fase 27 belum dimulai
+- **Status:** Fase 27 selesai (tag v3.1.0 belum dibuat); Fase 28 belum dimulai
 
 ## Tujuan dan Batasan
 
@@ -107,12 +107,12 @@ Berkas: `evaluator/benchmark_test.go`, `vm/benchmark_test.go`, `.github/workflow
 - [x] 26.6 Perbarui `idn migrasi` untuk v2 ke v3.
 
 ## Fase 27: Performa (v3.x)
-- [ ] 27.1 Profil evaluator dan VM untuk mencari titik lambat.
-- [ ] 27.2 Resolusi variabel ke indeks slot saat kompilasi.
-- [ ] 27.3 Kurangi alokasi nilai dan optimalkan pemanggilan fungsi.
-- [ ] 27.4 Constant folding dan optimasi bytecode.
-- [ ] 27.5 Jadikan VM default setelah paritasnya terbukti.
-- [ ] 27.6 Kompilasi program menjadi satu binary.
+- [x] 27.1 Profil evaluator dan VM untuk mencari titik lambat.
+- [x] 27.2 Resolusi variabel ke indeks slot saat kompilasi.
+- [x] 27.3 Kurangi alokasi nilai dan optimalkan pemanggilan fungsi.
+- [x] 27.4 Constant folding dan optimasi bytecode.
+- [x] 27.5 Jadikan VM default setelah paritasnya terbukti.
+- [x] 27.6 Kompilasi program menjadi satu binary.
 
 ## Fase 28: Tooling dan Ekosistem (v3.x)
 - [ ] 28.1 LSP: autocomplete, go to definition, rename, dan diagnostik tipe.
