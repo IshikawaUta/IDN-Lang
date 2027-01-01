@@ -1,7 +1,7 @@
 # Laporan Fase 22: Fondasi Mutu (v2.2.0)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Selesai — implementasi dan verifikasi lokal selesai; tag `v2.2.0` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, CI, dan rilis `v2.2.0` terverifikasi.
 
 ## Pekerjaan Selesai
 
@@ -10,7 +10,7 @@
 - **22.3 Pemeriksaan CI:** `.github/workflows/ci.yml` menjalankan `go test -race ./...` dan `govulncheck ./...` dengan versi terkunci `golang.org/x/vuln/cmd/govulncheck@v1.11.0`.
 - **22.4 Lintas sistem operasi:** matriks CI menjalankan test di Linux, macOS, dan Windows; `.gitattributes` menormalkan LF dengan CRLF untuk skrip Windows. Path golden dinormalisasi dan binary e2e memakai ekstensi `.exe` di Windows.
 - **22.5 Baseline benchmark:** menambahkan benchmark pemanggilan fungsi, perulangan, daftar, peta, teks, dan metode untuk evaluator dan VM. Job CI membandingkan commit dasar dan commit baru dengan `benchstat` minimal 5 sampel lalu menjalankan `scripts/bench-gate.sh`; gate gagal jika median waktu atau alokasi memburuk lebih dari 20%.
-- **22.6 Penutupan:** memperbaiki perbedaan evaluator dan VM, memperbarui `CHANGELOG.md`, dokumentasi, versi aplikasi/installer/dokumen menjadi `2.2.0`, serta membuat laporan ini. Tag `v2.2.0` belum dibuat.
+- **22.6 Penutupan:** memperbaiki perbedaan evaluator dan VM, memperbarui `CHANGELOG.md`, dokumentasi, versi aplikasi/installer/dokumen menjadi `2.2.0`, serta membuat laporan ini. Setelah persetujuan pengguna, tag anotasi `v2.2.0` dibuat dan didorong pada commit `32873ca`.
 
 ## Berkas yang Dibuat atau Diubah
 
@@ -37,6 +37,11 @@
 - `govulncheck@v1.11.0 ./...`: **No vulnerabilities found**.
 - Uji lokal gate benchmark memakai worktree commit dasar `3236a1d` dan commit baru dengan `-count=5`: `scripts/bench-gate.sh` melaporkan tidak ada regresi lebih dari 20%.
 - CI GitHub Actions run `53090892712` pada commit `34b1103` (master): **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, dan Benchmark.
+- Rilis `v2.2.0`:
+  - Workflow Release run `53095948518` sukses pada job `guard`, `release`, dan `installer`; CI tag run `53095948502` sukses.
+  - GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.2.0`.
+  - 8 aset tersedia: 6 arsip target, `idn_2.2.0_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum diverifikasi dan cocok.
+  - Binary Linux amd64: `idn version` -> `IDN v2.2.0`; `idn eval "6 * 7"` -> `42`.
 
 ## Bug yang Diperbaiki
 
@@ -46,16 +51,16 @@
 
 ## Commit
 
-- `32873ca` — `test: fondasi mutu fase 22`
+- `32873ca` — `test: fondasi mutu fase 22` (ditandai tag anotasi `v2.2.0`)
 - `34b1103` — `docs(laporan): laporan fase 22` (di-push ke `master`; CI run `53090892712` sukses)
+- `b1c2f73` — `docs(laporan): perbarui status CI fase 22` (di-push ke `master`; CI run `53091384058` sukses)
 
 ## Kendala atau Pertanyaan
 
-- Tag `v2.2.0` belum dibuat dan belum di-push. Diperlukan persetujuan pengguna sebelum membuat atau mendorong tag `v2.2.0`; workflow Release memiliki guard yang mensyaratkan tag sama dengan `v` + `version.Version` (`v2.2.0`).
+- Tidak ada blocker. Tag `v2.2.0` tidak dipindahkan setelah diterbitkan.
 - `TODO-v3.md` tetap untracked sebagai daftar kerja pengguna dan tidak diubah.
 
 ## Langkah Berikutnya
 
-1. Setelah persetujuan pengguna, buat dan dorong tag anotasi `v2.2.0` pada commit rilis yang sesuai.
-2. Tunggu workflow Release/CI dan verifikasi artefak rilis `idn_2.2.0_*`.
-3. Jangan mulai Fase 23 tanpa persetujuan pengguna.
+1. Lanjutkan ke Fase 23 hanya setelah persetujuan pengguna.
+2. Jangan memindahkan tag `v2.2.0` atau force push riwayat yang sudah terbit.

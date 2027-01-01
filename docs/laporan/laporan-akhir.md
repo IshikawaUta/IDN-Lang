@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–22 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, dan v2.1.0 sudah terbit. Tag `v2.2.0` menunggu persetujuan pengguna.
+- **Status:** Fase 0–22 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, v2.1.0, dan v2.2.0 sudah terbit.
 
 ## Ringkasan Fase
 
@@ -29,7 +29,7 @@
 | 19 Dokumentasi dan contoh v2 | Selesai | `fe9f311` | `docs/laporan/fase-19-dokumentasi-v2.md` |
 | 20 Rilis v2.0.0 | Selesai | `1c55955` | `docs/laporan/fase-20-rilis-v2.md` |
 | 21 Pasca-v2 / v2.1.0 | Selesai | `8d323d6` | `docs/laporan/fase-21-pasca-v2.md` |
-| 22 Fondasi mutu / v2.2.0 | Selesai (tag menunggu persetujuan) | `32873ca` | `docs/laporan/fase-22-fondasi-mutu.md` |
+| 22 Fondasi mutu / v2.2.0 | Selesai | `32873ca` | `docs/laporan/fase-22-fondasi-mutu.md` |
 
 ## Hasil Terakhir
 
@@ -42,6 +42,7 @@
   - `govulncheck@v1.11.0 ./...`: tidak ada kerentanan.
   - Uji lokal gate benchmark dengan commit dasar `3236a1d` dan `-count=5`: tidak ada regresi lebih dari 20%.
   - CI run `53090892712` untuk `master` `34b1103`: sukses seluruh 7 job (Test Linux/macOS/Windows, Race, Lint, Govulncheck, Benchmark).
+  - Rilis v2.2.0: workflow Release run `53095948518` sukses (`guard`, `release`, `installer`); CI tag run `53095948502` sukses; 8 aset tersedia dan seluruh checksum cocok; binary Linux `IDN v2.2.0` dan `eval "6 * 7"` -> `42`.
 - Fase 21: `make verify-version` lulus untuk `version.Version` = `2.1.0`; coverage total 84,7%; fuzz lexer 30 detik dan parser 30 detik lulus; benchmark evaluator 22,7–23,9 ms/op (allocs 115.000), VM 23,1–26,5 ms/op (allocs 74.546).
 - `goreleaser check`: valid.
 - `goreleaser release --snapshot --clean`: sukses, 6 arsip `idn_2.1.0-next_*`; binary snapshot melaporkan `IDN v2.1.0`.
@@ -62,11 +63,13 @@
 
 ### v2.2.0
 
-- Version `2.2.0` sudah disiapkan di `version.Version`, installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
-- Commit fase: `32873ca` (`test: fondasi mutu fase 22`); laporan `34b1103`, sudah di-push ke `master`.
-- CI run `53090892712` sukses seluruh 7 job termasuk matriks Linux/macOS/Windows, race, lint, govulncheck, dan benchmark.
-- Tag `v2.2.0` belum dibuat dan belum di-push; menunggu persetujuan pengguna sesuai aturan rilis.
-- Workflow Release v2.2.0 belum dijalankan karena tag belum dibuat.
+- Tag: `v2.2.0`, annotated, menunjuk commit `32873ca` (`test: fondasi mutu fase 22`); tidak dipindahkan setelah terbit.
+- GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.2.0`.
+- Workflow Release sukses: run `53095948518` (job `guard`, `release`, `installer`).
+- CI tag sukses: run `53095948502`; CI `master` untuk laporan `b1c2f73`: run `53091384058`.
+- Aset tersedia: 6 arsip target, `idn_2.2.0_windows_amd64_setup.exe`, dan `checksums.txt`; seluruh checksum diunduh dan diverifikasi cocok.
+- Binary Linux amd64 dari Release: `idn version` -> `IDN v2.2.0`; `idn eval "6 * 7"` -> `42`.
+- Versi aplikasi/installer/dokumen `2.2.0`; tidak ada breaking change sintaks/semantik bahasa maupun skema `idn.toml`/`idn.lock` v1.
 
 ### v2.0.0
 
@@ -131,7 +134,7 @@
 - Branch `release-v1.0.0` dan `release-v1.1.2` tetap tersedia sebagai jejak rilis historis; branch aktif rilis v2 adalah `release-v2.0.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Tag `v2.2.0` menunggu persetujuan pengguna; CI fase 22 sudah sukses (`53090892712`), workflow Release baru dijalankan setelah tag dibuat.
+- Tidak ada blocker rilis yang belum selesai; rilis v2.2.0 sudah terverifikasi dan tag tidak dipindahkan.
 
 ## Catatan Teknis
 
