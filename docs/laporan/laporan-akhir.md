@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
-- **Tanggal:** 2026-01-01
-- **Status:** Selesai untuk Fase 0–21, termasuk rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, dan v2.1.0.
+- **Tanggal:** 2027-01-01
+- **Status:** Fase 0–22 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, dan v2.1.0 sudah terbit. Tag `v2.2.0` menunggu persetujuan pengguna.
 
 ## Ringkasan Fase
 
@@ -29,16 +29,19 @@
 | 19 Dokumentasi dan contoh v2 | Selesai | `fe9f311` | `docs/laporan/fase-19-dokumentasi-v2.md` |
 | 20 Rilis v2.0.0 | Selesai | `1c55955` | `docs/laporan/fase-20-rilis-v2.md` |
 | 21 Pasca-v2 / v2.1.0 | Selesai | `8d323d6` | `docs/laporan/fase-21-pasca-v2.md` |
+| 22 Fondasi mutu / v2.2.0 | Selesai (tag menunggu persetujuan) | `32873ca` | `docs/laporan/fase-22-fondasi-mutu.md` |
 
 ## Hasil Terakhir
 
-- `make verify-version`: lulus untuk `version.Version` = `2.1.0`.
-- `go test ./... -count=1`: seluruh paket lulus.
-- Coverage total: **84,7%** (target minimal 80%; Fase 21).
-- `golangci-lint run`: 0 isu.
-- Fuzz lexer 30 detik: lulus (644.436 eksekusi, 35 interesting baru; Fase 21).
-- Fuzz parser 30 detik: lulus (442.844 eksekusi, 50 interesting baru; Fase 21).
-- Benchmark Fase 21: evaluator 22,7–23,9 ms/op (allocs 115.000), VM 23,1–26,5 ms/op (allocs 74.546); alokasi VM turun dari 128.663 dan evaluator dari 155.590.
+- Fase 22 (`32873ca`):
+  - `make verify-version`: lulus untuk `version.Version` = `2.2.0`.
+  - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
+  - Coverage total: **85,0%**.
+  - `golangci-lint run`: 0 isu; `git diff --check`: lulus.
+  - Fuzz diferensial evaluator/VM 5 menit: lulus, 3.654.915 eksekusi, 263 interesting baru, tanpa perbedaan/panic/hang.
+  - `govulncheck@v1.11.0 ./...`: tidak ada kerentanan.
+  - Uji lokal gate benchmark dengan commit dasar `3236a1d` dan `-count=5`: tidak ada regresi lebih dari 20%.
+- Fase 21: `make verify-version` lulus untuk `version.Version` = `2.1.0`; coverage total 84,7%; fuzz lexer 30 detik dan parser 30 detik lulus; benchmark evaluator 22,7–23,9 ms/op (allocs 115.000), VM 23,1–26,5 ms/op (allocs 74.546).
 - `goreleaser check`: valid.
 - `goreleaser release --snapshot --clean`: sukses, 6 arsip `idn_2.1.0-next_*`; binary snapshot melaporkan `IDN v2.1.0`.
 - GoReleaser snapshot historis: Fase 9, Phase 10, v1.1.1, v1.1.2, `2.0.0-next` (Fase 20), dan `2.1.0-next` (Fase 21) semuanya sukses untuk 6 target.
@@ -55,6 +58,13 @@
 - Tag `v2.1.0`: annotated, mendorong ke commit `8d323d6`; tidak dipindahkan setelah publikasi.
 
 ## Status Rilis
+
+### v2.2.0
+
+- Version `2.2.0` sudah disiapkan di `version.Version`, installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
+- Commit fase: `32873ca` (`test: fondasi mutu fase 22`).
+- Tag `v2.2.0` belum dibuat dan belum di-push; menunggu persetujuan pengguna sesuai aturan rilis.
+- CI dan workflow Release untuk v2.2.0 belum diverifikasi pada GitHub Actions karena commit belum di-push.
 
 ### v2.0.0
 
@@ -119,12 +129,12 @@
 - Branch `release-v1.0.0` dan `release-v1.1.2` tetap tersedia sebagai jejak rilis historis; branch aktif rilis v2 adalah `release-v2.0.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Tidak ada blocker rilis yang belum selesai.
+- Tag `v2.2.0` menunggu persetujuan pengguna; commit fase 22 belum di-push sehingga CI lintas OS dan job benchmark GitHub Actions belum dapat diverifikasi.
 
 ## Catatan Teknis
 
 - Tool Go 1.27.5, `golangci-lint` v2.16.0, dan GoReleaser v2.20.7 tersedia di `/tmp/opencode/tools` untuk verifikasi lokal; tidak ditambahkan ke repository.
-- `version/version.go` adalah sumber tunggal versi CLI dan LSP; rilis aktif `2.1.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
+- `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `2.2.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
 - `make verify-version` menjalankan `TestVersionConsistency` yang memeriksa default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; langkah ini dijalankan di CI dan workflow Release.
 - Workflow Release memiliki job `guard` yang menolak tag yang tidak sama dengan `v` + `version.Version`; job `release` dan `installer` memakai izin minimal dengan `contents: write` hanya di job yang membutuhkan.
 - `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`2.1.0`).
