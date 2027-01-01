@@ -110,6 +110,10 @@ func TestCLIMigrasiErrors(t *testing.T) {
 	if code == 0 || !strings.Contains(errOut, "opsi tidak dikenal") {
 		t.Fatalf("unknown option: code=%d err=%q", code, errOut)
 	}
+	code, _, errOut = runCLITest(t, []string{"migrasi", "--kompatibel-v1"}, "", false, false)
+	if code == 0 || !strings.Contains(errOut, "opsi tidak dikenal") {
+		t.Fatalf("kompatibel-v1 harus ditolak: code=%d err=%q", code, errOut)
+	}
 	code, _, errOut = runCLITest(t, []string{"migrasi", filepath.Join(dir, "hilang.idn")}, "", false, false)
 	if code == 0 || !strings.Contains(errOut, "tidak dapat membaca") {
 		t.Fatalf("missing path: code=%d err=%q", code, errOut)
