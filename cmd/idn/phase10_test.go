@@ -162,7 +162,7 @@ func TestCLIPaketAndRuntimeImport(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "dihapus") || errOut != "" {
 		t.Fatalf("hapus: code=%d out=%q err=%q", code, out, errOut)
 	}
-	code, out, errOut = runPaketInDir(t, root, "tambah", "rusak", "http://x")
+	code, out, errOut = runPaketInDir(t, root, "tambah", "rusak", "ftp://x")
 	if code == 0 || !strings.Contains(errOut, "diawali") {
 		t.Fatalf("invalid tambah: code=%d out=%q err=%q", code, out, errOut)
 	}
