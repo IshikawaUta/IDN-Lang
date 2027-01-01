@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–26 selesai; rilis terbit hingga v2.5.0; tag v3.0.0 menunggu persetujuan pengguna.
+- **Status:** Fase 0–26 selesai; rilis v1.0.0–v2.5.0 dan v3.0.0 sudah terbit.
 - CI Fase 26: run `53139302572` sukses seluruh 7 job.
 
 ## Ringkasan Fase
@@ -34,7 +34,7 @@
 | 23 Kenyamanan sintaks / v2.3.0 | Selesai | `23e5118` | `docs/laporan/fase-23-kenyamanan-sintaks.md` |
 | 24 Pustaka standar / v2.4.0 | Selesai | `c6c4b69` | `docs/laporan/fase-24-pustaka-standar.md` |
 | 25 Tipe dan OOP / v2.5.0 | Selesai | `cb2f515` | `docs/laporan/fase-25-tipe-oop.md` |
-| 26 Perubahan mayor / v3.0.0 | Selesai (tag menunggu persetujuan) | `69f8079` | `docs/laporan/fase-26-perubahan-mayor-konkurensi.md` |
+| 26 Perubahan mayor / v3.0.0 | Selesai | `69f8079` | `docs/laporan/fase-26-perubahan-mayor-konkurensi.md` |
 
 ## Hasil Terakhir
 
@@ -92,7 +92,12 @@
 
 ### v3.0.0
 
-- Implementasi inti tipe `Bulat` dan konkurensi ada di `69f8079`; 26.6 `idn migrasi` v3, fuzz 5 menit, benchmark, coverage final, dan CI belum selesai. Tag `v3.0.0` belum dibuat.
+- Tag: `v3.0.0`, annotated, menunjuk commit `65a4a98`; tidak dipindahkan setelah terbit.
+- GitHub Release: `https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.0.0`.
+- Workflow Release sukses: run `53145013832` (`guard`, `release`, `installer`); CI tag sukses: run `53145013815`.
+- 8 aset tersedia; seluruh checksum cocok; binary Linux `IDN v3.0.0`, `eval "6 * 7"` -> `42`.
+- Implementasi: `69f8079`, `92c4471`, `0d745f4`; laporan/CI: `aa26184`, `65a4a98`.
+- Coverage 80,9%; fuzz 5 menit lulus (1.389.961 eksekusi, 89 interesting).
 
 ### v2.5.0
 

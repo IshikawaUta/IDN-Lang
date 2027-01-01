@@ -1,7 +1,7 @@
 # Laporan Fase 26: Perubahan Mayor dan Konkurensi (v3.0)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Implementasi, verifikasi lokal, dan CI selesai; tag `v3.0.0` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, CI, dan rilis `v3.0.0` terverifikasi.
 
 ## Pekerjaan Selesai
 
@@ -29,18 +29,21 @@
 - `git diff --check`: lulus.
 - Fuzz diferensial 5 menit: **PASS**, 1.389.961 eksekusi, 89 interesting baru.
 - Coverage: **80,9%**; test `idn migrasi` v3 dan `object`/`ast`/konkurensi ditambahkan.
-- CI GitHub Actions run `53139302572` pada `master` `0d745f4`: **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, Benchmark.
-- Tag `v3.0.0` menunggu persetujuan.
+- CI GitHub Actions run `53139302572` pada `0d745f4` dan run `53142941692` pada `65a4a98`: **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, Benchmark.
+- Rilis `v3.0.0`: workflow Release run `53145013832` sukses (`guard`, `release`, `installer`); CI tag run `53145013815` sukses; 8 aset tersedia dan seluruh checksum cocok; binary Linux `IDN v3.0.0`, `eval "6 * 7"` -> `42`.
 
 ## Commit
 
 - `69f8079` — `feat(lang): tipe bulat dan konkurensi v3.0.0`
+- `92c4471` — `feat(migrasi): tambahkan peringatan potensi breaking v3`
+- `0d745f4` — `test: lengkapi verifikasi dan coverage fase 26`
+- `aa26184`, `65a4a98` — pembaruan laporan/CI; tag anotasi `v3.0.0` dibuat pada `65a4a98` setelah persetujuan pengguna.
 
 ## Kendala atau Pertanyaan
 
-- Tag `v3.0.0` belum dibuat; tag menunggu persetujuan pengguna.
+- Tidak ada blocker. Tag `v3.0.0` tidak dipindahkan setelah diterbitkan.
 
 ## Langkah Berikutnya
 
-1. Verifikasi CI GitHub Actions dan benchmark gate.
-2. Setelah semua lulus dan disetujui pengguna, buat tag `v3.0.0`; jangan mulai Fase 27 tanpa persetujuan.
+1. Lanjutkan ke Fase 27 hanya setelah persetujuan pengguna.
+2. Jangan memindahkan tag `v3.0.0` atau force push riwayat yang sudah terbit.
