@@ -15,15 +15,16 @@ type StackFrame struct {
 }
 
 type RuntimeError struct {
-	Filename string
-	Line     int
-	Col      int
-	Message  string
-	Thrown   object.Value
-	IsThrow  bool
-	IsExit   bool
-	ExitCode int
-	Stack    []StackFrame
+	Filename   string
+	Line       int
+	Col        int
+	Message    string
+	Thrown     object.Value
+	IsThrow    bool
+	IsExit     bool
+	ExitCode   int
+	ErrorClass string
+	Stack      []StackFrame
 }
 
 func (e *RuntimeError) Error() string {
@@ -116,9 +117,11 @@ func (s *superProxy) Inspect() string {
 }
 
 type callFrame struct {
-	kind     string
-	name     string
-	file     string
-	callFile string
-	callLine int
+	kind       string
+	name       string
+	file       string
+	callFile   string
+	callLine   int
+	owner      *object.Kelas
+	returnType string
 }

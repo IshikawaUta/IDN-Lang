@@ -4,6 +4,29 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [2.5.0] - 2027-01-01
+
+### Ditambahkan
+
+- Anotasi tipe opsional untuk variabel, konstanta, parameter, nilai kembalian, dan field dengan pemeriksaan runtime di evaluator dan VM.
+- Perintah `idn cek [path...]` untuk pemeriksaan statis sintaks, anotasi tipe, impor lokal, dan parameter duplikat tanpa mengeksekusi kode.
+- `antarmuka` struktural dengan deklarasi metode tanpa badan dan pemeriksaan pemenuhan metode pada anotasi tipe.
+- Modifier `statis` dan `privat` untuk metode/field kelas, termasuk `privat statis`; akses privat hanya dari kelas yang sama dan refleksi menyembunyikan anggota privat.
+- Tipe `enum` dengan anggota bernama, akses `Enum.ANGGOTA`, `panjang`, indeks, iterasi, dan perbandingan identitas.
+- Hierarki kelas error bawaan (`Kesalahan`, `KesalahanTipe`, `KesalahanNilai`, `KesalahanIndex`, `KesalahanArgumen`, `KesalahanIzin`, `KesalahanBerkas`, `KesalahanJaringan`).
+- Rantai `tangkap (e: TipeError)` berdasarkan tipe error, termasuk pewarisan kelas error; `e` tetap Teks pesan untuk error bawaan.
+- Contoh `examples/tipe_oop.idn` beserta golden konformansi.
+
+### Diperbaiki
+
+- Parser menerima keyword sebagai nama field setelah `.` dan menangani keyword kontekstual `antarmuka`, `enum`, `statis`, `privat`.
+- Evaluator dan VM memeriksa anotasi tipe pada deklarasi, assignment, parameter, default, variadik, dan nilai kembalian.
+- Formatter menangani anotasi tipe, antarmuka, enum, modifier, dan `tangkap` bertipe secara idempoten.
+
+### Diubah
+
+- Versi aplikasi, installer, dan dokumen rilis naik ke `2.5.0`; tidak ada breaking change sintaks/semantik bahasa maupun skema `idn.toml`/`idn.lock` v1.
+
 ## [2.4.0] - 2027-01-01
 
 ### Ditambahkan
@@ -173,6 +196,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[2.5.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.5.0
 [2.4.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.4.0
 [2.3.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.3.0
 [2.2.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.2.0

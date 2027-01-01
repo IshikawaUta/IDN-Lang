@@ -32,6 +32,9 @@ type Fungsi struct {
 	Owner      *Kelas
 	File       string
 	Chunk      any
+	Static     bool
+	Private    bool
+	ReturnType string
 }
 
 func (f *Fungsi) Type() string { return "fungsi" }
@@ -53,10 +56,17 @@ func (f *Fungsi) Bind(self *Instans) *Fungsi {
 }
 
 type Kelas struct {
-	Name    string
-	Parent  *Kelas
-	Mixins  []*Kelas
-	Methods map[string]*Fungsi
+	Name             string
+	Parent           *Kelas
+	Mixins           []*Kelas
+	Methods          map[string]*Fungsi
+	StaticMethods    map[string]*Fungsi
+	StaticFields     map[string]Value
+	StaticFieldTypes map[string]string
+	StaticPrivate    map[string]bool
+	FieldTypes       map[string]string
+	PrivateFields    map[string]bool
+	InstanceFields   []string
 }
 
 func NewKelas(name string, parent *Kelas, methods map[string]*Fungsi) *Kelas {
@@ -67,7 +77,18 @@ func NewKelasWithMixins(name string, parent *Kelas, mixins []*Kelas, methods map
 	if methods == nil {
 		methods = make(map[string]*Fungsi)
 	}
-	k := &Kelas{Name: name, Parent: parent, Mixins: mixins, Methods: methods}
+	k := &Kelas{
+		Name:             name,
+		Parent:           parent,
+		Mixins:           mixins,
+		Methods:          methods,
+		StaticMethods:    make(map[string]*Fungsi),
+		StaticFields:     make(map[string]Value),
+		StaticFieldTypes: make(map[string]string),
+		StaticPrivate:    make(map[string]bool),
+		FieldTypes:       make(map[string]string),
+		PrivateFields:    make(map[string]bool),
+	}
 	for methodName, method := range methods {
 		if method == nil {
 			continue
@@ -115,7 +136,7 @@ func (k *Kelas) collectMethodNames(seen map[*Kelas]bool, names map[string]bool) 
 	}
 	seen[k] = true
 	for name, method := range k.Methods {
-		if method != nil {
+		if method != nil && !method.Private && !method.Static {
 			names[name] = true
 		}
 	}
@@ -152,7 +173,15 @@ type Instans struct {
 }
 
 func NewInstance(k *Kelas) *Instans {
-	return &Instans{Kelas: k, Fields: make(map[string]Value)}
+	fields := make(map[string]Value)
+	if k != nil {
+		for _, name := range k.allInstanceFields() {
+			if _, exists := fields[name]; !exists {
+				fields[name] = Kosong{}
+			}
+		}
+	}
+	return &Instans{Kelas: k, Fields: fields}
 }
 
 func (i *Instans) Type() string { return "instans" }

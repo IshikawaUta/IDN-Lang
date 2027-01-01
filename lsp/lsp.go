@@ -446,6 +446,10 @@ func documentSymbols(text string) []documentSymbol {
 			add(node.Name, 13, "variabel") //nolint:misspell // istilah bahasa Indonesia
 		case *ast.ConstStmt:
 			add(node.Name, 14, "konstanta")
+		case *ast.InterfaceStmt:
+			add(node.Name, 11, "antarmuka")
+		case *ast.EnumStmt:
+			add(node.Name, 10, "enum")
 		case *ast.DestructureStmt:
 			kind := 13
 			detail := "variabel" //nolint:misspell // istilah bahasa Indonesia
@@ -583,6 +587,23 @@ var keywordDocumentation = map[string]string{
 	"akhirnya":   "blok yang selalu dijalankan setelah coba atau tangkap",
 	"pilih":      "percabangan berdasarkan nilai",
 	"kasus":      "cabang nilai pada pilih",
+	"antarmuka":  "deklarasi antarmuka struktural",
+	"enum":       "deklarasi tipe enum",
+	"statis":     "modifier anggota statis kelas",
+	"privat":     "modifier anggota privat kelas",
+	"Angka":      "tipe angka",
+	"Teks":       "tipe teks",
+	"Boolean":    "tipe boolean",
+	"Kosong":     "tipe kosong",
+	"Daftar":     "tipe daftar",
+	"Peta":       "tipe peta",
+	"Fungsi":     "tipe fungsi",
+	"Kelas":      "tipe kelas",
+	"Instans":    "tipe instans",
+	"Modul":      "tipe modul",
+	"Rentang":    "tipe rentang",
+	"Enum":       "tipe enum",
+	"Antarmuka":  "tipe antarmuka",
 	"lempar":     "melempar nilai error",
 	"impor":      "mengimpor modul",
 	"benar":      "literal boolean benar",

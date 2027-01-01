@@ -75,6 +75,8 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 			return object.Angka(value.Len()), nil
 		case *object.Rentang:
 			return object.Angka(float64(value.Len())), nil
+		case *object.EnumType:
+			return object.Angka(len(value.Members)), nil
 		default:
 			return nil, fmt.Errorf("fungsi 'panjang' tidak mendukung tipe %s", typeLabel(args[0]))
 		}

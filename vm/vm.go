@@ -59,6 +59,8 @@ const (
 	opThrow
 	opInterp
 	opDestructure
+	opInterface
+	opEnum
 	opSwitch
 	opCompoundField
 	opCompoundIndex
@@ -95,6 +97,9 @@ type functionData struct {
 	body          *ast.BlockStmt
 	chunk         *chunk
 	defaultChunks []*chunk
+	returnType    string
+	static        bool
+	private       bool
 }
 
 type namedPosition struct {
@@ -102,14 +107,24 @@ type namedPosition struct {
 	pos  position
 }
 
+type fieldData struct {
+	name     string
+	typeName string
+	static   bool
+	private  bool
+}
+
 type classData struct {
-	name        string
-	parent      string
-	parentPos   position
-	hasParent   bool
-	mixins      []namedPosition
-	methods     map[string]*functionData
-	methodOrder []string
+	name              string
+	parent            string
+	parentPos         position
+	hasParent         bool
+	mixins            []namedPosition
+	methods           map[string]*functionData
+	methodOrder       []string
+	staticMethods     map[string]*functionData
+	staticMethodOrder []string
+	fields            []fieldData
 }
 
 type ifData struct {
@@ -129,12 +144,30 @@ type forData struct {
 	iterablePos position
 }
 
+type interfaceData struct {
+	name    string
+	methods []object.InterfaceMethod
+}
+
+type enumData struct {
+	name    string
+	members []string
+}
+
+type tryCatchData struct {
+	variable string
+	typeName string
+	varPos   position
+	chunk    *chunk
+}
+
 type tryData struct {
 	body     *chunk
 	catch    *chunk
 	variable string
 	finally  *chunk
 	hasCatch bool
+	catches  []tryCatchData
 }
 
 type switchClause struct {
@@ -177,11 +210,13 @@ type result struct {
 }
 
 type frame struct {
-	kind     string
-	name     string
-	file     string
-	callFile string
-	callLine int
+	kind       string
+	name       string
+	file       string
+	callFile   string
+	callLine   int
+	owner      *object.Kelas
+	returnType string
 }
 
 type superProxy struct {
@@ -299,6 +334,7 @@ func (v *VM) currentFile() string {
 	return v.filename
 }
 
+//nolint:gocritic // frame diteruskan sebagai nilai
 func (v *VM) pushFrame(frame frame) { v.frames = append(v.frames, frame) }
 
 func (v *VM) popFrame() {
@@ -324,12 +360,14 @@ func (v *VM) captureStack(errFile string, errLine int) []evaluator.StackFrame {
 
 func (v *VM) newError(pos position, format string, args ...any) *evaluator.RuntimeError {
 	file := v.currentFile()
+	message := fmt.Sprintf(format, args...)
 	return &evaluator.RuntimeError{
-		Filename: file,
-		Line:     pos.line,
-		Col:      pos.col,
-		Message:  fmt.Sprintf(format, args...),
-		Stack:    v.captureStack(file, pos.line),
+		Filename:   file,
+		Line:       pos.line,
+		Col:        pos.col,
+		Message:    message,
+		ErrorClass: object.ClassifyErrorMessage(message),
+		Stack:      v.captureStack(file, pos.line),
 	}
 }
 
@@ -364,19 +402,37 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			stack = append(stack, value)
 		case opSet:
 			value := popValue(&stack)
-			if err := env.Set(code.names[ins.a], value); err != nil {
+			name := code.names[ins.a]
+			if typeName, ok := env.TypeOf(name); ok && typeName != "" {
+				if err := v.checkType(ins.pos, value, typeName, env); err != nil {
+					return result{err: err}
+				}
+			}
+			if err := env.Set(name, value); err != nil {
 				return v.errorResult(ins.pos, "%s", err.Error())
 			}
 			stack = append(stack, nil)
 		case opDefine:
 			value := popValue(&stack)
-			if err := env.Define(code.names[ins.a], value); err != nil {
+			typeName, _ := ins.value.(string)
+			if typeName != "" {
+				if err := v.checkType(ins.pos, value, typeName, env); err != nil {
+					return result{err: err}
+				}
+			}
+			if err := env.DefineTyped(code.names[ins.a], value, typeName); err != nil {
 				return v.errorResult(ins.pos, "%s", err.Error())
 			}
 			stack = append(stack, nil)
 		case opDefineConst:
 			value := popValue(&stack)
-			if err := env.DefineConst(code.names[ins.a], value); err != nil {
+			typeName, _ := ins.value.(string)
+			if typeName != "" {
+				if err := v.checkType(ins.pos, value, typeName, env); err != nil {
+					return result{err: err}
+				}
+			}
+			if err := env.DefineConstTyped(code.names[ins.a], value, typeName); err != nil {
 				return v.errorResult(ins.pos, "%s", err.Error())
 			}
 			stack = append(stack, nil)
@@ -488,17 +544,15 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			stack = append(stack, value)
 		case opCheckSetField:
 			receiver := peekValue(stack, 0)
-			if _, ok := receiver.(*object.Instans); !ok {
-				return v.errorResult(ins.pos, "tidak dapat mengatur field '%s' pada nilai bertipe %s", code.names[ins.a], typeLabel(receiver))
+			if err := v.checkSetFieldReceiver(ins.pos, receiver, code.names[ins.a]); err != nil {
+				return result{err: err}
 			}
 		case opSetField:
 			value := popValue(&stack)
 			receiver := popValue(&stack)
-			instance, ok := receiver.(*object.Instans)
-			if !ok {
-				return v.errorResult(ins.pos, "tidak dapat mengatur field '%s' pada nilai bertipe %s", code.names[ins.a], typeLabel(receiver))
+			if err := v.setFieldValue(ins.pos, receiver, code.names[ins.a], value, env); err != nil {
+				return result{err: err}
 			}
-			instance.Fields[code.names[ins.a]] = value
 			stack = append(stack, nil)
 		case opCheckNewClass:
 			classValue := peekValue(stack, 0)
@@ -539,7 +593,7 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			stack = append(stack, proxy)
 		case opFunc:
 			data := ins.value.(*functionData)
-			stack = append(stack, &object.Fungsi{Name: data.name, Params: data.params, ParamSpecs: data.paramSpecs, Body: data.body, Env: env, File: v.currentFile(), Chunk: data})
+			stack = append(stack, &object.Fungsi{Name: data.name, Params: data.params, ParamSpecs: data.paramSpecs, Body: data.body, Env: env, File: v.currentFile(), Chunk: data, Static: data.static, Private: data.private, ReturnType: data.returnType})
 		case opClass:
 			data := ins.value.(*classData)
 			classValue, err := v.makeClass(ins.pos, data, env)
@@ -672,18 +726,37 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			}
 			resultValue := bodyResult
 			if bodyResult.err != nil && data.hasCatch {
-				caught := object.Value(object.Teks(bodyResult.err.Message))
-				if bodyResult.err.IsThrow {
-					caught = bodyResult.err.Thrown
+				err := bodyResult.err
+				caught := object.Value(object.Teks(err.Message))
+				if err.IsThrow {
+					caught = err.Thrown
 				}
 				if caught == nil {
 					caught = object.Kosong{}
 				}
-				catchEnv := object.NewEnclosedEnvironment(env)
-				if defineErr := catchEnv.Define(data.variable, caught); defineErr != nil {
-					return v.errorResult(ins.pos, "%s", defineErr.Error())
+				if len(data.catches) > 0 {
+					for _, clause := range data.catches {
+						matched, matchErr := v.matchCatch(clause.varPos, err, clause.typeName, env)
+						if matchErr != nil {
+							return result{err: matchErr}
+						}
+						if !matched {
+							continue
+						}
+						catchEnv := object.NewEnclosedEnvironment(env)
+						if defineErr := catchEnv.Define(clause.variable, caught); defineErr != nil {
+							return v.errorResult(ins.pos, "%s", defineErr.Error())
+						}
+						resultValue = v.runChunk(clause.chunk, catchEnv)
+						break
+					}
+				} else {
+					catchEnv := object.NewEnclosedEnvironment(env)
+					if defineErr := catchEnv.Define(data.variable, caught); defineErr != nil {
+						return v.errorResult(ins.pos, "%s", defineErr.Error())
+					}
+					resultValue = v.runChunk(data.catch, catchEnv)
 				}
-				resultValue = v.runChunk(data.catch, catchEnv)
 			}
 			if resultValue.err != nil && resultValue.err.IsExit {
 				return resultValue
@@ -698,6 +771,23 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 				return resultValue
 			}
 			stack = append(stack, resultValue.value)
+		case opInterface:
+			data := ins.value.(*interfaceData)
+			iface := object.NewInterface(data.name)
+			for _, method := range data.methods {
+				iface.AddMethod(method)
+			}
+			if err := env.Define(data.name, iface); err != nil {
+				return v.errorResult(ins.pos, "%s", err.Error())
+			}
+			stack = append(stack, nil)
+		case opEnum:
+			data := ins.value.(*enumData)
+			enum := object.NewEnumType(data.name, data.members)
+			if err := env.Define(data.name, enum); err != nil {
+				return v.errorResult(ins.pos, "%s", err.Error())
+			}
+			stack = append(stack, nil)
 		case opInterp:
 			values := popValues(&stack, ins.a)
 			var b strings.Builder
@@ -758,13 +848,20 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 		case opCompoundField:
 			data := ins.value.(*compoundData)
 			receiver := peekValue(stack, 0)
-			instance, ok := receiver.(*object.Instans)
-			if !ok {
-				return v.errorResult(data.targetPos, "tidak dapat mengatur field '%s' pada nilai bertipe %s", data.field, typeLabel(receiver))
+			if err := v.checkSetFieldReceiver(data.targetPos, receiver, data.field); err != nil {
+				return result{err: err}
 			}
-			oldValue, exists := instance.Fields[data.field]
-			if !exists {
-				return v.errorResult(data.targetPos, "field '%s' tidak ditemukan pada instans %s", data.field, instanceClass(instance))
+			var oldValue object.Value
+			switch target := receiver.(type) {
+			case *object.Instans:
+				value, exists := target.Fields[data.field]
+				if !exists {
+					return v.errorResult(data.targetPos, "field '%s' tidak ditemukan pada instans %s", data.field, instanceClass(target))
+				}
+				oldValue = value
+			case *object.Kelas:
+				value, _ := target.LookupStaticField(data.field)
+				oldValue = value
 			}
 			rhsResult := v.runChunk(data.rhs, env)
 			if rhsResult.err != nil || rhsResult.flow != flowNormal {
@@ -774,7 +871,9 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			if err, isErr := value.(*evaluator.RuntimeError); isErr {
 				return result{err: err}
 			}
-			instance.Fields[data.field] = value
+			if err := v.setFieldValue(data.targetPos, receiver, data.field, value, env); err != nil {
+				return result{err: err}
+			}
 			popValue(&stack)
 			stack = append(stack, nil)
 		case opCompoundIndex:
@@ -833,7 +932,13 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			runtimeErr.IsThrow = true
 			return result{err: runtimeErr}
 		case opReturn:
-			return result{value: popValue(&stack), flow: flowReturn}
+			value := popValue(&stack)
+			if returnType := v.currentReturnType(); returnType != "" {
+				if err := v.checkType(ins.pos, value, returnType, env); err != nil {
+					return result{err: err}
+				}
+			}
+			return result{value: value, flow: flowReturn}
 		case opBreak:
 			return result{flow: flowBreak}
 		case opContinue:
@@ -943,6 +1048,9 @@ func (v *VM) callFunctionNamed(pos position, fn *object.Fungsi, args []object.Va
 			return v.errorResult(pos, "fungsi '%s' tidak memiliki badan", fn.Name)
 		}
 		data = compileFunction(fn.Name, fn.Params, fn.ParamSpecs, fn.Body)
+		data.returnType = fn.ReturnType
+		data.static = fn.Static
+		data.private = fn.Private
 	}
 	callFile := v.currentFile()
 	kind, name := functionName(fn)
@@ -951,7 +1059,7 @@ func (v *VM) callFunctionNamed(pos position, fn *object.Fungsi, args []object.Va
 		fnFile = callFile
 	}
 	v.callDepth++
-	v.pushFrame(frame{kind: kind, name: name, file: fnFile, callFile: callFile, callLine: pos.line})
+	v.pushFrame(frame{kind: kind, name: name, file: fnFile, callFile: callFile, callLine: pos.line, owner: fn.Owner, returnType: fn.ReturnType})
 	defer func() {
 		v.popFrame()
 		v.callDepth--
@@ -981,6 +1089,11 @@ func (v *VM) callFunctionNamed(pos position, fn *object.Fungsi, args []object.Va
 	if callResult.flow != flowNormal {
 		return v.errorResult(pos, "alur kontrol tidak valid di dalam fungsi")
 	}
+	if fn.ReturnType != "" && fn.ReturnType != "Kosong" {
+		if err := v.checkType(pos, object.Kosong{}, fn.ReturnType, callEnv); err != nil {
+			return result{err: err}
+		}
+	}
 	return result{value: object.Kosong{}}
 }
 
@@ -992,7 +1105,7 @@ func vmSimpleParams(fn *object.Fungsi) bool {
 		return false
 	}
 	for _, spec := range fn.ParamSpecs {
-		if spec.Default != nil || spec.Variadic {
+		if spec.Default != nil || spec.Variadic || spec.TypeName != "" {
 			return false
 		}
 	}
@@ -1067,20 +1180,20 @@ func (v *VM) bindParams(pos position, fn *object.Fungsi, data *functionData, arg
 			if i < len(positional) {
 				rest = append(rest, positional[i:]...)
 			}
-			if err := callEnv.Define(spec.Name.Value, object.NewDaftar(rest...)); err != nil {
-				return v.newError(positionOf(spec.Name), "%s", err.Error())
+			if err := v.bindParamValue(pos, spec, object.NewDaftar(rest...), callEnv); err != nil {
+				return err
 			}
 			continue
 		}
 		if value, ok := named[spec.Name.Value]; ok {
-			if err := callEnv.Define(spec.Name.Value, value); err != nil {
-				return v.newError(positionOf(spec.Name), "%s", err.Error())
+			if err := v.bindParamValue(pos, spec, value, callEnv); err != nil {
+				return err
 			}
 			continue
 		}
 		if i < len(positional) {
-			if err := callEnv.Define(spec.Name.Value, positional[i]); err != nil {
-				return v.newError(positionOf(spec.Name), "%s", err.Error())
+			if err := v.bindParamValue(pos, spec, positional[i], callEnv); err != nil {
+				return err
 			}
 			continue
 		}
@@ -1100,8 +1213,8 @@ func (v *VM) bindParams(pos position, fn *object.Fungsi, data *functionData, arg
 				}
 				return v.newError(pos, "alur kontrol tidak valid di dalam nilai default")
 			}
-			if err := callEnv.Define(spec.Name.Value, defaultResult.value); err != nil {
-				return v.newError(positionOf(spec.Name), "%s", err.Error())
+			if err := v.bindParamValue(pos, spec, defaultResult.value, callEnv); err != nil {
+				return err
 			}
 			continue
 		}
@@ -1231,6 +1344,12 @@ func (v *VM) makeClass(pos position, data *classData, env *object.Environment) (
 		}
 		value, ok := env.Get(data.parent)
 		if !ok {
+			if class := object.BuiltinErrorClass(data.parent); class != nil {
+				value = class
+				ok = true
+			}
+		}
+		if !ok {
 			return nil, v.newError(parentPos, "kelas induk '%s' belum dideklarasikan", data.parent)
 		}
 		var isClass bool
@@ -1258,21 +1377,70 @@ func (v *VM) makeClass(pos position, data *classData, env *object.Environment) (
 	methods := make(map[string]*object.Fungsi, len(data.methods))
 	for _, name := range data.methodOrder {
 		method := data.methods[name]
-		methods[name] = &object.Fungsi{Name: name, Params: method.params, ParamSpecs: method.paramSpecs, Body: method.body, Env: env, File: v.currentFile(), Chunk: method}
+		methods[name] = &object.Fungsi{Name: name, Params: method.params, ParamSpecs: method.paramSpecs, Body: method.body, Env: env, File: v.currentFile(), Chunk: method, Static: method.static, Private: method.private, ReturnType: method.returnType}
 	}
-	return object.NewKelasWithMixins(data.name, parent, mixins, methods), nil
+	staticMethods := make(map[string]*object.Fungsi, len(data.staticMethods))
+	for _, name := range data.staticMethodOrder {
+		method := data.staticMethods[name]
+		staticMethods[name] = &object.Fungsi{Name: name, Params: method.params, ParamSpecs: method.paramSpecs, Body: method.body, Env: env, File: v.currentFile(), Chunk: method, Static: method.static, Private: method.private, ReturnType: method.returnType}
+	}
+	kelas := object.NewKelasWithMixins(data.name, parent, mixins, methods)
+	kelas.StaticMethods = staticMethods
+	for _, method := range staticMethods {
+		method.Owner = kelas
+	}
+	for _, field := range data.fields {
+		if field.static {
+			kelas.StaticFields[field.name] = object.Kosong{}
+			if field.typeName != "" {
+				kelas.StaticFieldTypes[field.name] = field.typeName
+			}
+			if field.private {
+				kelas.StaticPrivate[field.name] = true
+			}
+			continue
+		}
+		kelas.InstanceFields = append(kelas.InstanceFields, field.name)
+		if field.typeName != "" {
+			kelas.FieldTypes[field.name] = field.typeName
+		}
+		if field.private {
+			kelas.PrivateFields[field.name] = true
+		}
+	}
+	return kelas, nil
 }
 
 func (v *VM) resolveFieldCall(pos position, receiver object.Value, field string) (object.Value, *evaluator.RuntimeError) {
 	switch value := receiver.(type) {
 	case *object.Instans:
 		if fieldValue, exists := value.Fields[field]; exists {
+			if owner := value.Kelas.PrivateFieldOwner(field); owner != nil && v.currentOwnerClass() != owner {
+				return nil, v.newError(pos, "field '%s' bersifat privat pada kelas %s", field, owner.Name)
+			}
 			return fieldValue, nil
 		}
 		if method, found := value.LookupMethod(field); found {
+			if method.Private && v.currentOwnerClass() != method.Owner {
+				return nil, v.newError(pos, "metode '%s' bersifat privat pada kelas %s", field, method.Owner.Name)
+			}
 			return method, nil
 		}
 		return nil, v.newError(pos, "metode '%s' tidak ditemukan pada instans %s", field, instanceClass(value))
+	case *object.Kelas:
+		if fieldValue, exists := value.LookupStaticField(field); exists {
+			if owner := value.StaticPrivateOwner(field); owner != nil && v.currentOwnerClass() != owner {
+				return nil, v.newError(pos, "field '%s' bersifat privat pada kelas %s", field, owner.Name)
+			}
+			return fieldValue, nil
+		}
+		if method, found := value.LookupStaticMethod(field); found {
+			if method.Private && v.currentOwnerClass() != method.Owner {
+				return nil, v.newError(pos, "metode '%s' bersifat privat pada kelas %s", field, method.Owner.Name)
+			}
+			return method, nil
+		}
+		return nil, v.newError(pos, "kelas '%s' tidak memiliki '%s'", value.Name, field)
 	case *object.Modul:
 		export, found := value.Lookup(field)
 		if !found {
@@ -1294,12 +1462,37 @@ func (v *VM) getField(pos position, receiver object.Value, field string) (object
 	switch value := receiver.(type) {
 	case *object.Instans:
 		if fieldValue, ok := value.Fields[field]; ok {
+			if owner := value.Kelas.PrivateFieldOwner(field); owner != nil && v.currentOwnerClass() != owner {
+				return nil, v.newError(pos, "field '%s' bersifat privat pada kelas %s", field, owner.Name)
+			}
 			return fieldValue, nil
 		}
 		if method, ok := value.LookupMethod(field); ok {
+			if method.Private && v.currentOwnerClass() != method.Owner {
+				return nil, v.newError(pos, "metode '%s' bersifat privat pada kelas %s", field, method.Owner.Name)
+			}
 			return method, nil
 		}
 		return nil, v.newError(pos, "field atau metode '%s' tidak ditemukan pada instans %s", field, instanceClass(value))
+	case *object.Kelas:
+		if fieldValue, ok := value.LookupStaticField(field); ok {
+			if owner := value.StaticPrivateOwner(field); owner != nil && v.currentOwnerClass() != owner {
+				return nil, v.newError(pos, "field '%s' bersifat privat pada kelas %s", field, owner.Name)
+			}
+			return fieldValue, nil
+		}
+		if method, ok := value.LookupStaticMethod(field); ok {
+			if method.Private && v.currentOwnerClass() != method.Owner {
+				return nil, v.newError(pos, "metode '%s' bersifat privat pada kelas %s", field, method.Owner.Name)
+			}
+			return method, nil
+		}
+		return nil, v.newError(pos, "kelas '%s' tidak memiliki '%s'", value.Name, field)
+	case *object.EnumType:
+		if member, ok := value.LookupMember(field); ok {
+			return member, nil
+		}
+		return nil, v.newError(pos, "enum '%s' tidak memiliki anggota '%s'", value.Name, field)
 	case *object.Modul:
 		if fieldValue, ok := value.Lookup(field); ok {
 			return fieldValue, nil
@@ -1347,6 +1540,19 @@ func (v *VM) evalIndex(pos, indexPos position, container, index object.Value) (o
 			return nil, v.newError(indexPos, "indeks rentang %s di luar batas", object.Inspect(index))
 		}
 		return object.Angka(value), nil
+	case *object.EnumType:
+		number, ok := index.(object.Angka)
+		if !ok {
+			return nil, v.newError(indexPos, "indeks enum harus berupa Angka, bukan %s", typeLabel(index))
+		}
+		num := float64(number)
+		if math.IsNaN(num) || math.IsInf(num, 0) || math.Trunc(num) != num {
+			return nil, v.newError(indexPos, "indeks enum harus berupa bilangan bulat")
+		}
+		if num < 0 || num >= float64(len(collection.Members)) {
+			return nil, v.newError(indexPos, "indeks enum %s di luar batas", object.Inspect(index))
+		}
+		return collection.Members[int(num)], nil
 	default:
 		return nil, v.newError(pos, "tidak dapat mengindeks nilai bertipe %s", typeLabel(container))
 	}
@@ -1414,6 +1620,12 @@ func (v *VM) iterableValues(pos position, iterable object.Value) ([]object.Value
 		return value.Keys(), nil
 	case *object.Rentang:
 		return value.Values(), nil
+	case *object.EnumType:
+		values := make([]object.Value, len(value.Members))
+		for i, member := range value.Members {
+			values[i] = member
+		}
+		return values, nil
 	case object.Teks:
 		elements := make([]object.Value, 0, len([]rune(string(value))))
 		for _, r := range string(value) {

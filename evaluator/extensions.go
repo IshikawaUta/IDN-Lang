@@ -40,6 +40,11 @@ func (e *Evaluator) evalCompoundAssignStmt(stmt *ast.CompoundAssignStmt, env *ob
 		if isAbrupt(value) {
 			return value
 		}
+		if typeName, ok := env.TypeOf(target.Value); ok && typeName != "" {
+			if errValue := e.checkType(target, value, typeName, env); errValue != nil {
+				return errValue
+			}
+		}
 		if err := env.Set(target.Value, value); err != nil {
 			return e.newError(target, "%s", err.Error())
 		}
@@ -49,24 +54,56 @@ func (e *Evaluator) evalCompoundAssignStmt(stmt *ast.CompoundAssignStmt, env *ob
 		if isAbrupt(container) {
 			return container
 		}
-		instance, ok := container.(*object.Instans)
-		if !ok {
+		switch receiver := container.(type) {
+		case *object.Instans:
+			if owner := receiver.Kelas.PrivateFieldOwner(target.Field); owner != nil && e.currentOwnerClass() != owner {
+				return e.newError(target, "field '%s' bersifat privat pada kelas %s", target.Field, owner.Name)
+			}
+			oldValue, ok := receiver.Fields[target.Field]
+			if !ok {
+				return e.newError(target, "field '%s' tidak ditemukan pada instans %s", target.Field, instanceClass(receiver))
+			}
+			right := e.Eval(stmt.Value, env)
+			if isAbrupt(right) {
+				return right
+			}
+			value := e.evalCompoundValue(stmt, operator, oldValue, right)
+			if isAbrupt(value) {
+				return value
+			}
+			if typeName, ok := receiver.Kelas.FieldType(target.Field); ok {
+				if errValue := e.checkType(target, value, typeName, env); errValue != nil {
+					return errValue
+				}
+			}
+			receiver.Fields[target.Field] = value
+			return nil
+		case *object.Kelas:
+			if _, exists := receiver.LookupStaticField(target.Field); !exists {
+				return e.newError(target, "kelas '%s' tidak memiliki field '%s'", receiver.Name, target.Field)
+			}
+			if owner := receiver.StaticPrivateOwner(target.Field); owner != nil && e.currentOwnerClass() != owner {
+				return e.newError(target, "field '%s' bersifat privat pada kelas %s", target.Field, owner.Name)
+			}
+			oldValue, _ := receiver.LookupStaticField(target.Field)
+			right := e.Eval(stmt.Value, env)
+			if isAbrupt(right) {
+				return right
+			}
+			value := e.evalCompoundValue(stmt, operator, oldValue, right)
+			if isAbrupt(value) {
+				return value
+			}
+			if typeName, ok := receiver.StaticFieldType(target.Field); ok {
+				if errValue := e.checkType(target, value, typeName, env); errValue != nil {
+					return errValue
+				}
+			}
+			setStaticField(receiver, target.Field, value)
+			return nil
+		default:
 			return e.newError(target, "tidak dapat mengatur field '%s' pada nilai bertipe %s", target.Field, typeLabel(container))
 		}
-		oldValue, ok := instance.Fields[target.Field]
-		if !ok {
-			return e.newError(target, "field '%s' tidak ditemukan pada instans %s", target.Field, instanceClass(instance))
-		}
-		right := e.Eval(stmt.Value, env)
-		if isAbrupt(right) {
-			return right
-		}
-		value := e.evalCompoundValue(stmt, operator, oldValue, right)
-		if isAbrupt(value) {
-			return value
-		}
-		instance.Fields[target.Field] = value
-		return nil
 	case *ast.IndexExpr:
 		container := e.Eval(target.Left, env)
 		if isAbrupt(container) {

@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 24 selesai (tag v2.4.0 belum dibuat); Fase 25 belum dimulai
+- **Status:** Fase 25 selesai (tag v2.5.0 belum dibuat); Fase 26 belum dimulai
 
 ## Tujuan dan Batasan
 
@@ -91,12 +91,12 @@ Berkas: `evaluator/benchmark_test.go`, `vm/benchmark_test.go`, `.github/workflow
 - [x] 24.8 `kripto` dasar: hash dan acak yang aman.
 
 ## Fase 25: Tipe dan OOP (v2.5)
-- [ ] 25.1 Anotasi tipe opsional untuk variabel, parameter, dan nilai kembalian.
-- [ ] 25.2 Perintah `idn cek` untuk pemeriksaan tipe statis.
-- [ ] 25.3 `antarmuka` (interface).
-- [ ] 25.4 Anggota statis dan anggota privat.
-- [ ] 25.5 `enum`.
-- [ ] 25.6 Hierarki error: kelas error bawaan dan `tangkap` berdasarkan tipe.
+- [x] 25.1 Anotasi tipe opsional untuk variabel, parameter, dan nilai kembalian.
+- [x] 25.2 Perintah `idn cek` untuk pemeriksaan tipe statis.
+- [x] 25.3 `antarmuka` (interface).
+- [x] 25.4 Anggota statis dan anggota privat.
+- [x] 25.5 `enum`.
+- [x] 25.6 Hierarki error: kelas error bawaan dan `tangkap` berdasarkan tipe.
 
 ## Fase 26: Perubahan Mayor dan Konkurensi (v3.0)
 - [ ] 26.1 Tipe bilangan bulat terpisah (*breaking change*).

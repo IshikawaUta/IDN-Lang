@@ -1,7 +1,7 @@
 # Proposal Fase 25: Tipe dan OOP (v2.5)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Menunggu persetujuan pengguna
+- **Status:** Disetujui pengguna; diimplementasikan pada Fase 25
 - **Baseline:** v2.4.0 (`c6c4b69`)
 - **Ruang lingkup:** Fase 25 saja; fitur aditif dan tidak ada breaking change untuk program v2 yang valid.
 

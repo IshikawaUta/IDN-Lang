@@ -43,6 +43,7 @@ idn run halo.idn
 | `kompatibel_v2.idn` | Contoh program yang tetap kompatibel di IDN v2.0.0 |
 | `kenyamanan_sintaks.idn` | Operator gabungan, interpolasi, parameter default/bernama/variadik, `akhirnya`, `rentang`, destrukturisasi, dan `pilih`/`kasus` |
 | `pustaka_standar.idn` | Modul standar `json`, `path`, `regex`, `kripto`, `sistem`, dan `uji` |
+| `tipe_oop.idn` | Anotasi tipe, antarmuka, enum, anggota statis/privat, dan `tangkap` bertipe |
 | `modul/main.idn` | Impor modul lokal `./bantu` |
 | `paket/` | Proyek package manager dengan dependensi `path:` |
 

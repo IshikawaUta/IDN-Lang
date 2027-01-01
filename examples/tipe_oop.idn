@@ -1,0 +1,36 @@
+var x: Angka = 2
+cetak(x)
+
+antarmuka BisaBicara {
+    fungsi bicara(): Teks
+}
+kelas Orang {
+    fungsi bicara(): Teks { kembalikan "hai" }
+}
+fungsi sapa(p: BisaBicara): Teks {
+    kembalikan p.bicara()
+}
+cetak(sapa(baru Orang()))
+
+enum Warna { MERAH, HIJAU, BIRU }
+cetak(Warna.MERAH, Warna[1], tipe(Warna))
+
+kelas Hitung {
+    privat nilai: Angka
+    privat fungsi rahasia(): Angka { kembalikan 1 }
+    statis fungsi tambah(a: Angka, b: Angka): Angka { kembalikan a + b }
+    statis versi: Teks
+    fungsi init(v: Angka) { diri.nilai = v }
+    fungsi hasil(): Angka { kembalikan diri.nilai + diri.rahasia() }
+}
+var h = baru Hitung(3)
+Hitung.versi = "1"
+cetak(Hitung.tambah(2, 3), h.hasil(), Hitung.versi)
+
+coba {
+    cetak(1 / 0)
+} tangkap (e: KesalahanTipe) {
+    cetak("tipe")
+} tangkap (e: KesalahanNilai) {
+    cetak("nilai:", e)
+}

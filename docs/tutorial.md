@@ -320,7 +320,7 @@ idn run main.idn
 
 ## 13. Migrasi ke IDN v2
 
-IDN v2.4.0 mempertahankan kompatibilitas bahasa serta skema `idn.toml`/`idn.lock` v1; fitur v2.3 dan v2.4 bersifat aditif. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
+IDN v2.5.0 mempertahankan kompatibilitas bahasa serta skema `idn.toml`/`idn.lock` v1; fitur v2.3, v2.4, dan v2.5 bersifat aditif. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
 
 ```bash
 idn migrasi --check .
@@ -407,7 +407,28 @@ fungsi uji_jumlah() { uji.sama(1 + 1, 2) }
 
 Jalankan `idn test`. Modul `berkas`, `path`, `sistem`, dan `http` juga tersedia; lihat [`docs/bahasa.md`](bahasa.md) dan [`docs/cli.md`](cli.md).
 
-## 16. Lanjut Membaca
+## 16. Tipe dan OOP (v2.5)
+
+```idn
+var x: Angka = 2
+fungsi tambah(a: Angka, b: Angka = 1): Angka { kembalikan a + b }
+
+antarmuka BisaBicara { fungsi bicara(): Teks }
+kelas Orang { fungsi bicara(): Teks { kembalikan "hai" } }
+fungsi sapa(p: BisaBicara): Teks { kembalikan p.bicara() }
+
+enum Warna { MERAH, HIJAU }
+
+kelas Hitung {
+    privat nilai: Angka
+    statis fungsi ganda(a: Angka): Angka { kembalikan a * 2 }
+    fungsi init(v: Angka) { diri.nilai = v }
+}
+```
+
+Jalankan `idn cek program.idn` untuk pemeriksaan statis. Error runtime dapat ditangkap berdasarkan tipe: `coba { 1 / 0 } tangkap (e: KesalahanNilai) { cetak(e) }`.
+
+## 17. Lanjut Membaca
 
 - `docs/instalasi.md` untuk instalasi dari rilis, installer Windows, checksum, dan build dari sumber.
 - `docs/cli.md` untuk referensi lengkap seluruh perintah CLI, REPL, debugger, formatter, VM, dan LSP.

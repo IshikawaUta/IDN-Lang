@@ -22,6 +22,17 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp` dengan sinkronisasi dokumen inkremental serta document symbol.
 - Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
 
+## Fitur v2.5.0
+
+IDN **v2.5.0** menambahkan tipe dan OOP lanjutan tanpa breaking change untuk program v2 yang valid:
+
+- Anotasi tipe opsional untuk variabel, parameter, nilai kembalian, dan field dengan pemeriksaan runtime.
+- Perintah `idn cek` untuk pemeriksaan statis sintaks, anotasi tipe, impor lokal, dan parameter duplikat.
+- `antarmuka` struktural dengan `fungsi` bertanda tangan tanpa badan.
+- Anggota `statis` dan `privat` pada kelas (termasuk `privat statis`).
+- Tipe `enum` dengan anggota bernama, `panjang`, indeks, dan iterasi.
+- Hierarki kelas error bawaan (`Kesalahan`, `KesalahanTipe`, `KesalahanNilai`, `KesalahanIndex`, `KesalahanArgumen`, `KesalahanIzin`, `KesalahanBerkas`, `KesalahanJaringan`) dan `tangkap (e: TipeError)`.
+
 ## Fitur v2.4.0
 
 IDN **v2.4.0** memperluas pustaka standar tanpa breaking change sintaks bahasa:
@@ -77,7 +88,7 @@ Fitur transisi v2:
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.4.0). Windows juga tersedia installer `idn_2.4.0_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.5.0). Windows juga tersedia installer `idn_2.5.0_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -105,6 +116,7 @@ Atau gunakan `make build`.
 ./bin/idn migrasi --check .
 ./bin/idn migrasi .
 ./bin/idn test
+./bin/idn cek examples/tipe_oop.idn
 ./bin/idn version
 ```
 
@@ -202,6 +214,10 @@ go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m
 ```
 
 Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`. Golden konformansi berada di `examples/testdata/golden/`; contoh baru tanpa golden akan menggagalkan test.
+
+## Rilis v2.5.0
+
+IDN **v2.5.0** dirilis pada 1 Januari 2027 dengan anotasi tipe dinamis, `idn cek`, `antarmuka`, anggota statis/privat, `enum`, serta hierarki error dan `tangkap` bertipe. Tidak ada breaking change untuk program v2 yang valid. Aset rilis memakai nama `idn_2.5.0_*`.
 
 ## Rilis v2.4.0
 

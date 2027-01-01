@@ -49,16 +49,18 @@ func (p *Program) Pos() (line, col int) {
 
 type VarStmt struct {
 	Base
-	Name  *Identifier
-	Value Expression
+	Name     *Identifier
+	TypeName string
+	Value    Expression
 }
 
 func (*VarStmt) statementNode() {}
 
 type ConstStmt struct {
 	Base
-	Name  *Identifier
-	Value Expression
+	Name     *Identifier
+	TypeName string
+	Value    Expression
 }
 
 func (*ConstStmt) statementNode() {}
@@ -122,6 +124,9 @@ type FuncStmt struct {
 	Params     []*Identifier
 	ParamSpecs []*Param
 	Body       *BlockStmt
+	Static     bool
+	Private    bool
+	ReturnType string
 }
 
 func (*FuncStmt) statementNode() {}
@@ -132,6 +137,7 @@ type ClassStmt struct {
 	Parent  *Identifier
 	Mixins  []*Identifier
 	Methods []*FuncStmt
+	Fields  []*FieldDecl
 }
 
 func (*ClassStmt) statementNode() {}
@@ -141,6 +147,7 @@ type TryStmt struct {
 	Body     *BlockStmt
 	CatchVar *Identifier
 	Catch    *BlockStmt
+	Catches  []*CatchClause
 	Finally  *BlockStmt
 }
 
@@ -283,6 +290,7 @@ type FuncLit struct {
 	Params     []*Identifier
 	ParamSpecs []*Param
 	Body       *BlockStmt
+	ReturnType string
 }
 
 func (*FuncLit) expressionNode() {}

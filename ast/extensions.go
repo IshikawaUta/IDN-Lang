@@ -2,6 +2,7 @@ package ast
 
 type Param struct {
 	Name     *Identifier
+	TypeName string
 	Default  Expression
 	Variadic bool
 }

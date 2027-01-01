@@ -46,10 +46,10 @@ func compileStatement(code *chunk, node ast.Statement) {
 	switch stmt := node.(type) {
 	case *ast.VarStmt:
 		compileExpression(code, stmt.Value)
-		code.emit(opDefine, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
+		code.emit(opDefine, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, typeValue(stmt.TypeName))
 	case *ast.ConstStmt:
 		compileExpression(code, stmt.Value)
-		code.emit(opDefineConst, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
+		code.emit(opDefineConst, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, typeValue(stmt.TypeName))
 	case *ast.AssignStmt:
 		compileAssignment(code, stmt)
 	case *ast.CompoundAssignStmt:
@@ -85,8 +85,36 @@ func compileStatement(code *chunk, node ast.Statement) {
 		code.emit(opReturn, pos, 0, 0, nil)
 	case *ast.FuncStmt:
 		data := compileFunction(stmt.Name.Value, stmt.Params, stmt.ParamSpecs, stmt.Body)
+		data.returnType = stmt.ReturnType
+		data.static = stmt.Static
+		data.private = stmt.Private
 		code.emit(opFunc, pos, 0, 0, data)
 		code.emit(opDefine, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
+	case *ast.InterfaceStmt:
+		data := &interfaceData{name: stmt.Name.Value}
+		for _, method := range stmt.Methods {
+			arity := len(method.Params)
+			if len(method.ParamSpecs) > 0 {
+				arity = len(method.ParamSpecs)
+			}
+			paramTypes := make([]string, arity)
+			for i := 0; i < arity && i < len(method.ParamSpecs); i++ {
+				paramTypes[i] = method.ParamSpecs[i].TypeName
+			}
+			data.methods = append(data.methods, object.InterfaceMethod{
+				Name:       method.Name.Value,
+				Arity:      arity,
+				ParamTypes: paramTypes,
+				ReturnType: method.ReturnType,
+			})
+		}
+		code.emit(opInterface, pos, 0, 0, data)
+	case *ast.EnumStmt:
+		members := make([]string, len(stmt.Members))
+		for i, member := range stmt.Members {
+			members[i] = member.Value
+		}
+		code.emit(opEnum, pos, 0, 0, &enumData{name: stmt.Name.Value, members: members})
 	case *ast.ClassStmt:
 		code.emit(opClass, pos, 0, 0, compileClass(stmt))
 		code.emit(opDefine, positionOf(stmt.Name), code.addName(stmt.Name.Value), 0, nil)
@@ -168,7 +196,21 @@ func compileTry(code *chunk, stmt *ast.TryStmt) {
 	if stmt.Body != nil {
 		compileStatements(data.body, stmt.Body.Statements)
 	}
-	if stmt.Catch != nil {
+	if len(stmt.Catches) > 0 {
+		for _, clause := range stmt.Catches {
+			chunk := &chunk{}
+			if clause.Body != nil {
+				compileStatements(chunk, clause.Body.Statements)
+			}
+			variable := ""
+			if clause.Var != nil {
+				variable = clause.Var.Value
+			}
+			varPos := positionOf(clause.Var)
+			data.catches = append(data.catches, tryCatchData{variable: variable, typeName: clause.TypeName, varPos: varPos, chunk: chunk})
+		}
+		data.hasCatch = true
+	} else if stmt.Catch != nil {
 		data.hasCatch = true
 		compileStatements(data.catch, stmt.Catch.Statements)
 	}
@@ -181,10 +223,20 @@ func compileTry(code *chunk, stmt *ast.TryStmt) {
 
 func compileClass(stmt *ast.ClassStmt) *classData {
 	data := &classData{
-		name:        stmt.Name.Value,
-		mixins:      make([]namedPosition, 0, len(stmt.Mixins)),
-		methods:     make(map[string]*functionData, len(stmt.Methods)),
-		methodOrder: make([]string, 0, len(stmt.Methods)),
+		name:              stmt.Name.Value,
+		mixins:            make([]namedPosition, 0, len(stmt.Mixins)),
+		methods:           make(map[string]*functionData, len(stmt.Methods)),
+		methodOrder:       make([]string, 0, len(stmt.Methods)),
+		staticMethods:     make(map[string]*functionData),
+		staticMethodOrder: make([]string, 0),
+	}
+	for _, field := range stmt.Fields {
+		data.fields = append(data.fields, fieldData{
+			name:     field.Name.Value,
+			typeName: field.TypeName,
+			static:   field.Static,
+			private:  field.Private,
+		})
 	}
 	if stmt.Parent != nil {
 		data.parent = stmt.Parent.Value
@@ -196,8 +248,17 @@ func compileClass(stmt *ast.ClassStmt) *classData {
 	}
 	for _, method := range stmt.Methods {
 		name := method.Name.Value
-		data.methods[name] = compileFunction(name, method.Params, method.ParamSpecs, method.Body)
-		data.methodOrder = append(data.methodOrder, name)
+		compiled := compileFunction(name, method.Params, method.ParamSpecs, method.Body)
+		compiled.returnType = method.ReturnType
+		compiled.static = method.Static
+		compiled.private = method.Private
+		if method.Static {
+			data.staticMethods[name] = compiled
+			data.staticMethodOrder = append(data.staticMethodOrder, name)
+		} else {
+			data.methods[name] = compiled
+			data.methodOrder = append(data.methodOrder, name)
+		}
 	}
 	return data
 }
@@ -290,7 +351,9 @@ func compileExpression(code *chunk, node ast.Expression) {
 		}
 		code.emit(opNew, pos, len(expr.Args), 0, argNamesValue(expr.ArgNames))
 	case *ast.FuncLit:
-		code.emit(opFunc, pos, 0, 0, compileFunction("", expr.Params, expr.ParamSpecs, expr.Body))
+		data := compileFunction("", expr.Params, expr.ParamSpecs, expr.Body)
+		data.returnType = expr.ReturnType
+		code.emit(opFunc, pos, 0, 0, data)
 	case *ast.SelfExpr:
 		code.emit(opSelf, pos, 0, 0, nil)
 	case *ast.SuperExpr:

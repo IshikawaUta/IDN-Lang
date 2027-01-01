@@ -123,7 +123,7 @@ func (e *Evaluator) currentFile() string {
 	return e.filename
 }
 
-func (e *Evaluator) pushFrame(frame callFrame) {
+func (e *Evaluator) pushFrame(frame callFrame) { //nolint:gocritic // frame diteruskan sebagai nilai
 	e.stack = append(e.stack, frame)
 }
 
@@ -159,12 +159,14 @@ func (e *Evaluator) newError(node ast.Node, format string, args ...any) *Runtime
 		line, col = node.Pos()
 	}
 	file := e.currentFile()
+	message := fmt.Sprintf(format, args...)
 	return &RuntimeError{
-		Filename: file,
-		Line:     line,
-		Col:      col,
-		Message:  fmt.Sprintf(format, args...),
-		Stack:    e.captureStack(file, line),
+		Filename:   file,
+		Line:       line,
+		Col:        col,
+		Message:    message,
+		ErrorClass: object.ClassifyErrorMessage(message),
+		Stack:      e.captureStack(file, line),
 	}
 }
 
@@ -205,6 +207,10 @@ func (e *Evaluator) Eval(node ast.Node, env *object.Environment) object.Value {
 		return e.evalFuncStmt(n, env)
 	case *ast.ClassStmt:
 		return e.evalClassStmt(n, env)
+	case *ast.InterfaceStmt:
+		return e.evalInterfaceStmt(n, env)
+	case *ast.EnumStmt:
+		return e.evalEnumStmt(n, env)
 	case *ast.TryStmt:
 		return e.evalTryStmt(n, env)
 	case *ast.SwitchStmt:
@@ -298,7 +304,12 @@ func (e *Evaluator) evalVarStmt(stmt *ast.VarStmt, env *object.Environment) obje
 	if isAbrupt(value) {
 		return value
 	}
-	if err := env.Define(stmt.Name.Value, value); err != nil {
+	if stmt.TypeName != "" {
+		if errValue := e.checkType(stmt.Name, value, stmt.TypeName, env); errValue != nil {
+			return errValue
+		}
+	}
+	if err := env.DefineTyped(stmt.Name.Value, value, stmt.TypeName); err != nil {
 		return e.newError(stmt.Name, "%s", err.Error())
 	}
 	return nil
@@ -309,7 +320,12 @@ func (e *Evaluator) evalConstStmt(stmt *ast.ConstStmt, env *object.Environment) 
 	if isAbrupt(value) {
 		return value
 	}
-	if err := env.DefineConst(stmt.Name.Value, value); err != nil {
+	if stmt.TypeName != "" {
+		if errValue := e.checkType(stmt.Name, value, stmt.TypeName, env); errValue != nil {
+			return errValue
+		}
+	}
+	if err := env.DefineConstTyped(stmt.Name.Value, value, stmt.TypeName); err != nil {
 		return e.newError(stmt.Name, "%s", err.Error())
 	}
 	return nil
@@ -322,6 +338,11 @@ func (e *Evaluator) evalAssignStmt(stmt *ast.AssignStmt, env *object.Environment
 		if isAbrupt(value) {
 			return value
 		}
+		if typeName, ok := env.TypeOf(target.Value); ok && typeName != "" {
+			if errValue := e.checkType(target, value, typeName, env); errValue != nil {
+				return errValue
+			}
+		}
 		if err := env.Set(target.Value, value); err != nil {
 			return e.newError(target, "%s", err.Error())
 		}
@@ -331,16 +352,43 @@ func (e *Evaluator) evalAssignStmt(stmt *ast.AssignStmt, env *object.Environment
 		if isAbrupt(container) {
 			return container
 		}
-		instans, ok := container.(*object.Instans)
-		if !ok {
+		switch receiver := container.(type) {
+		case *object.Instans:
+			if owner := receiver.Kelas.PrivateFieldOwner(target.Field); owner != nil && e.currentOwnerClass() != owner {
+				return e.newError(target, "field '%s' bersifat privat pada kelas %s", target.Field, owner.Name)
+			}
+			value := e.Eval(stmt.Value, env)
+			if isAbrupt(value) {
+				return value
+			}
+			if typeName, ok := receiver.Kelas.FieldType(target.Field); ok {
+				if errValue := e.checkType(target, value, typeName, env); errValue != nil {
+					return errValue
+				}
+			}
+			receiver.Fields[target.Field] = value
+			return nil
+		case *object.Kelas:
+			if _, exists := receiver.LookupStaticField(target.Field); !exists {
+				return e.newError(target, "kelas '%s' tidak memiliki field '%s'", receiver.Name, target.Field)
+			}
+			if owner := receiver.StaticPrivateOwner(target.Field); owner != nil && e.currentOwnerClass() != owner {
+				return e.newError(target, "field '%s' bersifat privat pada kelas %s", target.Field, owner.Name)
+			}
+			value := e.Eval(stmt.Value, env)
+			if isAbrupt(value) {
+				return value
+			}
+			if typeName, ok := receiver.StaticFieldType(target.Field); ok {
+				if errValue := e.checkType(target, value, typeName, env); errValue != nil {
+					return errValue
+				}
+			}
+			setStaticField(receiver, target.Field, value)
+			return nil
+		default:
 			return e.newError(target, "tidak dapat mengatur field '%s' pada nilai bertipe %s", target.Field, typeLabel(container))
 		}
-		value := e.Eval(stmt.Value, env)
-		if isAbrupt(value) {
-			return value
-		}
-		instans.Fields[target.Field] = value
-		return nil
 	case *ast.IndexExpr:
 		return e.evalIndexAssign(target, stmt.Value, env)
 	default:
@@ -453,6 +501,10 @@ func (e *Evaluator) evalForStmt(stmt *ast.ForStmt, env *object.Environment) obje
 		}
 	case *object.Rentang:
 		return e.evalForRentang(stmt, iter, env)
+	case *object.EnumType:
+		for _, member := range iter.Members {
+			elements = append(elements, member)
+		}
 	default:
 		return e.newError(stmt.Iterable, "tidak dapat mengiterasi nilai bertipe %s", typeLabel(iterable))
 	}
@@ -485,12 +537,17 @@ func (e *Evaluator) evalForStmt(stmt *ast.ForStmt, env *object.Environment) obje
 }
 
 func (e *Evaluator) evalReturnStmt(stmt *ast.ReturnStmt, env *object.Environment) object.Value {
-	if stmt.Value == nil {
-		return &returnSignal{Value: object.Kosong{}}
+	value := object.Value(object.Kosong{})
+	if stmt.Value != nil {
+		value = e.Eval(stmt.Value, env)
+		if isAbrupt(value) {
+			return value
+		}
 	}
-	value := e.Eval(stmt.Value, env)
-	if isAbrupt(value) {
-		return value
+	if returnType := e.currentReturnType(); returnType != "" {
+		if errValue := e.checkType(stmt, value, returnType, env); errValue != nil {
+			return errValue
+		}
 	}
 	return &returnSignal{Value: value}
 }
@@ -503,6 +560,7 @@ func (e *Evaluator) evalFuncStmt(stmt *ast.FuncStmt, env *object.Environment) ob
 		Body:       stmt.Body,
 		Env:        env,
 		File:       e.currentFile(),
+		ReturnType: stmt.ReturnType,
 	}
 	if err := env.Define(stmt.Name.Value, fn); err != nil {
 		return e.newError(stmt.Name, "%s", err.Error())
@@ -517,87 +575,8 @@ func (e *Evaluator) evalFuncLit(node *ast.FuncLit, env *object.Environment) obje
 		Body:       node.Body,
 		Env:        env,
 		File:       e.currentFile(),
+		ReturnType: node.ReturnType,
 	}
-}
-
-func (e *Evaluator) evalClassStmt(stmt *ast.ClassStmt, env *object.Environment) object.Value {
-	var parent *object.Kelas
-	if stmt.Parent != nil {
-		parentValue, ok := env.Get(stmt.Parent.Value)
-		if !ok {
-			return e.newError(stmt.Parent, "kelas induk '%s' belum dideklarasikan", stmt.Parent.Value)
-		}
-		var isClass bool
-		parent, isClass = parentValue.(*object.Kelas)
-		if !isClass {
-			return e.newError(stmt.Parent, "kelas induk '%s' bukan kelas, melainkan %s", stmt.Parent.Value, typeLabel(parentValue))
-		}
-	}
-	methods := make(map[string]*object.Fungsi, len(stmt.Methods))
-	for _, methodStmt := range stmt.Methods {
-		methods[methodStmt.Name.Value] = &object.Fungsi{
-			Name:       methodStmt.Name.Value,
-			Params:     methodStmt.Params,
-			ParamSpecs: methodStmt.ParamSpecs,
-			Body:       methodStmt.Body,
-			Env:        env,
-			File:       e.currentFile(),
-		}
-	}
-	mixins := make([]*object.Kelas, 0, len(stmt.Mixins))
-	for _, mixinIdent := range stmt.Mixins {
-		mixinValue, ok := env.Get(mixinIdent.Value)
-		if !ok {
-			return e.newError(mixinIdent, "mixin '%s' belum dideklarasikan", mixinIdent.Value)
-		}
-		mixin, isClass := mixinValue.(*object.Kelas)
-		if !isClass {
-			return e.newError(mixinIdent, "mixin '%s' bukan kelas, melainkan %s", mixinIdent.Value, typeLabel(mixinValue))
-		}
-		mixins = append(mixins, mixin)
-	}
-	kelas := object.NewKelasWithMixins(stmt.Name.Value, parent, mixins, methods)
-	if err := env.Define(stmt.Name.Value, kelas); err != nil {
-		return e.newError(stmt.Name, "%s", err.Error())
-	}
-	return nil
-}
-
-func (e *Evaluator) evalTryStmt(stmt *ast.TryStmt, env *object.Environment) object.Value {
-	result := e.evalBlockStmt(stmt.Body, env)
-	if err := runtimeErrorOf(result); err != nil && err.IsExit {
-		return result
-	}
-	if err := runtimeErrorOf(result); err != nil && stmt.Catch != nil {
-		var caught object.Value
-		if err.IsThrow {
-			caught = err.Thrown
-		} else {
-			caught = object.Teks(err.Message)
-		}
-		if caught == nil {
-			caught = object.Kosong{}
-		}
-		catchEnv := object.NewEnclosedEnvironment(env)
-		if defineErr := catchEnv.Define(stmt.CatchVar.Value, caught); defineErr != nil {
-			result = e.newError(stmt.CatchVar, "%s", defineErr.Error())
-		} else {
-			result = e.evalStatements(stmt.Catch.Statements, catchEnv)
-		}
-	}
-	if err := runtimeErrorOf(result); err != nil && err.IsExit {
-		return result
-	}
-	if stmt.Finally != nil {
-		finallyResult := e.evalBlockStmt(stmt.Finally, env)
-		if finallyErr := runtimeErrorOf(finallyResult); finallyErr != nil {
-			return finallyResult
-		}
-		if isControlFlow(finallyResult) {
-			return finallyResult
-		}
-	}
-	return result
 }
 
 func (e *Evaluator) evalThrowStmt(stmt *ast.ThrowStmt, env *object.Environment) object.Value {
@@ -833,47 +812,6 @@ func compareStrings(operator, left, right string) bool {
 	}
 }
 
-func (e *Evaluator) evalCallExpr(node *ast.CallExpr, env *object.Environment) object.Value {
-	fieldNode, isFieldCall := node.Function.(*ast.FieldExpr)
-	if isFieldCall {
-		objectValue := e.Eval(fieldNode.Object, env)
-		if isAbrupt(objectValue) {
-			return objectValue
-		}
-		switch receiver := objectValue.(type) {
-		case *object.Instans:
-			var callable object.Value
-			if fieldValue, exists := receiver.Fields[fieldNode.Field]; exists {
-				callable = fieldValue
-			} else if method, found := receiver.LookupMethod(fieldNode.Field); found {
-				callable = method
-			} else {
-				return e.newError(fieldNode, "metode '%s' tidak ditemukan pada instans %s", fieldNode.Field, instanceClass(receiver))
-			}
-			return e.callWithArgsNamed(node, callable, node.Args, node.ArgNames, env)
-		case *object.Modul:
-			export, found := receiver.Lookup(fieldNode.Field)
-			if !found {
-				return e.newError(fieldNode, "modul '%s' tidak memiliki '%s'", receiver.Name, fieldNode.Field)
-			}
-			return e.callWithArgsNamed(node, export, node.Args, node.ArgNames, env)
-		case *superProxy:
-			method, found := receiver.parent.LookupMethod(fieldNode.Field)
-			if !found {
-				return e.newError(fieldNode, "metode '%s' tidak ditemukan pada kelas induk %s", fieldNode.Field, receiver.parent.Name)
-			}
-			return e.callWithArgsNamed(node, method.Bind(receiver.self), node.Args, node.ArgNames, env)
-		default:
-			return e.newError(fieldNode, "tidak dapat memanggil metode '%s' pada nilai bertipe %s", fieldNode.Field, typeLabel(objectValue))
-		}
-	}
-	callable := e.Eval(node.Function, env)
-	if isAbrupt(callable) {
-		return callable
-	}
-	return e.callWithArgsNamed(node, callable, node.Args, node.ArgNames, env)
-}
-
 func (e *Evaluator) callWithArgsNamed(node ast.Node, callable object.Value, argNodes []ast.Expression, names []string, env *object.Environment) object.Value {
 	args := make([]object.Value, 0, len(argNodes))
 	for _, argNode := range argNodes {
@@ -943,11 +881,13 @@ func (e *Evaluator) callFunctionNamed(node ast.Node, fn *object.Fungsi, args []o
 	}
 	e.callDepth++
 	e.pushFrame(callFrame{
-		kind:     kind,
-		name:     name,
-		file:     fnFile,
-		callFile: callFile,
-		callLine: callLine,
+		kind:       kind,
+		name:       name,
+		file:       fnFile,
+		callFile:   callFile,
+		callLine:   callLine,
+		owner:      fn.Owner,
+		returnType: fn.ReturnType,
 	})
 	defer func() {
 		e.popFrame()
@@ -978,6 +918,11 @@ func (e *Evaluator) callFunctionNamed(node ast.Node, fn *object.Fungsi, args []o
 	if isControlFlow(result) {
 		return e.newError(node, "alur kontrol tidak valid di dalam fungsi")
 	}
+	if fn.ReturnType != "" && fn.ReturnType != "Kosong" {
+		if errValue := e.checkType(node, object.Kosong{}, fn.ReturnType, callEnv); errValue != nil {
+			return errValue
+		}
+	}
 	return object.Kosong{}
 }
 
@@ -989,7 +934,7 @@ func simpleParams(fn *object.Fungsi) bool {
 		return false
 	}
 	for _, spec := range fn.ParamSpecs {
-		if spec.Default != nil || spec.Variadic {
+		if spec.Default != nil || spec.Variadic || spec.TypeName != "" {
 			return false
 		}
 	}
@@ -1061,20 +1006,20 @@ func (e *Evaluator) bindParams(node ast.Node, fn *object.Fungsi, args []object.V
 			if i < len(positional) {
 				rest = append(rest, positional[i:]...)
 			}
-			if err := callEnv.Define(spec.Name.Value, object.NewDaftar(rest...)); err != nil {
-				return e.newError(spec.Name, "%s", err.Error())
+			if errValue := e.bindParamValue(spec, object.NewDaftar(rest...), callEnv); errValue != nil {
+				return errValue
 			}
 			continue
 		}
 		if value, ok := named[spec.Name.Value]; ok {
-			if err := callEnv.Define(spec.Name.Value, value); err != nil {
-				return e.newError(spec.Name, "%s", err.Error())
+			if errValue := e.bindParamValue(spec, value, callEnv); errValue != nil {
+				return errValue
 			}
 			continue
 		}
 		if i < len(positional) {
-			if err := callEnv.Define(spec.Name.Value, positional[i]); err != nil {
-				return e.newError(spec.Name, "%s", err.Error())
+			if errValue := e.bindParamValue(spec, positional[i], callEnv); errValue != nil {
+				return errValue
 			}
 			continue
 		}
@@ -1083,8 +1028,8 @@ func (e *Evaluator) bindParams(node ast.Node, fn *object.Fungsi, args []object.V
 			if isAbrupt(value) {
 				return value
 			}
-			if err := callEnv.Define(spec.Name.Value, value); err != nil {
-				return e.newError(spec.Name, "%s", err.Error())
+			if errValue := e.bindParamValue(spec, value, callEnv); errValue != nil {
+				return errValue
 			}
 			continue
 		}
@@ -1163,6 +1108,19 @@ func (e *Evaluator) evalIndexExpr(node *ast.IndexExpr, env *object.Environment) 
 			return e.newError(node.Index, "indeks rentang %s di luar batas", object.Inspect(indexValue))
 		}
 		return object.Angka(value)
+	case *object.EnumType:
+		number, ok := indexValue.(object.Angka)
+		if !ok {
+			return e.newError(node.Index, "indeks enum harus berupa Angka, bukan %s", typeLabel(indexValue))
+		}
+		num := float64(number)
+		if math.IsNaN(num) || math.IsInf(num, 0) || math.Trunc(num) != num {
+			return e.newError(node.Index, "indeks enum harus berupa bilangan bulat")
+		}
+		if num < 0 || num >= float64(len(collection.Members)) {
+			return e.newError(node.Index, "indeks enum %s di luar batas", object.Inspect(indexValue))
+		}
+		return collection.Members[int(num)]
 	default:
 		return e.newError(node, "tidak dapat mengindeks nilai bertipe %s", typeLabel(container))
 	}
@@ -1181,36 +1139,6 @@ func (e *Evaluator) listIndex(list *object.Daftar, indexNode ast.Node, indexValu
 		return 0, e.newError(indexNode, "indeks daftar %s di luar batas", object.Inspect(indexValue))
 	}
 	return int(num), nil
-}
-
-func (e *Evaluator) evalFieldExpr(node *ast.FieldExpr, env *object.Environment) object.Value {
-	container := e.Eval(node.Object, env)
-	if isAbrupt(container) {
-		return container
-	}
-	switch receiver := container.(type) {
-	case *object.Instans:
-		if value, ok := receiver.Fields[node.Field]; ok {
-			return value
-		}
-		if method, ok := receiver.LookupMethod(node.Field); ok {
-			return method
-		}
-		return e.newError(node, "field atau metode '%s' tidak ditemukan pada instans %s", node.Field, instanceClass(receiver))
-	case *object.Modul:
-		if value, ok := receiver.Lookup(node.Field); ok {
-			return value
-		}
-		return e.newError(node, "modul '%s' tidak memiliki '%s'", receiver.Name, node.Field)
-	case *superProxy:
-		method, ok := receiver.parent.LookupMethod(node.Field)
-		if !ok {
-			return e.newError(node, "metode '%s' tidak ditemukan pada kelas induk %s", node.Field, receiver.parent.Name)
-		}
-		return method.Bind(receiver.self)
-	default:
-		return e.newError(node, "tidak dapat mengakses field '%s' pada nilai bertipe %s", node.Field, typeLabel(container))
-	}
 }
 
 func (e *Evaluator) evalNewExpr(node *ast.NewExpr, env *object.Environment) object.Value {

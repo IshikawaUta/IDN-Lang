@@ -338,6 +338,13 @@ func (p *Parser) parseParamsSpec() ([]*ast.Identifier, []*ast.Param) {
 		tok := p.advance()
 		ident := &ast.Identifier{Base: ast.Base{Token: tok}, Value: tok.Literal}
 		param := &ast.Param{Name: ident, Variadic: variadic}
+		if p.current().Type == token.COLON {
+			p.advance()
+			param.TypeName = p.parseTypeName()
+			if p.hasErrors() {
+				return nil, nil
+			}
+		}
 		p.skipNewlines()
 		switch {
 		case variadic:

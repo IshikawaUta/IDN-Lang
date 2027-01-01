@@ -47,7 +47,8 @@ func newRefleksiModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Co
 			if err != nil {
 				return nil, err
 			}
-			return object.Boolean(instance.Kelas.HasMethod(name)), nil
+			method, found := instance.Kelas.LookupMethod(name)
+			return object.Boolean(found && !method.Private && !method.Static), nil
 		}),
 		"field": builtin("field", func(args []object.Value) (object.Value, error) {
 			if err := arity("field", args, 1); err != nil {
@@ -59,6 +60,9 @@ func newRefleksiModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Co
 			}
 			names := make([]string, 0, len(instance.Fields))
 			for name := range instance.Fields {
+				if instance.Kelas.IsPrivateField(name) {
+					continue
+				}
 				names = append(names, name)
 			}
 			sort.Strings(names)
@@ -83,6 +87,9 @@ func newRefleksiModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Co
 			if name == "" {
 				return nil, errors.New("nama field tidak boleh kosong")
 			}
+			if instance.Kelas.IsPrivateField(name) {
+				return nil, errors.New("field '" + name + "' bersifat privat pada kelas " + instanceClassName(instance))
+			}
 			if instance.Fields == nil {
 				instance.Fields = make(map[string]object.Value)
 			}
@@ -104,6 +111,9 @@ func newRefleksiModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Co
 			method, found := instance.LookupMethod(name)
 			if !found {
 				return nil, errors.New("metode '" + name + "' tidak ditemukan pada instans " + instanceClassName(instance))
+			}
+			if method.Private {
+				return nil, errors.New("metode '" + name + "' bersifat privat pada kelas " + instanceClassName(instance))
 			}
 			if cfg.Call == nil {
 				return nil, errors.New("callback pemanggilan fungsi belum tersedia")

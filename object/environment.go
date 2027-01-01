@@ -9,6 +9,7 @@ type binding struct {
 	name     string
 	value    Value
 	constant bool
+	typeName string
 }
 
 type Environment struct {
@@ -89,6 +90,31 @@ func (e *Environment) DefineConst(name string, value Value) error {
 	}
 	e.addBinding(binding{name: name, value: value, constant: true})
 	return nil
+}
+
+func (e *Environment) DefineTyped(name string, value Value, typeName string) error {
+	if e.find(name) >= 0 {
+		return fmt.Errorf("variabel '%s' sudah dideklarasikan di scope ini", name) //nolint:misspell // istilah bahasa Indonesia
+	}
+	e.addBinding(binding{name: name, value: value, typeName: typeName})
+	return nil
+}
+
+func (e *Environment) DefineConstTyped(name string, value Value, typeName string) error {
+	if e.find(name) >= 0 {
+		return fmt.Errorf("konstanta '%s' sudah dideklarasikan di scope ini", name)
+	}
+	e.addBinding(binding{name: name, value: value, constant: true, typeName: typeName})
+	return nil
+}
+
+func (e *Environment) TypeOf(name string) (string, bool) {
+	for current := e; current != nil; current = current.Outer {
+		if position := current.find(name); position >= 0 {
+			return current.bindings[position].typeName, true
+		}
+	}
+	return "", false
 }
 
 func (e *Environment) Names() []string {

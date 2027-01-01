@@ -79,6 +79,7 @@ var conformanceCases = []conformanceCase{
 	{id: "kompatibel_v2.idn", source: "kompatibel_v2.idn"},
 	{id: "kenyamanan_sintaks.idn", source: "kenyamanan_sintaks.idn"},
 	{id: "pustaka_standar.idn", source: "pustaka_standar.idn"},
+	{id: "tipe_oop.idn", source: "tipe_oop.idn"},
 	{id: "modul/main.idn", source: "modul/main.idn"},
 	{id: "modul/bantu.idn", source: "modul/bantu.idn"},
 	{id: "paket/main.idn", source: "paket", packageProject: true},

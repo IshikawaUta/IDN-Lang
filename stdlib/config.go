@@ -125,6 +125,13 @@ func iterableArg(name string, args []object.Value, index int) (*object.Daftar, e
 	if rentang, ok := args[index].(*object.Rentang); ok {
 		return object.NewDaftar(rentang.Values()...), nil
 	}
+	if enum, ok := args[index].(*object.EnumType); ok {
+		values := make([]object.Value, len(enum.Members))
+		for i, member := range enum.Members {
+			values[i] = member
+		}
+		return object.NewDaftar(values...), nil
+	}
 	return nil, fmt.Errorf("argumen ke-%d fungsi '%s' harus bertipe Daftar atau Rentang, bukan %s", index+1, name, typeLabel(args[index]))
 }
 

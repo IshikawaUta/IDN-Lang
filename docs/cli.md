@@ -1,4 +1,4 @@
-# Referensi CLI IDN v2.4.0
+# Referensi CLI IDN v2.5.0
 
 Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, package manager, dan REPL.
 
@@ -6,7 +6,7 @@ Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, 
 Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|version> [argumen]
 ```
 
-`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v2.4.0`.
+`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v2.5.0`.
 
 Warna ANSI pada error (merah) dan hasil (hijau) hanya aktif jika stream tujuan adalah TTY dan variabel lingkungan `NO_COLOR` tidak diset. Error dan kesalahan penggunaan menghasilkan exit code non-nol.
 
@@ -113,7 +113,7 @@ Menjalankan server Language Server Protocol melalui stdin/stdout dengan framing 
 - Hover untuk keyword dan fungsi bawaan.
 - Completion untuk keyword dan fungsi bawaan.
 - `textDocument/documentSymbol` untuk fungsi, kelas, metode, variabel, dan konstanta di tingkat atas.
-- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"2.4.0"}`.
+- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"2.5.0"}`.
 
 ## `paket`
 
@@ -139,9 +139,9 @@ idn migrasi --check main.idn idn.toml
 Memeriksa dan memigrasikan berkas `.idn`, `idn.toml`, dan `idn.lock` ke format IDN v2. Tanpa path, direktori kerja saat ini diperiksa secara rekursif; direktori `.git`, `.idn`, dan `vendor` dilewati.
 
 - `--check` atau `-c` hanya memeriksa dan tidak mengubah berkas.
-- Untuk IDN v2.4.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
+- Untuk IDN v2.5.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
 - Berkas yang tidak didukung atau error validasi menghasilkan exit code `1`.
-- Perintah dapat dijalankan berulang (idempoten); pada v2.4.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
+- Perintah dapat dijalankan berulang (idempoten); pada v2.5.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
 - Lihat [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) untuk langkah migrasi lengkap, matriks kompatibilitas, dan daftar versi komponen.
 
 ## `test`
@@ -159,10 +159,19 @@ Menjalankan test IDN dengan evaluator. Tanpa path, direktori kerja saat ini dipi
 - Exit code `0` jika semua lulus; `1` jika ada kegagalan, error baca/parse, atau tidak ada berkas uji.
 - Modul `uji` menyediakan `sama`, `tidak_sama`, `benar`, `salah`, dan `gagal`.
 
+## `cek`
+
+```bash
+idn cek program.idn
+idn cek folder
+```
+
+Memeriksa berkas `.idn` secara statis tanpa mengeksekusi kode: sintaks, anotasi tipe yang tidak dikenal, impor lokal, dan parameter duplikat. Tanpa path, direktori kerja saat ini dipindai rekursif; direktori `.git`, `.idn`, dan `vendor` dilewati. Setiap kesalahan dicetak sebagai `Kesalahan Statis pada <berkas> baris X, kolom Y:` dan ringkasan `Diperiksa: N berkas, Kesalahan: M`; exit code `0` bila tidak ada kesalahan, `1` bila ada kesalahan atau berkas tidak ditemukan.
+
 ## Exit Code
 
 | Kode | Arti |
 |---|---|
 | `0` | Berhasil |
-| `1` | Kesalahan penggunaan, berkas tidak ditemukan, error sintaks/runtime, check format gagal, error LSP/paket, validasi migrasi gagal, atau test IDN gagal |
+| `1` | Kesalahan penggunaan, berkas tidak ditemukan, error sintaks/runtime, check format gagal, error LSP/paket, validasi migrasi gagal, test IDN gagal, atau pemeriksaan `idn cek` gagal |
 | `0..255` | Nilai `sistem.keluar(kode)` yang menghentikan program tanpa mencetak error |

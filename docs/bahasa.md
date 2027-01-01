@@ -30,7 +30,7 @@ impor benar salah kosong
 
 Keyword tersebut tidak dapat dipakai sebagai nama variabel, fungsi, parameter, kelas, atau modul.
 
-Mulai v2.3.0 ada keyword kontekstual `pilih`, `kasus`, dan `akhirnya`. Ketiganya tetap dapat dipakai sebagai identifier di luar posisi sintaksisnya; `lainnya` tetap keyword yang sudah ada dan dipakai sebagai cabang `pilih`. `rentang` adalah fungsi bawaan, bukan keyword.
+Mulai v2.3.0 ada keyword kontekstual `pilih`, `kasus`, dan `akhirnya`. Mulai v2.5.0 ada keyword kontekstual `antarmuka`, `enum`, `statis`, dan `privat`. Ketiganya tetap dapat dipakai sebagai identifier di luar posisi sintaksisnya; `lainnya` tetap keyword yang sudah ada dan dipakai sebagai cabang `pilih`. `rentang` adalah fungsi bawaan, bukan keyword.
 
 ## 3. Literal dan Tipe
 
@@ -276,6 +276,7 @@ coba {
 - Untuk error runtime bawaan, `e` berisi Teks pesan error.
 - Untuk `lempar`, `e` berisi nilai yang dilempar.
 - `lempar` yang tidak ditangkap menghentikan program dengan error runtime.
+- Mulai v2.5.0, `tangkap` dapat memeriksa tipe error: `tangkap (e: TipeError)`. Rantai `tangkap` dicocokkan berurutan; `tangkap (e)` tanpa tipe cocok untuk semua error. Untuk error runtime bawaan `e` tetap Teks pesan; untuk `lempar` nilai, `e` adalah nilai yang dilempar. Nilai `lempar` yang bukan instans kelas error hanya cocok dengan `tangkap` tanpa tipe.
 - Mulai v2.3.0, `coba` dapat memiliki blok `akhirnya` setelah `tangkap` atau tanpa `tangkap`. `akhirnya` selalu dijalankan saat blok `coba`/`tangkap` selesai, termasuk saat normal, `kembalikan`, `berhenti`, `lanjutkan`, atau error; error di `akhirnya` menggantikan error sebelumnya. `kembalikan`, `berhenti`, dan `lanjutkan` di dalam `akhirnya` ditolak sebagai error sintaks. Minimal satu dari `tangkap` atau `akhirnya` harus ada.
 
 Format error sintaks:
@@ -433,6 +434,76 @@ Kontrak fungsi dan modul bawaan di bagian ini dipertahankan dan diperluas pada I
 
 `stdlib.Config.Permissions` dapat membatasi akses `Berkas`, `Jaringan`, `Lingkungan`, dan `Keluar`. Nilai `nil` (default CLI) mengizinkan semuanya agar program lama tetap berjalan. Pelanggaran izin menghasilkan error runtime `akses <jenis> tidak diizinkan oleh kebijakan izin`; `sistem.keluar` yang diizinkan tidak dapat ditangkap.
 
+## 12.1 Tipe dan OOP (v2.5)
+
+### Anotasi Tipe
+
+```idn
+var x: Angka = 1
+tetap nama: Teks = "IDN"
+fungsi tambah(a: Angka, b: Angka = 1): Angka { kembalikan a + b }
+kelas Titik { nilai: Angka }
+```
+
+- Tipe yang dikenali: `Angka`, `Teks`, `Boolean`, `Kosong`, `Daftar`, `Peta`, `Fungsi`, `Kelas`, `Instans`, `Modul`, `Rentang`, `Enum`, `Antarmuka`, kelas/antarmuka/enum yang dideklarasikan, dan kelas error bawaan.
+- Anotasi bersifat opsional. Pemeriksaan dilakukan saat runtime pada deklarasi variabel/konstanta, assignment variabel/field, parameter (termasuk default/variadik), dan nilai kembalian. Pelanggaran menghasilkan error runtime `tipe <tipe> tidak sesuai anotasi <anotasi>`.
+- Anotasi yang tidak dikenal menghasilkan error runtime `tipe anotasi '<nama>' tidak dikenal`.
+- Variadic `...sisa` bertipe `Daftar`; elemen variadik tidak dianotasi pada Fase 25.
+- Fungsi beranotasi selain `Kosong` yang selesai tanpa `kembalikan` menghasilkan error runtime.
+
+### `antarmuka`
+
+```idn
+antarmuka BisaBicara {
+    fungsi bicara(): Teks
+}
+```
+
+- `antarmuka` berisi deklarasi `fungsi` tanpa badan; badan metode menghasilkan error sintaks.
+- Kelas memenuhi antarmuka secara struktural jika memiliki semua metode yang dideklarasikan dengan jumlah parameter dan anotasi tipe yang kompatibel.
+- `tipe(antarmuka)` = `"antarmuka"`; antarmuka tidak dapat diinstansiasi dengan `baru` dan bukan kelas induk/mixin.
+
+### `enum`
+
+```idn
+enum Warna { MERAH, HIJAU, BIRU }
+```
+
+- Anggota enum harus identifier unik; duplikat menghasilkan error sintaks. Koma di akhir diperbolehkan.
+- `Warna.MERAH` menghasilkan nilai enum; `==`/`!=` membandingkan identitas anggota; dua enum berbeda tidak equal.
+- `tipe(Warna)` dan `tipe(Warna.MERAH)` = `"enum"`; `ke_teks(Warna.MERAH)` = `"Warna.MERAH"`; `ke_teks(Warna)` = `"<enum Warna>"`.
+- `panjang(Warna)` = jumlah anggota; `Warna[i]` = anggota ke-i; `untuk x dalam Warna` mengiterasi anggota berurutan. Enum tidak dapat diubah atau diinstansiasi.
+
+### Anggota Statis dan Privat
+
+```idn
+kelas Hitung {
+    privat nilai: Angka
+    privat fungsi rahasia(): Angka { kembalikan 1 }
+    statis fungsi tambah(a: Angka, b: Angka): Angka { kembalikan a + b }
+    statis versi: Teks
+}
+```
+
+- `statis` sebelum `fungsi`/field membuat anggota milik kelas yang diakses melalui `Kelas.nama`; field statis awalnya `kosong`.
+- `privat` sebelum `fungsi`/field membuat anggota hanya dapat diakses dari metode kelas yang sama (bukan subclass atau luar). `privat statis` diperbolehkan.
+- Field instans yang dideklarasikan diinisialisasi `kosong` pada `baru`; deklarasi field wajib memiliki `: Tipe`.
+- Refleksi (`refleksi.metode`, `refleksi.field`, `refleksi.punya_metode`) tidak menampilkan anggota privat/statis; `refleksi.panggil` dan `refleksi.atur_field` menolak anggota privat.
+
+### Hierarki Error
+
+Kelas error bawaan (tidak dapat diubah pengguna):
+
+- `Kesalahan` (induk semua)
+- `KesalahanTipe`, `KesalahanNilai`, `KesalahanIndex`, `KesalahanArgumen`, `KesalahanIzin`, `KesalahanBerkas`, `KesalahanJaringan`
+
+Error runtime bawaan diklasifikasikan ke kelas turunan yang sesuai (misalnya operator/tipe -> `KesalahanTipe`, indeks/kunci -> `KesalahanIndex`, pembagian nol -> `KesalahanNilai`, izin -> `KesalahanIzin`). `tangkap (e: TipeError)` mencocokkan kelas turunan beserta rantai induknya; `tangkap (e)` tetap sebagai catch-all. Kelas pengguna dapat mewarisi kelas error bawaan: `kelas ErrNilai induk KesalahanNilai { }`.
+
+### Pemeriksaan Statis `idn cek`
+
+- `idn cek [path...]` memeriksa `.idn` tanpa mengeksekusi: sintaks, anotasi tipe tidak dikenal, impor lokal, dan parameter duplikat.
+- Direktori `.git`, `.idn`, dan `vendor` dilewati; ringkasan `Diperiksa: N berkas, Kesalahan: M`; exit code 1 bila ada kesalahan.
+
 ## 13. Batas Eksekusi
 
 - Kedalaman rekursi default 10.000. Pelanggaran menghasilkan error IDN.
@@ -463,5 +534,7 @@ Keputusan untuk hal yang ambigu:
 - Keyword baru v2.3.0 (`pilih`, `kasus`, `akhirnya`) bersifat kontekstual; `lainnya` tetap keyword lama. `rentang` adalah fungsi bawaan, bukan keyword.
 - Interpolasi teks v2.3.0: `${...}` selalu interpolasi pada teks berkutip dengan literal `\${`; pada backtick hanya `${...}` berisi ekspresi valid yang diinterpolasi.
 - `pilih`/`kasus` hanya statement; destrukturisasi Fase 23 dibatasi satu tingkat tanpa default; `rentang` adalah tipe lazy baru `rentang`.
+- Anotasi tipe v2.5.0 diperiksa dinamis (runtime) untuk variabel/konstanta/assignment, parameter/default/variadik, field, dan nilai kembalian; `idn cek` hanya memeriksa sintaks, anotasi tidak dikenal, impor lokal, dan parameter duplikat.
+- `antarmuka` v2.5.0 bersifat struktural; `enum` bertipe `enum` dengan identitas anggota; `privat` hanya kelas yang sama dan refleksi menyembunyikan privat/statis; `tangkap (e: TipeError)` mencocokkan rantai kelas error, sedangkan `e` tetap Teks pesan untuk error bawaan.
 - Model izin v2.4.0 default permisif; embedder dapat membatasi lewat `stdlib.Config.Permissions`. Akses field setelah `.` menerima token keyword sebagai nama field agar `uji.benar`/`uji.salah` dapat dipakai.
 - Konvensi `idn test` v2.4.0: berkas direktori `*_uji.idn`, fungsi tingkat atas `uji_*`, berkas `.idn` eksplisit juga dijalankan; tidak ada fallthrough/perubahan sintaks bahasa. `sistem.keluar` tidak dapat ditangkap dan menghentikan program.

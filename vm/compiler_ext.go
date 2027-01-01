@@ -4,6 +4,13 @@ import (
 	"github.com/IshikawaUta/IDN-Lang/ast"
 )
 
+func typeValue(typeName string) any {
+	if typeName == "" {
+		return nil
+	}
+	return typeName
+}
+
 func argNamesValue(names []string) any {
 	for _, name := range names {
 		if name != "" {

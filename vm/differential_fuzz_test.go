@@ -184,6 +184,31 @@ var {"x": x} = {"x": "X"}
 	`var total = 0
 untuk n dalam rentang(0, 5) { total += n }
 [total, panjang(rentang(0, 5)), rentang(0, 5)[2]]`,
+	`var x: Angka = 1
+x = 2
+x`,
+	`antarmuka Bisa { fungsi f(): Teks }
+kelas K { fungsi f(): Teks { kembalikan "hai" } }
+fungsi sapa(p: Bisa): Teks { kembalikan p.f() }
+sapa(baru K())`,
+	`enum W { A, B }
+var out = []
+untuk w dalam W { out = out + [w] }
+[W.A, W[1], out]`,
+	`kelas K {
+	privat fungsi r(): Angka { kembalikan 1 }
+	privat n: Angka
+	statis fungsi s(a: Angka): Angka { kembalikan a * 2 }
+	statis v: Teks
+	fungsi init() { diri.n = 2 }
+	fungsi hasil(): Angka { kembalikan diri.n + diri.r() }
+}
+var k = baru K()
+K.v = "x"
+[K.s(3), k.hasil(), K.v]`,
+	`coba { 1 / 0 } tangkap (e: KesalahanTipe) { "tipe" } tangkap (e: KesalahanNilai) { e }`,
+	`kelas E induk KesalahanNilai { }
+coba { lempar baru E() } tangkap (e: KesalahanNilai) { "turunan" }`,
 }
 
 func FuzzDifferential(f *testing.F) {
