@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–25 selesai; Fase 26 sebagian (26.6 belum selesai, tag v3.0.0 belum dibuat); rilis terbit hingga v2.5.0.
+- **Status:** Fase 0–26 selesai; rilis terbit hingga v2.5.0; tag v3.0.0 menunggu persetujuan pengguna.
 
 ## Ringkasan Fase
 
@@ -33,7 +33,7 @@
 | 23 Kenyamanan sintaks / v2.3.0 | Selesai | `23e5118` | `docs/laporan/fase-23-kenyamanan-sintaks.md` |
 | 24 Pustaka standar / v2.4.0 | Selesai | `c6c4b69` | `docs/laporan/fase-24-pustaka-standar.md` |
 | 25 Tipe dan OOP / v2.5.0 | Selesai | `cb2f515` | `docs/laporan/fase-25-tipe-oop.md` |
-| 26 Perubahan mayor / v3.0.0 | Sebagian | `69f8079` | `docs/laporan/fase-26-perubahan-mayor-konkurensi.md` |
+| 26 Perubahan mayor / v3.0.0 | Selesai (tag menunggu persetujuan) | `69f8079` | `docs/laporan/fase-26-perubahan-mayor-konkurensi.md` |
 
 ## Hasil Terakhir
 

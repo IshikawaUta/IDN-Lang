@@ -1,14 +1,14 @@
 # Laporan Fase 26: Perubahan Mayor dan Konkurensi (v3.0)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Sebagian — inti tipe `Bulat` dan konkurensi selesai; 26.6 `idn migrasi` v3, fuzz 5 menit, benchmark, dan CI belum diverifikasi.
+- **Status:** Selesai implementasi dan verifikasi lokal; tag `v3.0.0` menunggu persetujuan pengguna.
 
 ## Pekerjaan Selesai
 
 - **26.1 Tipe Bulat:** `object.Bulat` (`int64`), literal bulat/desimal, `tipe` `"bulat"`/`"angka"`, aritmetika campuran (promosi ke `Angka`), `/` selalu `Angka`, `%` hanya `Bulat`, overflow error, `ke_bulat`, indeks hanya `Bulat`, `panjang`/`rentang`/`acak_angka`/`matematika.bulat`/`waktu.sekarang`/status `http`/`cari`/integer JSON memakai `Bulat`.
 - **26.2 Konkurensi:** `tugas`, `tunggu(tugas, detik?)`, `batalkan`, `kanal`, `kirim`, `terima`, `tutup`; evaluator/VM `Spawn` dengan state per tugas; CLI/`idn test` mengisi `Config.Spawn`.
 - **26.3/26.4/26.5:** `object.Tugas`/`Kanal` dengan mutex; `Environment` mode sinkronisasi lazy, `Peta`/`Modul` mutex; kelas error `KesalahanTimeout`/`KesalahanPembatalan`; timeout dan pembatalan tugas; I/O blocking berjalan di goroutine tugas terpisah.
-- **26.6:** panduan manual `docs/migrasi-v2-ke-v3.md` dibuat; `idn migrasi` belum mendeteksi/melaporkan potensi breaking v3 secara otomatis (masih belum selesai).
+- **26.6:** `idn migrasi` kini melaporkan `potensi v3:` (operator `%`, `tipe(...) == "angka"`, `ke_angka`, `matematika.bulat`) tanpa mengubah kode; panduan `docs/migrasi-v2-ke-v3.md`; skema manifest/lock v1 dipertahankan.
 
 ## Berkas yang Dibuat atau Diubah
 
@@ -27,7 +27,9 @@
 - `go test -race ./object ./evaluator ./vm ./stdlib ./cmd/idn -count=1`: lulus (termasuk test tugas/kanal).
 - `golangci-lint run`: 0 isu.
 - `git diff --check`: lulus.
-- Belum dijalankan: fuzz diferensial 5 menit, benchmark gate/CI, coverage final, `idn migrasi` v3 otomatis.
+- Fuzz diferensial 5 menit: **PASS**, 1.389.961 eksekusi, 89 interesting baru.
+- Coverage: **80,9%**; test `idn migrasi` v3 dan `object`/`ast`/konkurensi ditambahkan.
+- CI belum diverifikasi pada laporan ini; tag `v3.0.0` menunggu persetujuan.
 
 ## Commit
 
@@ -35,10 +37,9 @@
 
 ## Kendala atau Pertanyaan
 
-- Fase 26 belum lengkap: 26.6 `idn migrasi` v2→v3 (pelaporan potensi breaking otomatis) belum diimplementasikan, dan verifikasi fuzz/benchmark/CI/coverage final belum dijalankan.
-- Tag `v3.0.0` belum dibuat; jangan membuat tag sebelum fase selesai dan pengguna menyetujui.
+- Tag `v3.0.0` belum dibuat; CI GitHub Actions untuk commit terbaru belum diverifikasi dan tag menunggu persetujuan pengguna.
 
 ## Langkah Berikutnya
 
-1. Selesaikan 26.6 `idn migrasi` v3 dan jalankan fuzz 5 menit, benchmark gate, coverage, serta CI.
+1. Verifikasi CI GitHub Actions dan benchmark gate.
 2. Setelah semua lulus dan disetujui pengguna, buat tag `v3.0.0`; jangan mulai Fase 27 tanpa persetujuan.

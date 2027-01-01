@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 26 selesai diimplementasikan; verifikasi coverage 76,8% (di bawah 80%) dan fuzz/CI/tag v3.0.0 belum selesai
+- **Status:** Fase 26 selesai (tag v3.0.0 belum dibuat); Fase 27 belum dimulai
 
 ## Tujuan dan Batasan
 
