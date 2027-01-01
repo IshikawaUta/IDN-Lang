@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 25 selesai dan tag v2.5.0 sudah terbit; Fase 26 belum dimulai
+- **Status:** Fase 26 selesai (tag v3.0.0 belum dibuat); Fase 27 belum dimulai
 
 ## Tujuan dan Batasan
 
@@ -99,12 +99,12 @@ Berkas: `evaluator/benchmark_test.go`, `vm/benchmark_test.go`, `.github/workflow
 - [x] 25.6 Hierarki error: kelas error bawaan dan `tangkap` berdasarkan tipe.
 
 ## Fase 26: Perubahan Mayor dan Konkurensi (v3.0)
-- [ ] 26.1 Tipe bilangan bulat terpisah (*breaking change*).
-- [ ] 26.2 Putuskan model konkurensi: `async`/`tunggu` atau tugas ringan dengan kanal.
-- [ ] 26.3 Pastikan environment, modul, dan koleksi aman dari *data race*.
-- [ ] 26.4 Timeout, pembatalan, dan penanganan error antar tugas.
-- [ ] 26.5 Operasi I/O dan HTTP yang tidak memblokir tugas lain.
-- [ ] 26.6 Perbarui `idn migrasi` untuk v2 ke v3.
+- [x] 26.1 Tipe bilangan bulat terpisah (*breaking change*).
+- [x] 26.2 Putuskan model konkurensi: `async`/`tunggu` atau tugas ringan dengan kanal.
+- [x] 26.3 Pastikan environment, modul, dan koleksi aman dari *data race*.
+- [x] 26.4 Timeout, pembatalan, dan penanganan error antar tugas.
+- [x] 26.5 Operasi I/O dan HTTP yang tidak memblokir tugas lain.
+- [x] 26.6 Perbarui `idn migrasi` untuk v2 ke v3.
 
 ## Fase 27: Performa (v3.x)
 - [ ] 27.1 Profil evaluator dan VM untuk mencari titik lambat.

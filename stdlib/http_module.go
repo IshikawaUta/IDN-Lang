@@ -44,7 +44,7 @@ func newHTTPModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config
 			return nil, fmt.Errorf("gagal membaca respons HTTP: %w", err)
 		}
 		peta := object.NewPeta()
-		_ = peta.Set(object.Teks("status"), object.Angka(response.StatusCode))
+		_ = peta.Set(object.Teks("status"), object.Bulat(int64(response.StatusCode)))
 		_ = peta.Set(object.Teks("isi"), object.Teks(string(data)))
 		return peta, nil
 	}
@@ -130,7 +130,7 @@ func newHTTPModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config
 					responseBody = string(value)
 				case *object.Peta:
 					if statusValue, ok, getErr := value.Get(object.Teks("status")); getErr == nil && ok {
-						number, ok := statusValue.(object.Angka)
+						number, ok := statusValue.(object.Bulat)
 						if !ok || number < 100 || number > 599 {
 							http.Error(w, "status respons tidak valid", http.StatusInternalServerError)
 							return

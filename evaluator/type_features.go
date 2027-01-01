@@ -20,8 +20,12 @@ func (e *Evaluator) currentReturnType() string {
 }
 
 func builtinTypeMatches(typeName string, value object.Value) (matches, known bool) {
+	if typeName == "Angka" {
+		kind := object.TypeName(value)
+		return kind == "angka" || kind == "bulat", true
+	}
 	expected, ok := map[string]string{
-		"Angka": "angka", "Teks": "teks", "Boolean": "boolean", "Kosong": "kosong",
+		"Bulat": "bulat", "Teks": "teks", "Boolean": "boolean", "Kosong": "kosong",
 		"Daftar": "daftar", "Peta": "peta", "Fungsi": "fungsi", "Kelas": "kelas",
 		"Instans": "instans", "Modul": "modul", "Rentang": "rentang",
 		"Enum": "enum", "Antarmuka": "antarmuka",

@@ -71,7 +71,7 @@ func newKriptoModule() *object.Modul {
 			if !number.IsInt64() {
 				return nil, errors.New("angka acak tidak dapat direpresentasikan")
 			}
-			return object.Angka(float64(number.Int64())), nil
+			return object.Bulat(number.Int64()), nil
 		}),
 	}
 	return object.NewModul("kripto", exports)

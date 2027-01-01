@@ -307,7 +307,7 @@ func (e *Evaluator) evalForRentang(stmt *ast.ForStmt, rentang *object.Rentang, e
 			}
 		}
 		iterationEnv := object.NewEnclosedEnvironment(env)
-		if err := iterationEnv.Define(stmt.Variable.Value, object.Angka(rentang.Start+i*rentang.Step)); err != nil {
+		if err := iterationEnv.Define(stmt.Variable.Value, object.Bulat(rentang.Start+i*rentang.Step)); err != nil {
 			return e.newError(stmt.Variable, "%s", err.Error())
 		}
 		bodyEnv := object.NewEnclosedEnvironment(iterationEnv)

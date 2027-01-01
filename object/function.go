@@ -2,6 +2,7 @@ package object
 
 import (
 	"sort"
+	"sync"
 
 	"github.com/IshikawaUta/IDN-Lang/ast"
 )
@@ -200,6 +201,7 @@ func (i *Instans) LookupMethod(name string) (*Fungsi, bool) {
 }
 
 type Modul struct {
+	mu      sync.RWMutex
 	Name    string
 	Exports map[string]Value
 }
@@ -218,6 +220,8 @@ func (m *Modul) Inspect() string {
 }
 
 func (m *Modul) Lookup(name string) (Value, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
 	value, ok := m.Exports[name]
 	return value, ok
 }

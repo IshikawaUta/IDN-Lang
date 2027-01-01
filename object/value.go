@@ -19,6 +19,12 @@ type Value interface {
 	Inspect() string
 }
 
+type Bulat int64
+
+func (b Bulat) Type() string { return "bulat" }
+
+func (b Bulat) Inspect() string { return strconv.FormatInt(int64(b), 10) }
+
 type Angka float64
 
 func (a Angka) Type() string { return "angka" }
@@ -116,8 +122,9 @@ func formatValue(v Value, nested bool, stack map[Value]bool, depth int) (string,
 		}
 		stack[val] = true
 		defer delete(stack, val)
-		parts := make([]string, len(val.entries))
-		for i, entry := range val.entries {
+		entries := val.Entries()
+		parts := make([]string, len(entries))
+		for i, entry := range entries {
 			key, err := formatValue(entry.Key, true, stack, depth+1)
 			if err != nil {
 				return "", err
@@ -150,9 +157,24 @@ func IsTruthy(v Value) bool {
 
 func Equals(left, right Value) bool {
 	switch l := left.(type) {
+	case Bulat:
+		switch r := right.(type) {
+		case Bulat:
+			return l == r
+		case Angka:
+			return float64(l) == float64(r)
+		default:
+			return false
+		}
 	case Angka:
-		r, ok := right.(Angka)
-		return ok && l == r
+		switch r := right.(type) {
+		case Angka:
+			return l == r
+		case Bulat:
+			return float64(l) == float64(r)
+		default:
+			return false
+		}
 	case Teks:
 		r, ok := right.(Teks)
 		return ok && l == r

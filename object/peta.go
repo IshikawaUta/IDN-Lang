@@ -1,6 +1,9 @@
 package object
 
-import "fmt"
+import (
+	"fmt"
+	"sync"
+)
 
 type petaKey struct {
 	kind    byte
@@ -21,10 +24,12 @@ func keyFromValue(v Value) (petaKey, error) {
 		return petaKey{kind: keyText, text: string(val)}, nil
 	case Angka:
 		return petaKey{kind: keyNumber, number: float64(val)}, nil
+	case Bulat:
+		return petaKey{kind: keyNumber, number: float64(val)}, nil
 	case Boolean:
 		return petaKey{kind: keyBoolean, boolean: bool(val)}, nil
 	default:
-		return petaKey{}, fmt.Errorf("kunci peta harus bertipe Teks, Angka, atau Boolean, bukan %s", TypeName(v))
+		return petaKey{}, fmt.Errorf("kunci peta harus bertipe Teks, Angka, Bulat, atau Boolean, bukan %s", TypeName(v))
 	}
 }
 
@@ -34,6 +39,7 @@ type PetaEntry struct {
 }
 
 type Peta struct {
+	mu      sync.RWMutex
 	entries []PetaEntry
 	index   map[petaKey]int
 }
@@ -62,6 +68,8 @@ func (p *Peta) Inspect() string {
 }
 
 func (p *Peta) Set(key, value Value) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
 	k, err := keyFromValue(key)
 	if err != nil {
 		return err
@@ -77,6 +85,8 @@ func (p *Peta) Set(key, value Value) error {
 }
 
 func (p *Peta) Get(key Value) (Value, bool, error) {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	k, err := keyFromValue(key)
 	if err != nil {
 		return nil, false, err
@@ -97,10 +107,14 @@ func (p *Peta) Has(key Value) (bool, error) {
 }
 
 func (p *Peta) Len() int {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	return len(p.entries)
 }
 
 func (p *Peta) Keys() []Value {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	keys := make([]Value, len(p.entries))
 	for i, entry := range p.entries {
 		keys[i] = entry.Key
@@ -109,6 +123,8 @@ func (p *Peta) Keys() []Value {
 }
 
 func (p *Peta) Values() []Value {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	values := make([]Value, len(p.entries))
 	for i, entry := range p.entries {
 		values[i] = entry.Value
@@ -117,6 +133,8 @@ func (p *Peta) Values() []Value {
 }
 
 func (p *Peta) Entries() []PetaEntry {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	entries := make([]PetaEntry, len(p.entries))
 	copy(entries, p.entries)
 	return entries

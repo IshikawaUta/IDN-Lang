@@ -3,6 +3,8 @@ package object
 import (
 	"fmt"
 	"sort"
+	"sync"
+	"sync/atomic"
 )
 
 type binding struct {
@@ -12,6 +14,8 @@ type binding struct {
 }
 
 type Environment struct {
+	mu       sync.RWMutex
+	syncMode atomic.Bool
 	bindings []binding
 	index    map[string]int
 	types    map[string]string
@@ -25,16 +29,54 @@ func NewEnvironment() *Environment {
 }
 
 func NewEnclosedEnvironment(outer *Environment) *Environment {
-	return &Environment{Outer: outer}
+	env := &Environment{Outer: outer}
+	if outer != nil && outer.syncMode.Load() {
+		env.syncMode.Store(true)
+	}
+	return env
 }
 
 func NewEnclosedEnvironmentWithCapacity(outer *Environment, capacity int) *Environment {
 	if capacity < 0 {
 		capacity = 0
 	}
-	return &Environment{
+	env := &Environment{
 		bindings: make([]binding, 0, capacity),
 		Outer:    outer,
+	}
+	if outer != nil && outer.syncMode.Load() {
+		env.syncMode.Store(true)
+	}
+	return env
+}
+
+func (e *Environment) EnableSync() {
+	for current := e; current != nil; current = current.Outer {
+		current.syncMode.Store(true)
+	}
+}
+
+func (e *Environment) lock() {
+	if e.syncMode.Load() {
+		e.mu.Lock()
+	}
+}
+
+func (e *Environment) unlock() {
+	if e.syncMode.Load() {
+		e.mu.Unlock()
+	}
+}
+
+func (e *Environment) rlock() {
+	if e.syncMode.Load() {
+		e.mu.RLock()
+	}
+}
+
+func (e *Environment) runlock() {
+	if e.syncMode.Load() {
+		e.mu.RUnlock()
 	}
 }
 
@@ -69,14 +111,24 @@ func (e *Environment) addBinding(entry binding) {
 
 func (e *Environment) Get(name string) (Value, bool) {
 	for current := e; current != nil; current = current.Outer {
-		if position := current.find(name); position >= 0 {
-			return current.bindings[position].value, true
+		current.rlock()
+		position := current.find(name)
+		var value Value
+		ok := position >= 0
+		if ok {
+			value = current.bindings[position].value
+		}
+		current.runlock()
+		if ok {
+			return value, true
 		}
 	}
 	return nil, false
 }
 
 func (e *Environment) Define(name string, value Value) error {
+	e.lock()
+	defer e.unlock()
 	if e.find(name) >= 0 {
 		return fmt.Errorf("variabel '%s' sudah dideklarasikan di scope ini", name) //nolint:misspell // istilah bahasa Indonesia
 	}
@@ -85,6 +137,8 @@ func (e *Environment) Define(name string, value Value) error {
 }
 
 func (e *Environment) DefineConst(name string, value Value) error {
+	e.lock()
+	defer e.unlock()
 	if e.find(name) >= 0 {
 		return fmt.Errorf("konstanta '%s' sudah dideklarasikan di scope ini", name)
 	}
@@ -96,9 +150,12 @@ func (e *Environment) DefineTyped(name string, value Value, typeName string) err
 	if typeName == "" {
 		return e.Define(name, value)
 	}
-	if err := e.Define(name, value); err != nil {
-		return err
+	e.lock()
+	defer e.unlock()
+	if e.find(name) >= 0 {
+		return fmt.Errorf("variabel '%s' sudah dideklarasikan di scope ini", name) //nolint:misspell // istilah bahasa Indonesia
 	}
+	e.addBinding(binding{name: name, value: value})
 	if e.types == nil {
 		e.types = make(map[string]string)
 	}
@@ -110,9 +167,12 @@ func (e *Environment) DefineConstTyped(name string, value Value, typeName string
 	if typeName == "" {
 		return e.DefineConst(name, value)
 	}
-	if err := e.DefineConst(name, value); err != nil {
-		return err
+	e.lock()
+	defer e.unlock()
+	if e.find(name) >= 0 {
+		return fmt.Errorf("konstanta '%s' sudah dideklarasikan di scope ini", name)
 	}
+	e.addBinding(binding{name: name, value: value, constant: true})
 	if e.types == nil {
 		e.types = make(map[string]string)
 	}
@@ -122,7 +182,10 @@ func (e *Environment) DefineConstTyped(name string, value Value, typeName string
 
 func (e *Environment) HasTypes() bool {
 	for current := e; current != nil; current = current.Outer {
-		if current.types != nil {
+		current.rlock()
+		has := current.types != nil
+		current.runlock()
+		if has {
 			return true
 		}
 	}
@@ -131,17 +194,23 @@ func (e *Environment) HasTypes() bool {
 
 func (e *Environment) TypeOf(name string) (string, bool) {
 	for current := e; current != nil; current = current.Outer {
-		if position := current.find(name); position >= 0 {
-			if current.types != nil {
-				return current.types[name], true
-			}
-			return "", true
+		current.rlock()
+		position := current.find(name)
+		var typeName string
+		if position >= 0 && current.types != nil {
+			typeName = current.types[name]
+		}
+		current.runlock()
+		if position >= 0 {
+			return typeName, true
 		}
 	}
 	return "", false
 }
 
 func (e *Environment) Names() []string {
+	e.rlock()
+	defer e.runlock()
 	names := make([]string, 0, len(e.bindings))
 	for _, entry := range e.bindings {
 		names = append(names, entry.name)
@@ -152,6 +221,8 @@ func (e *Environment) Names() []string {
 
 // Snapshot mengembalikan salinan nilai yang didefinisikan langsung pada scope ini.
 func (e *Environment) Snapshot() map[string]Value {
+	e.rlock()
+	defer e.runlock()
 	result := make(map[string]Value, len(e.bindings))
 	for _, entry := range e.bindings {
 		result[entry.name] = entry.value
@@ -161,20 +232,26 @@ func (e *Environment) Snapshot() map[string]Value {
 
 // IsConst melaporkan apakah nama pada scope ini adalah konstanta.
 func (e *Environment) IsConst(name string) bool {
+	e.rlock()
+	defer e.runlock()
 	position := e.find(name)
 	return position >= 0 && e.bindings[position].constant
 }
 
 func (e *Environment) Set(name string, value Value) error {
 	for current := e; current != nil; current = current.Outer {
+		current.lock()
 		position := current.find(name)
 		if position < 0 {
+			current.unlock()
 			continue
 		}
 		if current.bindings[position].constant {
+			current.unlock()
 			return fmt.Errorf("tidak dapat mengubah konstanta '%s'", name)
 		}
 		current.bindings[position].value = value
+		current.unlock()
 		return nil
 	}
 	return fmt.Errorf("variabel '%s' belum dideklarasikan", name) //nolint:misspell // istilah bahasa Indonesia

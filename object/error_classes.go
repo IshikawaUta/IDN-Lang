@@ -13,6 +13,8 @@ var builtinErrorClasses = func() map[string]*Kelas {
 		"KesalahanIzin",
 		"KesalahanBerkas",
 		"KesalahanJaringan",
+		"KesalahanTimeout",
+		"KesalahanPembatalan",
 	}
 	for _, name := range names {
 		classes[name] = &Kelas{Name: name, Parent: base, Methods: make(map[string]*Fungsi)}
@@ -44,6 +46,10 @@ func IsSubclass(k, parent *Kelas) bool {
 func ClassifyErrorMessage(message string) string {
 	lower := strings.ToLower(message)
 	switch {
+	case strings.Contains(lower, "timeout"):
+		return "KesalahanTimeout"
+	case strings.Contains(lower, "dibatalkan"):
+		return "KesalahanPembatalan"
 	case strings.Contains(lower, "tidak diizinkan oleh kebijakan izin"):
 		return "KesalahanIzin"
 	case strings.Contains(lower, "di luar batas") || (strings.Contains(lower, "kunci ") && strings.Contains(lower, "tidak ditemukan pada peta")):

@@ -107,7 +107,7 @@ W.A = W.A`: "tidak dapat mengatur field",
 		`enum W { A }
 W[1]`: "di luar batas",
 		`enum W { A }
-W["x"]`: "indeks enum harus berupa Angka",
+W["x"]`: "indeks enum harus berupa bilangan bulat",
 		`enum W { A }
 W.TIDAK`: "tidak memiliki anggota",
 		`antarmuka A { fungsi f(): Teks }

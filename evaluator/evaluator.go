@@ -3,7 +3,6 @@ package evaluator
 import (
 	"errors"
 	"fmt"
-	"math"
 	"strings"
 
 	"github.com/IshikawaUta/IDN-Lang/ast"
@@ -230,6 +229,9 @@ func (e *Evaluator) Eval(node ast.Node, env *object.Environment) object.Value {
 	case *ast.Identifier:
 		return e.evalIdentifier(n, env)
 	case *ast.NumberLit:
+		if n.IsInt {
+			return object.Bulat(n.IntValue)
+		}
 		return object.Angka(n.Value)
 	case *ast.StringLit:
 		return object.Teks(n.Value)
@@ -643,11 +645,18 @@ func (e *Evaluator) evalPrefixExpr(node *ast.PrefixExpr, env *object.Environment
 	case "!":
 		return object.Boolean(!object.IsTruthy(right))
 	case "-":
-		number, ok := right.(object.Angka)
-		if !ok {
+		switch number := right.(type) {
+		case object.Bulat:
+			negated, ok := object.NegInt64(int64(number))
+			if !ok {
+				return e.newError(node, "nilai bulat di luar jangkauan")
+			}
+			return object.Bulat(negated)
+		case object.Angka:
+			return object.Angka(-float64(number))
+		default:
 			return e.newError(node, "operator '-' hanya dapat digunakan untuk Angka, bukan %s", typeLabel(right))
 		}
-		return object.Angka(-float64(number))
 	default:
 		return e.newError(node, "operator prefix tidak dikenal '%s'", node.Operator)
 	}
@@ -708,12 +717,28 @@ func (e *Evaluator) evalLogicalExpr(node *ast.InfixExpr, env *object.Environment
 
 func (e *Evaluator) evalPlus(node ast.Node, left, right object.Value) object.Value {
 	switch l := left.(type) {
-	case object.Angka:
-		r, ok := right.(object.Angka)
-		if !ok {
+	case object.Bulat:
+		switch r := right.(type) {
+		case object.Bulat:
+			sum, ok := object.AddInt64(int64(l), int64(r))
+			if !ok {
+				return e.newError(node, "nilai bulat di luar jangkauan")
+			}
+			return object.Bulat(sum)
+		case object.Angka:
+			return object.Angka(float64(l) + float64(r))
+		default:
 			return e.newError(node, "operator '+' tidak dapat digunakan untuk %s dan %s", typeLabel(left), typeLabel(right))
 		}
-		return object.Angka(float64(l) + float64(r))
+	case object.Angka:
+		switch r := right.(type) {
+		case object.Angka:
+			return object.Angka(float64(l) + float64(r))
+		case object.Bulat:
+			return object.Angka(float64(l) + float64(r))
+		default:
+			return e.newError(node, "operator '+' tidak dapat digunakan untuk %s dan %s", typeLabel(left), typeLabel(right))
+		}
 	case object.Teks:
 		r, ok := right.(object.Teks)
 		if !ok {
@@ -736,29 +761,56 @@ func (e *Evaluator) evalPlus(node ast.Node, left, right object.Value) object.Val
 
 func (e *Evaluator) evalArithmetic(node ast.Node, left, right object.Value) object.Value {
 	operator := node.TokenLiteral()
-	l, ok := left.(object.Angka)
-	if !ok {
+	if !object.IsNumeric(left) {
 		return e.newError(node, "operator '%s' hanya dapat digunakan untuk Angka, bukan %s", operator, typeLabel(left))
 	}
-	r, ok := right.(object.Angka)
-	if !ok {
+	if !object.IsNumeric(right) {
 		return e.newError(node, "operator '%s' hanya dapat digunakan untuk Angka, bukan %s", operator, typeLabel(right))
 	}
 	switch operator {
 	case "-":
-		return object.Angka(float64(l) - float64(r))
+		if l, lok := left.(object.Bulat); lok {
+			if r, rok := right.(object.Bulat); rok {
+				difference, ok := object.SubInt64(int64(l), int64(r))
+				if !ok {
+					return e.newError(node, "nilai bulat di luar jangkauan")
+				}
+				return object.Bulat(difference)
+			}
+		}
+		lf, _ := object.NumericFloat(left)
+		rf, _ := object.NumericFloat(right)
+		return object.Angka(lf - rf)
 	case "*":
-		return object.Angka(float64(l) * float64(r))
+		if l, lok := left.(object.Bulat); lok {
+			if r, rok := right.(object.Bulat); rok {
+				product, ok := object.MulInt64(int64(l), int64(r))
+				if !ok {
+					return e.newError(node, "nilai bulat di luar jangkauan")
+				}
+				return object.Bulat(product)
+			}
+		}
+		lf, _ := object.NumericFloat(left)
+		rf, _ := object.NumericFloat(right)
+		return object.Angka(lf * rf)
 	case "/":
-		if float64(r) == 0 {
+		lf, _ := object.NumericFloat(left)
+		rf, _ := object.NumericFloat(right)
+		if rf == 0 {
 			return e.newError(node, "pembagian dengan nol")
 		}
-		return object.Angka(float64(l) / float64(r))
+		return object.Angka(lf / rf)
 	case "%":
-		if float64(r) == 0 {
+		l, lok := left.(object.Bulat)
+		r, rok := right.(object.Bulat)
+		if !lok || !rok {
+			return e.newError(node, "operator '%%' hanya dapat digunakan untuk Bulat, bukan %s dan %s", typeLabel(left), typeLabel(right))
+		}
+		if r == 0 {
 			return e.newError(node, "modulus dengan nol")
 		}
-		return object.Angka(math.Mod(float64(l), float64(r)))
+		return object.Bulat(int64(l) % int64(r))
 	default:
 		return e.newError(node, "operator aritmetika tidak dikenal '%s'", operator)
 	}
@@ -766,13 +818,14 @@ func (e *Evaluator) evalArithmetic(node ast.Node, left, right object.Value) obje
 
 func (e *Evaluator) evalComparison(node ast.Node, left, right object.Value) object.Value {
 	operator := node.TokenLiteral()
-	switch l := left.(type) {
-	case object.Angka:
-		r, ok := right.(object.Angka)
+	if object.IsNumeric(left) && object.IsNumeric(right) {
+		cmp, ok := object.CompareNumeric(left, right)
 		if !ok {
-			return e.newError(node, "operator '%s' hanya dapat membandingkan sesama Angka atau sesama Teks", operator)
+			return object.FALSE
 		}
-		return object.Boolean(compareNumbers(operator, float64(l), float64(r)))
+		return object.Boolean(compareNumbers(operator, float64(cmp), 0))
+	}
+	switch l := left.(type) {
 	case object.Teks:
 		r, ok := right.(object.Teks)
 		if !ok {
@@ -1097,47 +1150,36 @@ func (e *Evaluator) evalIndexExpr(node *ast.IndexExpr, env *object.Environment) 
 		}
 		return value
 	case *object.Rentang:
-		number, ok := indexValue.(object.Angka)
+		number, ok := indexValue.(object.Bulat)
 		if !ok {
-			return e.newError(node.Index, "indeks rentang harus berupa Angka, bukan %s", typeLabel(indexValue))
-		}
-		num := float64(number)
-		if math.IsNaN(num) || math.IsInf(num, 0) || math.Trunc(num) != num {
 			return e.newError(node.Index, "indeks rentang harus berupa bilangan bulat")
 		}
-		value, ok := collection.At(int64(num))
+		value, ok := collection.At(int64(number))
 		if !ok {
 			return e.newError(node.Index, "indeks rentang %s di luar batas", object.Inspect(indexValue))
 		}
-		return object.Angka(value)
+		return object.Bulat(value)
 	case *object.EnumType:
-		number, ok := indexValue.(object.Angka)
+		number, ok := indexValue.(object.Bulat)
 		if !ok {
-			return e.newError(node.Index, "indeks enum harus berupa Angka, bukan %s", typeLabel(indexValue))
-		}
-		num := float64(number)
-		if math.IsNaN(num) || math.IsInf(num, 0) || math.Trunc(num) != num {
 			return e.newError(node.Index, "indeks enum harus berupa bilangan bulat")
 		}
-		if num < 0 || num >= float64(len(collection.Members)) {
+		if number < 0 || int64(number) >= int64(len(collection.Members)) {
 			return e.newError(node.Index, "indeks enum %s di luar batas", object.Inspect(indexValue))
 		}
-		return collection.Members[int(num)]
+		return collection.Members[int(number)]
 	default:
 		return e.newError(node, "tidak dapat mengindeks nilai bertipe %s", typeLabel(container))
 	}
 }
 
 func (e *Evaluator) listIndex(list *object.Daftar, indexNode ast.Node, indexValue object.Value) (int, object.Value) {
-	number, ok := indexValue.(object.Angka)
+	number, ok := indexValue.(object.Bulat)
 	if !ok {
-		return 0, e.newError(indexNode, "indeks daftar harus berupa Angka, bukan %s", typeLabel(indexValue))
-	}
-	num := float64(number)
-	if math.IsNaN(num) || math.IsInf(num, 0) || math.Trunc(num) != num {
 		return 0, e.newError(indexNode, "indeks daftar harus berupa bilangan bulat")
 	}
-	if num < 0 || num >= float64(len(list.Elements)) {
+	num := int64(number)
+	if num < 0 || num >= int64(len(list.Elements)) {
 		return 0, e.newError(indexNode, "indeks daftar %s di luar batas", object.Inspect(indexValue))
 	}
 	return int(num), nil

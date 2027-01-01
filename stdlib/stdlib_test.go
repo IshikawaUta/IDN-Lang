@@ -137,9 +137,9 @@ func TestTipeAndPanjang(t *testing.T) {
 fungsi f() { }
 impor "matematika"
 [tipe(1), tipe("a"), tipe(benar), tipe(kosong), tipe([]), tipe({}), tipe(f), tipe(K), tipe(baru K()), tipe(matematika)]`,
-		`["angka", "teks", "boolean", "kosong", "daftar", "peta", "fungsi", "kelas", "instans", "modul"]`)
+		`["bulat", "teks", "boolean", "kosong", "daftar", "peta", "fungsi", "kelas", "instans", "modul"]`)
 	expectResult(t, `[panjang("héllo"), panjang([1, 2]), panjang({"a": 1, "b": 2})]`, "[5, 2, 2]")
-	expectRuntimeError(t, `panjang(5)`, "tidak mendukung tipe Angka")
+	expectRuntimeError(t, `panjang(5)`, "tidak mendukung tipe Bulat")
 	expectRuntimeError(t, `panjang()`, "membutuhkan 1 argumen")
 }
 

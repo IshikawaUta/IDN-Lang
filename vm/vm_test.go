@@ -63,7 +63,7 @@ func expectVMError(t *testing.T, source, want string) {
 func TestVMLiteralsAndOperators(t *testing.T) {
 	expectVMValue(t, `[1, "a", benar, kosong]`, `[1, "a", benar, kosong]`)
 	expectVMValue(t, `5 / 2`, `2.5`)
-	expectVMValue(t, `5.5 % 2`, `1.5`)
+	expectVMValue(t, `5 % 2`, `1`)
 	expectVMValue(t, `1 < 2 && 3 >= 3`, `benar`)
 	expectVMValue(t, `salah || 0`, `benar`)
 	expectVMValue(t, `"a" + "b"`, `ab`)

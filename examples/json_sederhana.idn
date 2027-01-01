@@ -15,7 +15,7 @@ fungsi ke_json(v) {
         }
         kembalikan "false"
     }
-    jika t == "angka" {
+    jika t == "angka" || t == "bulat" {
         kembalikan ke_teks(v)
     }
     jika t == "teks" {

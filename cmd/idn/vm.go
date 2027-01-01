@@ -30,10 +30,11 @@ func runVMFile(path string, programArgs []string, in io.Reader, out, errOut io.W
 	machine := vm.New()
 	machine.SetFilename(path)
 	cfg := stdlib.Config{
-		In:   in,
-		Out:  out,
-		Call: machine.CallFromBuiltin,
-		Args: programArgs,
+		In:    in,
+		Out:   out,
+		Call:  machine.CallFromBuiltin,
+		Spawn: machine.Spawn,
+		Args:  programArgs,
 	}
 	if lookupEnv != nil {
 		cfg.LookupEnv = lookupEnv

@@ -5,9 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/IshikawaUta/IDN-Lang/object"
@@ -68,15 +70,15 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 		}
 		switch value := args[0].(type) {
 		case object.Teks:
-			return object.Angka(utf8.RuneCountInString(string(value))), nil
+			return object.Bulat(int64(utf8.RuneCountInString(string(value)))), nil
 		case *object.Daftar:
-			return object.Angka(len(value.Elements)), nil
+			return object.Bulat(int64(len(value.Elements))), nil
 		case *object.Peta:
-			return object.Angka(value.Len()), nil
+			return object.Bulat(int64(value.Len())), nil
 		case *object.Rentang:
-			return object.Angka(float64(value.Len())), nil
+			return object.Bulat(value.Len()), nil
 		case *object.EnumType:
-			return object.Angka(len(value.Members)), nil
+			return object.Bulat(int64(len(value.Members))), nil
 		default:
 			return nil, fmt.Errorf("fungsi 'panjang' tidak mendukung tipe %s", typeLabel(args[0]))
 		}
@@ -138,6 +140,8 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 		switch value := args[0].(type) {
 		case object.Angka:
 			return value, nil
+		case object.Bulat:
+			return object.Angka(float64(value)), nil
 		case object.Teks:
 			text := strings.TrimSpace(string(value))
 			number, err := strconv.ParseFloat(text, 64)
@@ -152,6 +156,36 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 			return object.Angka(0), nil
 		default:
 			return nil, fmt.Errorf("fungsi 'ke_angka' tidak mendukung tipe %s", typeLabel(args[0]))
+		}
+	})
+
+	define("ke_bulat", func(args []object.Value) (object.Value, error) {
+		if err := arity("ke_bulat", args, 1); err != nil {
+			return nil, err
+		}
+		switch value := args[0].(type) {
+		case object.Bulat:
+			return value, nil
+		case object.Angka:
+			number := float64(value)
+			if math.IsNaN(number) || math.IsInf(number, 0) || math.Trunc(number) != number || number > 9223372036854775807 || number < -9223372036854775808 {
+				return nil, fmt.Errorf("tidak dapat mengonversi Angka '%s' ke Bulat", object.Inspect(value))
+			}
+			return object.Bulat(int64(number)), nil
+		case object.Teks:
+			text := strings.TrimSpace(string(value))
+			number, err := strconv.ParseInt(text, 10, 64)
+			if err != nil {
+				return nil, fmt.Errorf("tidak dapat mengonversi teks '%s' menjadi Bulat", string(value))
+			}
+			return object.Bulat(number), nil
+		case object.Boolean:
+			if value {
+				return object.Bulat(1), nil
+			}
+			return object.Bulat(0), nil
+		default:
+			return nil, fmt.Errorf("fungsi 'ke_bulat' tidak mendukung tipe %s", typeLabel(args[0]))
 		}
 	})
 
@@ -227,6 +261,16 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 			return list, nil
 		}
 		switch list.Elements[0].(type) {
+		case object.Bulat:
+			for _, element := range list.Elements {
+				if _, ok := element.(object.Bulat); !ok {
+					return nil, fmt.Errorf("fungsi 'urutkan' hanya mendukung daftar berisi semua Angka atau semua Teks")
+				}
+			}
+			sort.SliceStable(list.Elements, func(i, j int) bool {
+				return int64(list.Elements[i].(object.Bulat)) < int64(list.Elements[j].(object.Bulat))
+			})
+			return list, nil
 		case object.Angka:
 			for _, element := range list.Elements {
 				if _, ok := element.(object.Angka); !ok {
@@ -445,9 +489,9 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 		}
 		byteIndex := strings.Index(text, sub)
 		if byteIndex < 0 {
-			return object.Angka(-1), nil
+			return object.Bulat(-1), nil
 		}
-		return object.Angka(utf8.RuneCountInString(text[:byteIndex])), nil
+		return object.Bulat(int64(utf8.RuneCountInString(text[:byteIndex]))), nil
 	})
 
 	define("kunci", func(args []object.Value) (object.Value, error) {
@@ -485,6 +529,112 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 			return nil, err
 		}
 		return object.Boolean(ok), nil
+	})
+
+	define("tugas", func(args []object.Value) (object.Value, error) {
+		if err := arity("tugas", args, 1); err != nil {
+			return nil, err
+		}
+		callable, err := callableArg("tugas", args, 0)
+		if err != nil {
+			return nil, err
+		}
+		if cfg.Spawn == nil {
+			return nil, errors.New("tugas tidak tersedia")
+		}
+		return cfg.Spawn(callable, nil), nil
+	})
+	define("tunggu", func(args []object.Value) (object.Value, error) {
+		if len(args) < 1 || len(args) > 2 {
+			return nil, fmt.Errorf("fungsi 'tunggu' membutuhkan 1 atau 2 argumen, tetapi diberikan %d", len(args))
+		}
+		task, ok := args[0].(*object.Tugas)
+		if !ok {
+			return nil, fmt.Errorf("argumen ke-1 fungsi 'tunggu' harus bertipe Tugas, bukan %s", typeLabel(args[0]))
+		}
+		var timeout time.Duration
+		if len(args) == 2 {
+			seconds, err := angkaArg("tunggu", args, 1)
+			if err != nil {
+				return nil, err
+			}
+			if seconds <= 0 || seconds != seconds || math.IsInf(seconds, 0) || seconds > 1e9 {
+				return nil, errors.New("timeout fungsi 'tunggu' harus berupa Angka positif")
+			}
+			timeout = time.Duration(seconds * float64(time.Second))
+		}
+		value, err := task.Wait(timeout)
+		if err != nil {
+			return nil, err
+		}
+		return value, nil
+	})
+	define("batalkan", func(args []object.Value) (object.Value, error) {
+		if err := arity("batalkan", args, 1); err != nil {
+			return nil, err
+		}
+		task, ok := args[0].(*object.Tugas)
+		if !ok {
+			return nil, fmt.Errorf("argumen ke-1 fungsi 'batalkan' harus bertipe Tugas, bukan %s", typeLabel(args[0]))
+		}
+		task.Batalkan()
+		return object.Kosong{}, nil
+	})
+	define("kanal", func(args []object.Value) (object.Value, error) {
+		if len(args) > 1 {
+			return nil, fmt.Errorf("fungsi 'kanal' menerima paling banyak 1 argumen, tetapi diberikan %d", len(args))
+		}
+		capacity := 0
+		if len(args) == 1 {
+			var err error
+			capacity, err = integerArg("kanal", args, 0)
+			if err != nil {
+				return nil, err
+			}
+			if capacity < 0 {
+				return nil, errors.New("kapasitas kanal tidak boleh negatif")
+			}
+		}
+		if cfg.Spawn == nil {
+			return nil, errors.New("kanal tidak tersedia")
+		}
+		return object.NewKanal(capacity), nil
+	})
+	define("kirim", func(args []object.Value) (object.Value, error) {
+		if err := arity("kirim", args, 2); err != nil {
+			return nil, err
+		}
+		kanal, ok := args[0].(*object.Kanal)
+		if !ok {
+			return nil, fmt.Errorf("argumen ke-1 fungsi 'kirim' harus bertipe Kanal, bukan %s", typeLabel(args[0]))
+		}
+		if err := kanal.Kirim(args[1]); err != nil {
+			return nil, err
+		}
+		return object.Kosong{}, nil
+	})
+	define("terima", func(args []object.Value) (object.Value, error) {
+		if err := arity("terima", args, 1); err != nil {
+			return nil, err
+		}
+		kanal, ok := args[0].(*object.Kanal)
+		if !ok {
+			return nil, fmt.Errorf("argumen ke-1 fungsi 'terima' harus bertipe Kanal, bukan %s", typeLabel(args[0]))
+		}
+		return kanal.Terima(), nil
+	})
+	define("tutup", func(args []object.Value) (object.Value, error) {
+		if err := arity("tutup", args, 1); err != nil {
+			return nil, err
+		}
+		kanal, ok := args[0].(*object.Kanal)
+		if !ok {
+			return nil, fmt.Errorf("argumen ke-1 fungsi 'tutup' harus bertipe Kanal, bukan %s", typeLabel(args[0]))
+		}
+		if err := kanal.Tutup(); err != nil {
+			return nil, err
+		}
+		return object.Kosong{}, nil
 	})
 
 	return env

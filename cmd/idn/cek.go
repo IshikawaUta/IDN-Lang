@@ -41,7 +41,7 @@ func cekCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv en
 		return 1
 	}
 	known := map[string]bool{
-		"Angka": true, "Teks": true, "Boolean": true, "Kosong": true,
+		"Angka": true, "Bulat": true, "Teks": true, "Boolean": true, "Kosong": true,
 		"Daftar": true, "Peta": true, "Fungsi": true, "Kelas": true,
 		"Instans": true, "Modul": true, "Rentang": true, "Enum": true, "Antarmuka": true,
 	}

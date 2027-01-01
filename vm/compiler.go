@@ -280,7 +280,11 @@ func compileExpression(code *chunk, node ast.Expression) {
 	case *ast.Identifier:
 		code.emit(opGet, pos, code.addName(expr.Value), 0, nil)
 	case *ast.NumberLit:
-		code.emit(opConstant, pos, code.addConstant(object.Angka(expr.Value)), 0, nil)
+		if expr.IsInt {
+			code.emit(opConstant, pos, code.addConstant(object.Bulat(expr.IntValue)), 0, nil)
+		} else {
+			code.emit(opConstant, pos, code.addConstant(object.Angka(expr.Value)), 0, nil)
+		}
 	case *ast.StringLit:
 		code.emit(opConstant, pos, code.addConstant(object.Teks(expr.Value)), 0, nil)
 	case *ast.InterpString:

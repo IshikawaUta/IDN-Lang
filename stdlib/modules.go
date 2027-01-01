@@ -71,7 +71,11 @@ func newMatematikaModule(cfg Config) *object.Modul { //nolint:gocritic // nilai 
 			if err != nil {
 				return nil, err
 			}
-			return object.Angka(math.Round(number)), nil
+			rounded := math.Round(number)
+			if rounded > 9223372036854775807 || rounded < -9223372036854775808 {
+				return nil, errors.New("nilai bulat di luar jangkauan")
+			}
+			return object.Bulat(int64(rounded)), nil
 		}),
 		"acak": builtin("acak", func(args []object.Value) (object.Value, error) {
 			if err := arity("acak", args, 0); err != nil {
@@ -89,7 +93,7 @@ func newWaktuModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Confi
 			if err := arity("sekarang", args, 0); err != nil {
 				return nil, err
 			}
-			return object.Angka(float64(cfg.Now().Unix())), nil
+			return object.Bulat(cfg.Now().Unix()), nil
 		}),
 		"tidur": builtin("tidur", func(args []object.Value) (object.Value, error) {
 			if err := arity("tidur", args, 1); err != nil {

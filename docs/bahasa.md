@@ -4,9 +4,9 @@ Dokumen ini menjelaskan sintaks, keyword, operator, tipe, semantik, dan keputusa
 
 ## Kompatibilitas Versi 2
 
-Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.x hingga v2.5.0. Rilis v2.3.0–v2.5.0 menambahkan fitur secara aditif; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
+Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.x hingga v3.0.0. Rilis v2.3.0–v2.5.0 aditif; v3.0.0 membawa breaking change angka dan konkurensi; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
 
-Panduan transisi, perintah `idn migrasi`, dan matriks kompatibilitas lengkap tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v2.5.0 adalah runtime default.
+Panduan transisi, perintah `idn migrasi`, dan matriks kompatibilitas lengkap tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v3.0.0 adalah runtime default.
 
 ## 1. Berkas dan Komentar
 
@@ -34,7 +34,7 @@ Mulai v2.3.0 ada keyword kontekstual `pilih`, `kasus`, dan `akhirnya`. Mulai v2.
 
 ## 3. Literal dan Tipe
 
-- Angka: seluruhnya `float64`. Literal desimal saja, tanpa eksponen atau pemisah ribuan. `2.0` ditampilkan sebagai `2`.
+- Angka: `Bulat` (`int64`) untuk literal tanpa titik dan `Angka` (`float64`) untuk literal dengan titik. `/` selalu menghasilkan `Angka`; `%` hanya `Bulat`; overflow menghasilkan error. `2.0` ditampilkan `2`.
 - Teks: kutip ganda `"..."` atau tunggal `'...'` dengan escape `\n`, `\t`, `\r`, `\\`, `\"`, `\'`, dan `\$`. Escape lain menghasilkan error. Backtick `` `...` `` menghasilkan teks mentah multi-baris tanpa escape.
 - Interpolasi teks: `${ekspresi}` di dalam teks berkutip ganda/tunggal dan backtick dievaluasi lalu dikonversi dengan aturan `ke_teks`. Pada teks berkutip, `${` selalu memulai interpolasi dan literal `${` ditulis `\${`; interpolasi yang tidak ditutup atau ekspresinya tidak valid menghasilkan error sintaks. Pada backtick, hanya `${` yang diikuti ekspresi valid yang diinterpolasi; `${` lain dianggap teks literal.
 - Boolean: `benar`, `salah`.
@@ -503,6 +503,12 @@ Error runtime bawaan diklasifikasikan ke kelas turunan yang sesuai (misalnya ope
 
 - `idn cek [path...]` memeriksa `.idn` tanpa mengeksekusi: sintaks, anotasi tipe tidak dikenal, impor lokal, dan parameter duplikat.
 - Direktori `.git`, `.idn`, dan `vendor` dilewati; ringkasan `Diperiksa: N berkas, Kesalahan: M`; exit code 1 bila ada kesalahan.
+
+## 12.2 Bulat, Konkurensi, dan Migrasi (v3.0)
+
+- `Bulat` (`tipe` `"bulat"`) dan `Angka` (`"angka"`); campuran aritmetika menghasilkan `Angka`; perbandingan/`==` numerik lintas tipe; indeks hanya `Bulat`; `ke_bulat` mengonversi `Angka` integral/teks/bool.
+- Konkurensi: `tugas(fungsi())` menjalankan fungsi di tugas terpisah dan mengembalikan `tugas`; `tunggu(tugas, detik?)` menunggu hasil/timeout; `batalkan(tugas)`; `kanal(kapasitas?)`, `kirim`, `terima`, `tutup`. Timeout menghasilkan `KesalahanTimeout`; pembatalan `KesalahanPembatalan`. Tugas memakai evaluator/VM baru dan environment/koleksi/modul disinkronkan untuk `-race`.
+- Migrasi v2→v3: lihat `docs/migrasi-v2-ke-v3.md`; `idn migrasi` tetap memvalidasi proyek dan skema manifest/lock v1 dipertahankan.
 
 ## 13. Batas Eksekusi
 

@@ -4,6 +4,22 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] - 2027-01-01
+
+### Ditambahkan
+
+- Tipe `Bulat` (`int64`) terpisah dari `Angka` (`float64`), literal bulat/desimal, `tipe` `"bulat"`/`"angka"`, `ke_bulat`, dan `KesalahanTimeout`/`KesalahanPembatalan`.
+- Konkurensi `tugas`, `tunggu(tugas, detik?)`, `batalkan`, `kanal`, `kirim`, `terima`, dan `tutup` dengan eksekusi evaluator/VM per tugas.
+- Sinkronisasi environment/koleksi/modul untuk keamanan data race.
+- Panduan migrasi `docs/migrasi-v2-ke-v3.md`.
+
+### Diubah (Breaking)
+
+- Literal bulat menjadi `Bulat`; `/` selalu menghasilkan `Angka`; `%` hanya untuk `Bulat`; indeks daftar/rentang/enum hanya menerima `Bulat`; overflow `int64` menghasilkan error.
+- `panjang`, `rentang`, `acak_angka`, `matematika.bulat`, `waktu.sekarang`, status `http`, `cari`, dan nilai integer JSON memakai/menghasilkan `Bulat`.
+- Anotasi `Bulat` hanya menerima `Bulat`; anotasi `Angka` menerima `Bulat` dan `Angka`.
+- Versi aplikasi, installer, dan dokumen naik ke `3.0.0`.
+
 ## [2.5.0] - 2027-01-01
 
 ### Ditambahkan
@@ -196,6 +212,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[3.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.0.0
 [2.5.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.5.0
 [2.4.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.4.0
 [2.3.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.3.0

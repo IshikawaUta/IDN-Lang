@@ -1,7 +1,7 @@
 # Proposal Fase 26: Perubahan Mayor dan Konkurensi (v3.0)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Menunggu persetujuan pengguna
+- **Status:** Disetujui pengguna (timeout bentuk `tunggu(tugas, detik?)`); diimplementasikan pada Fase 26
 - **Baseline:** v2.5.0 (`b4e2969`)
 - **Ruang lingkup:** Fase 26; breaking change mayor v3.0 dan fitur konkurensi.
 

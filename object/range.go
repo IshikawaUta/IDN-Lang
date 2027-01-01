@@ -45,7 +45,7 @@ func (r *Rentang) Values() []Value {
 	length := r.Len()
 	values := make([]Value, 0, length)
 	for i := int64(0); i < length; i++ {
-		values = append(values, Angka(r.Start+i*r.Step))
+		values = append(values, Bulat(r.Start+i*r.Step))
 	}
 	return values
 }

@@ -190,7 +190,9 @@ func (*Identifier) expressionNode() {}
 
 type NumberLit struct {
 	Base
-	Value float64
+	Value    float64
+	IntValue int64
+	IsInt    bool
 }
 
 func (*NumberLit) expressionNode() {}

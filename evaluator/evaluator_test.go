@@ -89,7 +89,8 @@ func TestLiteralAndArithmeticExpressions(t *testing.T) {
 		{"kurang", "5 - 8", "-3"},
 		{"kali", "6 * 7", "42"},
 		{"bagi desimal", "5 / 2", "2.5"},
-		{"modulus", "5.5 % 2", "1.5"},
+		{"modulus bulat", "5 % 2", "1"},
+		{"modulus positif", "7 % 3", "1"},
 		{"negatif", "-5 + 2", "-3"},
 		{"tambah teks", `"a" + "b"`, "ab"},
 		{"tambah daftar", "[1, 2] + [3]", "[1, 2, 3]"},
@@ -127,6 +128,7 @@ func TestArithmeticAndOperatorErrors(t *testing.T) {
 	}{
 		{"bagi nol", "1 / 0", "pembagian dengan nol"},
 		{"modulus nol", "1 % 0", "modulus dengan nol"},
+		{"modulus angka", "5.5 % 2", "operator '%' hanya dapat digunakan untuk Bulat"},
 		{"tambah salah tipe", `"a" + 1`, "operator '+' tidak dapat digunakan"},
 		{"tambah daftar angka", "[1] + 1", "operator '+' tidak dapat digunakan"},
 		{"kurang teks", `"a" - 1`, "operator '-' hanya dapat digunakan untuk Angka"},
@@ -288,7 +290,7 @@ func TestFunctionErrors(t *testing.T) {
 	}{
 		{"arity kurang", "fungsi f(a, b) { kembalikan a + b }\nf(1)", "membutuhkan 2 argumen"},
 		{"arity lebih", "fungsi f() { }\nf(1)", "membutuhkan 0 argumen"},
-		{"call number", "5()", "tidak dapat memanggil nilai bertipe Angka"},
+		{"call number", "5()", "tidak dapat memanggil nilai bertipe Bulat"},
 		{"call kosong", "kosong()", "tidak dapat memanggil nilai bertipe Kosong"},
 	}
 	for _, tc := range cases {
@@ -337,7 +339,7 @@ func TestCollectionErrors(t *testing.T) {
 		{"indeks negatif", "[1, 2][-1]", "di luar batas"},
 		{"indeks terlalu besar", "[1, 2][2]", "di luar batas"},
 		{"indeks pecahan", "[1, 2][0.5]", "bilangan bulat"},
-		{"indeks teks", `[1]["0"]`, "indeks daftar harus berupa Angka"},
+		{"indeks teks", `[1]["0"]`, "indeks daftar harus berupa bilangan bulat"},
 		{"kunci hilang", "var p = {\"a\": 1}\np[\"b\"]", "tidak ditemukan pada peta"},
 		{"kunci bukan tipe valid", "var p = {[]: 1}", "kunci peta harus bertipe"},
 		{"index angka", "5[0]", "tidak dapat mengindeks"},
@@ -428,7 +430,7 @@ func TestOOPErrors(t *testing.T) {
 		want string
 	}{
 		{"metode pada teks", `"halo".jarak()`, "tidak dapat memanggil metode 'jarak' pada nilai bertipe Teks"},
-		{"field pada angka", "var x = 5\nx.a", "tidak dapat mengakses field 'a' pada nilai bertipe Angka"},
+		{"field pada angka", "var x = 5\nx.a", "tidak dapat mengakses field 'a' pada nilai bertipe Bulat"},
 		{"metode hilang", "kelas A { }\n(baru A()).f()", "metode 'f' tidak ditemukan"},
 		{"field hilang", "kelas A { }\n(baru A()).x", "field atau metode 'x' tidak ditemukan"},
 		{"init kurang argumen", "kelas A { fungsi init(a) {} }\nbaru A()", "membutuhkan 1 argumen"},
@@ -841,7 +843,14 @@ func TestModuleSeesGlobalEnvButNotCallerLocals(t *testing.T) {
 	_ = global.Define("ganda", &object.Builtin{
 		Name: "ganda",
 		Fn: func(args []object.Value) (object.Value, error) {
-			return object.Angka(float64(args[0].(object.Angka)) * 2), nil
+			switch value := args[0].(type) {
+			case object.Angka:
+				return object.Angka(float64(value) * 2), nil
+			case object.Bulat:
+				return object.Bulat(int64(value) * 2), nil
+			default:
+				return nil, errors.New("tipe argumen tidak didukung")
+			}
 		},
 	})
 	e := New()

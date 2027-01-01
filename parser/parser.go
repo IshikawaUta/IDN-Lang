@@ -3,6 +3,7 @@ package parser
 import (
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/IshikawaUta/IDN-Lang/ast"
 	"github.com/IshikawaUta/IDN-Lang/lexer"
@@ -807,13 +808,22 @@ func (p *Parser) parsePrefix() ast.Expression {
 		p.advance()
 		return &ast.Identifier{Base: ast.Base{Token: tok}, Value: tok.Literal}
 	case token.NUMBER:
-		value, err := strconv.ParseFloat(tok.Literal, 64)
+		if strings.Contains(tok.Literal, ".") {
+			value, err := strconv.ParseFloat(tok.Literal, 64)
+			if err != nil {
+				p.failAt(tok, "angka tidak valid '%s'", tok.Literal)
+				return nil
+			}
+			p.advance()
+			return &ast.NumberLit{Base: ast.Base{Token: tok}, Value: value}
+		}
+		intValue, err := strconv.ParseInt(tok.Literal, 10, 64)
 		if err != nil {
-			p.failAt(tok, "angka tidak valid '%s'", tok.Literal)
+			p.failAt(tok, "angka bulat di luar jangkauan '%s'", tok.Literal)
 			return nil
 		}
 		p.advance()
-		return &ast.NumberLit{Base: ast.Base{Token: tok}, Value: value}
+		return &ast.NumberLit{Base: ast.Base{Token: tok}, Value: float64(intValue), IntValue: intValue, IsInt: true}
 	case token.STRING:
 		p.advance()
 		return p.parseStringExpression(tok)

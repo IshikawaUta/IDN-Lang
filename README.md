@@ -22,6 +22,16 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp` dengan sinkronisasi dokumen inkremental serta document symbol.
 - Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
 
+## Fitur v3.0.0
+
+IDN **v3.0.0** adalah rilis mayor dengan breaking change angka dan fitur konkurensi:
+
+- Tipe `Bulat` (`int64`) terpisah dari `Angka` (`float64`); literal bulat/desimal, `tipe` `"bulat"`/`"angka"`, `/` selalu `Angka`, `%` hanya `Bulat`, overflow menghasilkan error.
+- `ke_bulat`; `panjang`, `rentang`, `acak_angka`, `matematika.bulat`, `waktu.sekarang`, status `http`, dan indeks/iterasi memakai `Bulat`.
+- Konkurensi: `tugas`, `tunggu(tugas, detik?)`, `batalkan`, `kanal`, `kirim`, `terima`, `tutup`.
+- Sinkronisasi environment/koleksi/modul untuk keamanan data race; kelas error `KesalahanTimeout` dan `KesalahanPembatalan`.
+- Panduan migrasi v2 ke v3: [`docs/migrasi-v2-ke-v3.md`](docs/migrasi-v2-ke-v3.md).
+
 ## Fitur v2.5.0
 
 IDN **v2.5.0** menambahkan tipe dan OOP lanjutan tanpa breaking change untuk program v2 yang valid:
@@ -88,7 +98,7 @@ Fitur transisi v2:
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.5.0). Windows juga tersedia installer `idn_2.5.0_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.0.0). Windows juga tersedia installer `idn_3.0.0_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -214,6 +224,10 @@ go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m
 ```
 
 Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`. Golden konformansi berada di `examples/testdata/golden/`; contoh baru tanpa golden akan menggagalkan test.
+
+## Rilis v3.0.0
+
+IDN **v3.0.0** dirilis pada 1 Januari 2027 sebagai rilis mayor: tipe `Bulat` terpisah dari `Angka`, konkurensi `tugas`/`tunggu`/kanal dengan timeout/pembatalan, sinkronisasi data race, dan panduan migrasi v2 ke v3. Aset rilis memakai nama `idn_3.0.0_*`.
 
 ## Rilis v2.5.0
 

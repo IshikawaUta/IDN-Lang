@@ -115,7 +115,13 @@ func decodeJSONValue(decoder *json.Decoder) (object.Value, error) {
 	case string:
 		return object.Teks(value), nil
 	case json.Number:
-		number, err := strconv.ParseFloat(string(value), 64)
+		raw := string(value)
+		if !strings.ContainsAny(raw, ".eE") {
+			if integer, err := strconv.ParseInt(raw, 10, 64); err == nil {
+				return object.Bulat(integer), nil
+			}
+		}
+		number, err := strconv.ParseFloat(raw, 64)
 		if err != nil || number != number || number > 1.7976931348623157e308 || number < -1.7976931348623157e308 {
 			return nil, fmt.Errorf("angka JSON tidak valid '%s'", value)
 		}
@@ -147,6 +153,8 @@ func encodeJSONValue(value object.Value, visited map[object.Value]bool) (string,
 			return "true", nil
 		}
 		return "false", nil
+	case object.Bulat:
+		return strconv.FormatInt(int64(v), 10), nil
 	case object.Angka:
 		number := float64(v)
 		if number != number || number > 1.7976931348623157e308 || number < -1.7976931348623157e308 {

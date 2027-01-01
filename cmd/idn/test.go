@@ -71,7 +71,7 @@ func testCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv e
 		}
 		ev := evaluator.New()
 		ev.SetFilename(file)
-		cfg := stdlib.Config{In: in, Out: out, Call: ev.CallFromBuiltin}
+		cfg := stdlib.Config{In: in, Out: out, Call: ev.CallFromBuiltin, Spawn: ev.Spawn}
 		if lookupEnv != nil {
 			cfg.LookupEnv = lookupEnv
 		}

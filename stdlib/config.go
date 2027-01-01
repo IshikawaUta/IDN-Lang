@@ -31,6 +31,7 @@ type Config struct {
 	LookupEnv   func(string) (string, bool)
 	SetEnv      func(string, string) error
 	Permissions *Permissions
+	Spawn       func(callable object.Value, args []object.Value) object.Value
 }
 
 func normalizeConfig(cfg Config) Config { //nolint:gocritic // nilai config diteruskan untuk normalisasi
@@ -103,11 +104,14 @@ func teksArg(name string, args []object.Value, index int) (string, error) {
 }
 
 func angkaArg(name string, args []object.Value, index int) (float64, error) {
-	value, ok := args[index].(object.Angka)
-	if !ok {
+	switch value := args[index].(type) {
+	case object.Angka:
+		return float64(value), nil
+	case object.Bulat:
+		return float64(value), nil
+	default:
 		return 0, fmt.Errorf("argumen ke-%d fungsi '%s' harus bertipe Angka, bukan %s", index+1, name, typeLabel(args[index]))
 	}
-	return float64(value), nil
 }
 
 func daftarArg(name string, args []object.Value, index int) (*object.Daftar, error) {
@@ -144,14 +148,24 @@ func petaArg(name string, args []object.Value, index int) (*object.Peta, error) 
 }
 
 func integerArg(name string, args []object.Value, index int) (int, error) {
-	number, err := angkaArg(name, args, index)
-	if err != nil {
-		return 0, err
+	switch value := args[index].(type) {
+	case object.Bulat:
+		if int64(int(value)) != int64(value) {
+			return 0, fmt.Errorf("argumen ke-%d fungsi '%s' di luar jangkauan", index+1, name)
+		}
+		return int(value), nil
+	case object.Angka:
+		number := float64(value)
+		if math.IsNaN(number) || math.IsInf(number, 0) || math.Trunc(number) != number {
+			return 0, fmt.Errorf("argumen ke-%d fungsi '%s' harus berupa bilangan bulat", index+1, name)
+		}
+		if number > 9223372036854775807 || number < -9223372036854775808 {
+			return 0, fmt.Errorf("argumen ke-%d fungsi '%s' di luar jangkauan", index+1, name)
+		}
+		return int(number), nil
+	default:
+		return 0, fmt.Errorf("argumen ke-%d fungsi '%s' harus bertipe Angka, bukan %s", index+1, name, typeLabel(args[index]))
 	}
-	if math.IsNaN(number) || math.IsInf(number, 0) || math.Trunc(number) != number {
-		return 0, fmt.Errorf("argumen ke-%d fungsi '%s' harus berupa bilangan bulat", index+1, name)
-	}
-	return int(number), nil
 }
 
 func callableArg(name string, args []object.Value, index int) (object.Value, error) {
