@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 27 selesai dan tag v3.1.0 sudah terbit; Fase 28 belum dimulai
+- **Status:** Fase 28 selesai (tag v3.2.0 belum dibuat)
 
 ## Tujuan dan Batasan
 
@@ -115,13 +115,13 @@ Berkas: `evaluator/benchmark_test.go`, `vm/benchmark_test.go`, `.github/workflow
 - [x] 27.6 Kompilasi program menjadi satu binary.
 
 ## Fase 28: Tooling dan Ekosistem (v3.x)
-- [ ] 28.1 LSP: autocomplete, go to definition, rename, dan diagnostik tipe.
-- [ ] 28.2 Ekstensi VS Code dengan syntax highlighting.
-- [ ] 28.3 Debugger melalui Debug Adapter Protocol.
-- [ ] 28.4 `idn doc` untuk membuat dokumentasi dari kode.
-- [ ] 28.5 Package registry dengan versi semantik dan verifikasi checksum.
-- [ ] 28.6 Playground web berbasis WebAssembly.
-- [ ] 28.7 Situs dokumentasi dan tutorial bertahap.
+- [x] 28.1 LSP: autocomplete, go to definition, rename, dan diagnostik tipe.
+- [x] 28.2 Ekstensi VS Code dengan syntax highlighting.
+- [x] 28.3 Debugger melalui Debug Adapter Protocol.
+- [x] 28.4 `idn doc` untuk membuat dokumentasi dari kode.
+- [x] 28.5 Package registry dengan versi semantik dan verifikasi checksum.
+- [x] 28.6 Playground web berbasis WebAssembly.
+- [x] 28.7 Situs dokumentasi dan tutorial bertahap.
 
 ## Definisi Selesai per Fase
 

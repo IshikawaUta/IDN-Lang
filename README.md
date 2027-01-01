@@ -22,6 +22,16 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp` dengan sinkronisasi dokumen inkremental serta document symbol.
 - Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
 
+## Fitur v3.2.0
+
+IDN **v3.2.0** menambahkan tooling dan ekosistem:
+
+- LSP: `definition`, `rename`, completion kontekstual anggota, diagnostik tipe warning.
+- Debugger DAP (`idn dap`) berbasis evaluator.
+- `idn doc [path...]` mengekstrak komentar dokumentasi menjadi Markdown.
+- Registry paket HTTP/HTTPS `.tar.gz` dengan verifikasi SHA-256 (manifest `sha256`, lock `checksum`).
+- Ekstensi VS Code di `editors/vscode/`, playground WASM di `playground/` + `cmd/idn-playground`, dan situs statis di `site/`.
+
 ## Fitur v3.1.0
 
 IDN **v3.1.0** fokus pada performa:
@@ -107,7 +117,7 @@ Fitur transisi v2:
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.1.0). Windows juga tersedia installer `idn_3.1.0_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.2.0). Windows juga tersedia installer `idn_3.2.0_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -235,6 +245,10 @@ go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m
 ```
 
 Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`. Golden konformansi berada di `examples/testdata/golden/`; contoh baru tanpa golden akan menggagalkan test.
+
+## Rilis v3.2.0
+
+IDN **v3.2.0** dirilis pada 1 Januari 2027 dengan LSP definition/rename/completion kontekstual/diagnostik tipe, `idn dap`, `idn doc`, registry paket HTTP + checksum, ekstensi VS Code, playground WASM, dan situs statis. Aset rilis memakai nama `idn_3.2.0_*`.
 
 ## Rilis v3.1.0
 

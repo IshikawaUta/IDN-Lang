@@ -1,4 +1,4 @@
-# Referensi CLI IDN v3.1.0
+# Referensi CLI IDN v3.2.0
 
 Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, package manager, test, pemeriksaan statis, build binary mandiri, dan REPL.
 
@@ -6,7 +6,7 @@ Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, 
 Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|test|cek|build|version> [argumen]
 ```
 
-`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v3.1.0`.
+`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v3.2.0`.
 
 Warna ANSI pada error (merah) dan hasil (hijau) hanya aktif jika stream tujuan adalah TTY dan variabel lingkungan `NO_COLOR` tidak diset. Error dan kesalahan penggunaan menghasilkan exit code non-nol.
 
@@ -113,7 +113,7 @@ Menjalankan server Language Server Protocol melalui stdin/stdout dengan framing 
 - Hover untuk keyword dan fungsi bawaan.
 - Completion untuk keyword dan fungsi bawaan.
 - `textDocument/documentSymbol` untuk fungsi, kelas, metode, variabel, dan konstanta di tingkat atas.
-- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"3.1.0"}`.
+- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"3.2.0"}`.
 
 ## `paket`
 
@@ -140,9 +140,9 @@ Memeriksa dan memigrasikan berkas `.idn`, `idn.toml`, dan `idn.lock` ke format I
 
 - `--check` atau `-c` hanya memeriksa dan tidak mengubah berkas.
 - Untuk migrasi v2 ke v3, laporan menyertakan baris `potensi v3:` untuk pola rawan (`%`, `tipe(...) == "angka"`, `ke_angka`, `matematika.bulat`); lihat [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md).
-- Untuk IDN v3.1.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
+- Untuk IDN v3.2.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
 - Berkas yang tidak didukung atau error validasi menghasilkan exit code `1`.
-- Perintah dapat dijalankan berulang (idempoten); pada v3.1.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
+- Perintah dapat dijalankan berulang (idempoten); pada v3.2.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
 - Lihat [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) untuk langkah migrasi lengkap, matriks kompatibilitas, dan daftar versi komponen.
 
 ## `test`
@@ -159,6 +159,23 @@ Menjalankan test IDN dengan evaluator. Tanpa path, direktori kerja saat ini dipi
 - Ringkasan dicetak `Lulus: N, Gagal: M`.
 - Exit code `0` jika semua lulus; `1` jika ada kegagalan, error baca/parse, atau tidak ada berkas uji.
 - Modul `uji` menyediakan `sama`, `tidak_sama`, `benar`, `salah`, dan `gagal`.
+
+## `doc`
+
+```bash
+idn doc program.idn
+idn doc folder
+```
+
+Mengekstrak komentar `#`/`//` tepat sebelum deklarasi tingkat atas (fungsi, kelas, metode, variabel, konstanta, antarmuka, enum) menjadi Markdown ke stdout. Tanpa path, direktori kerja dipindai rekursif (`.git`, `.idn`, `vendor` dilewati).
+
+## `dap`
+
+```bash
+idn dap
+```
+
+Server Debug Adapter Protocol melalui stdio (framing `Content-Length`). Mendukung `initialize`, `launch` (path program), `setBreakpoints`, `configurationDone`, `threads`, `stackTrace`, `scopes`, `variables`, `continue`, `next`, `stepIn`, `stepOut`, `disconnect`, dan `terminate`; eksekusi memakai evaluator dan breakpoint/langkah per statement.
 
 ## `build`
 

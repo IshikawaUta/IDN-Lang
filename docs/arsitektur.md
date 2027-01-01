@@ -197,7 +197,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 ### 9.7 Versi, Ikon, dan Installer
 
-- `version.Version` adalah sumber tunggal versi; pada rilis ini bernilai `3.1.0`. `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
+- `version.Version` adalah sumber tunggal versi; pada rilis ini bernilai `3.2.0`. `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
 - `version/version_test.go` (`TestVersionConsistency`) memeriksa keselarasan versi dengan default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; kegagalan gate menandakan dokumen atau konfigurasi rilis perlu diperbarui.
 - Target `make verify-version` menjalankan test tersebut dan dipanggil sebagai langkah awal job CI sebelum `go test ./...`.
 - `assets/icon.svg` adalah sumber vektor ikon merah putih dengan bendera Indonesia; `assets/icon.png` dan `assets/icon.ico` dihasilkan dari desain yang sama.
@@ -210,7 +210,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - `cmd/idn/migrasi.go` menyediakan `idn migrasi [--check] [path...]`.
 - Direktori dipindai rekursif untuk berkas `.idn`, `idn.toml`, dan `idn.lock`; `.git`, `.idn`, dan `vendor` dilewati.
 - Validasi `.idn` memakai lexer/parser, `idn.toml` memakai `paket.ParseManifest`, dan `idn.lock` memakai `paket.ParseLock`.
-- `--check` tidak menulis berkas. Pada v3.1.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
+- `--check` tidak menulis berkas. Pada v3.2.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
 - Fixture v1 berada di `cmd/idn/testdata/v1/`; test `cmd/idn/kompatibilitas_test.go` memverifikasi program, modul, paket, lock, rebuild cache, idempotensi migrasi, dan error fixture.
 
 ### 9.9 Pustaka Standar dan Perintah Uji (v2.4)
@@ -225,11 +225,11 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - AST menambahkan `CompoundAssignStmt`, `InterpString`, `Param`, `SwitchStmt`, `CaseClause`, `DestructureStmt`, `AssignDestructureStmt`, `ListPattern`, `MapPattern`, serta `TryStmt.Finally`; `CallExpr`/`NewExpr` menyimpan nama argumen bernama.
 - Parser mengenali keyword kontekstual `pilih`/`kasus`/`akhirnya`, interpolasi `${...}`, parameter default/variadik, argumen bernama, destrukturisasi, `akhirnya`, dan `pilih`/`kasus` sesuai proposal `docs/proposal/kenyamanan-sintaks.md`.
 - Evaluator dan VM berbagi semantik baru: default dievaluasi saat panggilan, `rentang` adalah tipe lazy `object.Rentang`, `akhirnya` selalu dijalankan, dan assignment gabungan mengevaluasi target sekali. Test paritas dan seed fuzz diferensial ditambahkan di `evaluator/extensions_test.go`, `vm/extensions_test.go`, dan `vm/differential_fuzz_test.go`.
-- `docs/bahasa.md` memuat aturan sintaks, modul standar, izin, dan keputusan desain v3.1.0.
+- `docs/bahasa.md` memuat aturan sintaks, modul standar, izin, dan keputusan desain v3.2.0.
 
 ### 9.11 Kebijakan Kompatibilitas v2
 
-- v3.1.0 membawa breaking change tipe angka (`Bulat` vs `Angka`) dan konkurensi; panduan migrasi manual ada di `docs/migrasi-v2-ke-v3.md`. Modul lokal dan skema `idn.toml`/`idn.lock` v1 dipertahankan; fitur Fase 23–25 aditif.
+- v3.2.0 membawa breaking change tipe angka (`Bulat` vs `Angka`) dan konkurensi; panduan migrasi manual ada di `docs/migrasi-v2-ke-v3.md`. Modul lokal dan skema `idn.toml`/`idn.lock` v1 dipertahankan; fitur Fase 23–25 aditif.
 - Cache `.idn/paket/` tidak dijamin stabil dan boleh dihapus lalu dibangun ulang.
 - Format bytecode/VM internal bukan format publik; API Go internal/ekspor bebas berubah.
 - Tidak ada dual-runtime permanen atau flag `--kompatibel-v1`; migrasi resmi melalui `idn migrasi [--check]`.
@@ -243,6 +243,12 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - Evaluator dan VM memeriksa anotasi tipe pada deklarasi/assignment/parameter/return/field via helper `checkType`, mencocokkan catch bertipe via `matchCatch`, serta enum/index/iterasi enum. `idn cek` ada di `cmd/idn/cek.go` dan tidak mengeksekusi program.
 - Refleksi menyembunyikan anggota privat/statis; `refleksi.panggil`/`atur_field` menolak akses privat.
 - Test parser/evaluator/VM/CLI/formatter/stdlib: `parser/type_features_test.go`, `evaluator/type_features_test.go`, `vm/type_features_test.go`, `cmd/idn/cek_test.go`, `format/type_syntax_test.go`, `stdlib/oop_extra_test.go`.
+
+### 9.15 Tooling dan Ekosistem (v3.2)
+
+- LSP: `lsp/features.go` menangani definition/rename/completion anggota dan diagnostik tipe warning; `lsp/lsp.go` menambahkan kapabilitas serta trigger `.`/`:`.
+- `cmd/idn/dap.go` menjalankan server DAP dengan evaluator `SetStepHook`; `cmd/idn/doc.go` mengekstrak komentar deklarasi; `paket/paket.go` menambah sumber HTTP/HTTPS `.tar.gz` dengan verifikasi SHA-256.
+- `editors/vscode/` berisi ekstensi gramatika; `playground/` berisi fungsi `Run` dan halaman WASM (`cmd/idn-playground`); `site/` berisi situs statis.
 
 ### 9.13 Performa (v3.1)
 

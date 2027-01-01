@@ -1,7 +1,7 @@
 # Proposal Fase 28: Tooling dan Ekosistem (v3.2)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Menunggu persetujuan pengguna
+- **Status:** Disetujui pengguna; diimplementasikan pada Fase 28
 - **Baseline:** v3.1.0 (`e5bbfc8`)
 - **Ruang lingkup:** Fase 28; alat dan ekosistem, tanpa perubahan sintaks/semantik bahasa inti.
 

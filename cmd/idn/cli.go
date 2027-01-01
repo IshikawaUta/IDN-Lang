@@ -63,6 +63,8 @@ func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLoo
 		return buildCommand(args[1:], out, errOut, lookupEnv, tty)
 	case "doc":
 		return docCommand(args[1:], in, out, errOut, lookupEnv, tty)
+	case "dap":
+		return dapCommand(in, out, errOut, lookupEnv, tty)
 	case "version", "--version", "-v":
 		fmt.Fprintf(out, "IDN v%s\n", Version)
 		return 0
@@ -77,7 +79,7 @@ func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLoo
 }
 
 func printUsage(w io.Writer) {
-	fmt.Fprintln(w, "Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|test|cek|build|doc|version> [argumen]")
+	fmt.Fprintln(w, "Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|dap|paket|migrasi|test|cek|build|doc|version> [argumen]")
 	fmt.Fprintln(w, "Jalankan 'idn help' untuk ringkasan perintah.")
 }
 

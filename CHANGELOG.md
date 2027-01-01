@@ -4,6 +4,20 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [3.2.0] - 2027-01-01
+
+### Ditambahkan
+
+- LSP `textDocument/definition`, `textDocument/rename`, completion anggota kontekstual, dan diagnostik tipe warning; kapabilitas definition/rename/completion trigger.
+- `idn dap`: server Debug Adapter Protocol minimal melalui stdio untuk breakpoint, langkah, stack trace, scopes, variables, continue/next/step/disconnect.
+- `idn doc [path...]` untuk mengekstrak komentar dokumentasi deklarasi menjadi Markdown.
+- Registry paket HTTP/HTTPS `.tar.gz` dengan verifikasi SHA-256 (`sha256` di manifest, `checksum` opsional di lock) dan `idn paket tambah --sha256`.
+- Ekstensi VS Code (`editors/vscode/`), playground WebAssembly (`playground/`, `cmd/idn-playground`), dan situs statis (`site/`).
+
+### Diubah
+
+- Versi aplikasi, installer, dan dokumen rilis naik ke `3.2.0`.
+
 ## [3.1.0] - 2027-01-01
 
 ### Ditambahkan
@@ -225,6 +239,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[3.2.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.2.0
 [3.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.1.0
 [3.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.0.0
 [2.5.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.5.0
