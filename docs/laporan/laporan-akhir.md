@@ -142,7 +142,7 @@
 - `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `2.2.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
 - `make verify-version` menjalankan `TestVersionConsistency` yang memeriksa default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; langkah ini dijalankan di CI dan workflow Release.
 - Workflow Release memiliki job `guard` yang menolak tag yang tidak sama dengan `v` + `version.Version`; job `release` dan `installer` memakai izin minimal dengan `contents: write` hanya di job yang membutuhkan.
-- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`2.1.0`).
+- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`2.2.0`).
 - Inno Setup 6.7.1 digunakan oleh job `installer` di Windows runner untuk membangun `idn_2.1.0_windows_amd64_setup.exe`.
 - `docs/migrasi-v1-ke-v2.md` dan `idn migrasi [--check]` menjadi pintu migrasi resmi; tidak ada `--kompatibel-v1` atau dual-runtime permanen.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag yang sudah diterbitkan.
