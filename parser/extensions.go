@@ -535,6 +535,17 @@ func (p *Parser) parseInterpExpression(source string, tok token.Token) (ast.Expr
 	return exprStmt.Expression, nil
 }
 
+func isKeywordToken(typ token.TokenType) bool {
+	switch typ {
+	case token.VAR, token.CONST, token.FUNCTION, token.RETURN, token.IF, token.ELSE, token.WHILE, token.FOR, token.IN,
+		token.BREAK, token.CONTINUE, token.CLASS, token.SUPER, token.CAMPUR, token.NEW, token.SELF, token.TRY, token.CATCH,
+		token.THROW, token.IMPORT, token.TRUE, token.FALSE, token.NIL:
+		return true
+	default:
+		return false
+	}
+}
+
 func (p *Parser) parseCallArgsNamed() (args []ast.Expression, names []string) {
 	p.skipNewlines()
 	if p.current().Type == token.RPAREN {

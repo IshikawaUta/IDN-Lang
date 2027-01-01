@@ -8,7 +8,7 @@ import (
 	"github.com/IshikawaUta/IDN-Lang/object"
 )
 
-func newRefleksiModule(cfg Config) *object.Modul {
+func newRefleksiModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config digunakan modul
 	exports := map[string]object.Value{
 		"nama_kelas": builtin("nama_kelas", func(args []object.Value) (object.Value, error) {
 			if err := arity("nama_kelas", args, 1); err != nil {

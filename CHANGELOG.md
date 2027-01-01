@@ -4,6 +4,27 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [2.4.0] - 2027-01-01
+
+### Ditambahkan
+
+- Model izin `stdlib.Permissions` untuk berkas, jaringan, lingkungan, dan keluar proses dengan default permisif; pelanggaran menghasilkan error runtime.
+- Modul `json` (`urai`, `susun`) dengan urutan kunci objek dipertahankan.
+- Modul `sistem` (`argumen`, `lingkungan`, `atur_lingkungan`, `keluar`) serta dukungan argumen program pada `idn run`/`idn vm`; `sistem.keluar(kode)` menghentikan program dan tidak dapat ditangkap.
+- Modul `path` (`gabung`, `nama`, `direktori`, `ekstensi`, `absolut`) dan perluasan `berkas` (`tambah`, `hapus`, `baris`, `direktori`).
+- Modul `regex` (`cocok`, `cari`, `ganti`, `pisah`).
+- Modul `http` (`get`, `post`, `server`) dengan timeout dan pemeriksaan izin jaringan.
+- Modul `uji` (`sama`, `tidak_sama`, `benar`, `salah`, `gagal`) dan perintah `idn test [path...]` untuk berkas `*_uji.idn` dengan fungsi `uji_*`.
+- Modul `kripto` (`sha256`, `sha512`, `acak`, `acak_angka`) memakai `crypto/rand`.
+- Test modul baru, test izin, test `idn test`, dan contoh `examples/pustaka_standar.idn`.
+- Akses field setelah `.` menerima keyword sebagai nama field agar fungsi modul seperti `uji.benar` dan `uji.salah` dapat dipanggil.
+
+### Diubah
+
+- CLI `run` dan `vm` menerima argumen setelah path berkas; `eval`, `repl`, dan `debug` meneruskan argumen kosong.
+- LSP menambahkan dokumentasi modul/fungsi baru dan completion modul standar.
+- Versi aplikasi, installer, dan dokumen rilis naik ke `2.4.0`; tidak ada breaking change sintaks/semantik bahasa maupun skema `idn.toml`/`idn.lock` v1.
+
 ## [2.3.0] - 2027-01-01
 
 ### Ditambahkan
@@ -152,6 +173,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[2.4.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.4.0
 [2.3.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.3.0
 [2.2.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.2.0
 [2.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.1.0

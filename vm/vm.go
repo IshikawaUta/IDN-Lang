@@ -685,6 +685,9 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 				}
 				resultValue = v.runChunk(data.catch, catchEnv)
 			}
+			if resultValue.err != nil && resultValue.err.IsExit {
+				return resultValue
+			}
 			if data.finally != nil && len(data.finally.code) > 0 {
 				finallyResult := v.runChunk(data.finally, object.NewEnclosedEnvironment(env))
 				if finallyResult.err != nil || finallyResult.flow != flowNormal {

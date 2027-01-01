@@ -14,7 +14,7 @@ Kode sumber -> Lexer -> Parser -> AST -> Evaluator -> Hasil
 - `ast` berisi node statement dan expression.
 - `object` berisi nilai runtime, environment, kelas, instans, fungsi, modul, dan utilitas format.
 - `evaluator` mengeksekusi AST, mengelola closure, stack trace, impor modul, dan batas eksekusi.
-- `stdlib` menyediakan fungsi bawaan dan modul `matematika`, `waktu`, `berkas`, `refleksi`.
+- `stdlib` menyediakan fungsi bawaan dan modul `matematika`, `waktu`, `berkas`, `refleksi`, `json`, `sistem`, `path`, `regex`, `http`, `uji`, `kripto`.
 - `cmd/idn` menyediakan CLI, REPL, formatter, package manager, VM, debugger, dan LSP.
 - `format` memformat sumber IDN secara kanonik berbasis token.
 - `paket` mengelola manifest, lock, cache, dan pemasangan dependensi.
@@ -127,8 +127,14 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
   - `Call` untuk callback fungsi IDN
   - `RandFloat` untuk `matematika.acak`
   - `Now`/`Sleep` untuk `waktu`
-- Default `In`, `Out`, `Now`, dan `Sleep` memakai `os.Stdin`, `os.Stdout`, `time.Now`, dan `time.Sleep`.
-- Modul `berkas` membaca/menulis path relatif terhadap direktori kerja.
+  - `Args` untuk `sistem.argumen`
+  - `LookupEnv`/`SetEnv` untuk `sistem.lingkungan`/`sistem.atur_lingkungan`
+  - `Permissions *Permissions` untuk membatasi akses `Berkas`, `Jaringan`, `Lingkungan`, dan `Keluar`; `nil` berarti semuanya diizinkan.
+- Default `In`, `Out`, `Now`, `Sleep`, `LookupEnv`, dan `SetEnv` memakai `os.Stdin`, `os.Stdout`, `time.Now`, `time.Sleep`, `os.LookupEnv`, dan `os.Setenv`.
+- Modul `berkas` membaca/menulis path relatif terhadap direktori kerja dan tunduk izin berkas; modul `path` hanya mengolah string path.
+- Modul `json` memakai decoder token untuk mempertahankan urutan kunci `Peta`; `susun` hanya menerima kunci Teks dan menolak siklus/nilai tak terdukung.
+- Modul `sistem.keluar` mengembalikan `object.ExitError`; evaluator dan VM mengubahnya menjadi `RuntimeError` dengan `IsExit`/`ExitCode`, tidak ditangkap `coba`/`tangkap`, dan diteruskan CLI sebagai exit code.
+- Modul `http` memakai `net/http` dengan timeout klien; `server` memanggil handler IDN lewat `Config.Call`.
 - Semua argumen divalidasi jumlah dan tipenya; error dikembalikan sebagai `error` biasa atau `*evaluator.RuntimeError` dari callback.
 
 ## 8. CLI dan REPL
@@ -143,6 +149,8 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - `lsp` menjalankan server LSP melalui stdio.
 - `paket` mengelola `idn.toml`, `idn.lock`, dan `.idn/paket/`.
 - `migrasi` memeriksa/memigrasikan `.idn`, `idn.toml`, dan `idn.lock`; `--check` tidak menulis berkas.
+- `test` memindai berkas `*_uji.idn`, menjalankan setiap fungsi `uji_*` tanpa argumen di evaluator, mencetak ringkasan `Lulus`/`Gagal`, dan mengembalikan exit code 1 bila ada kegagalan.
+- `run`/`vm` meneruskan argumen setelah path berkas ke `sistem.argumen`; `eval`/`repl`/`debug` memakai daftar argumen kosong.
 - Warna ANSI hanya aktif jika stream tujuan TTY dan `NO_COLOR` tidak ada.
 - Exit code non-nol untuk error pada `run`/`eval` dan kesalahan penggunaan.
 
@@ -188,7 +196,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 ### 9.7 Versi, Ikon, dan Installer
 
-- `version.Version` adalah sumber tunggal versi; pada rilis ini bernilai `2.3.0`. `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
+- `version.Version` adalah sumber tunggal versi; pada rilis ini bernilai `2.4.0`. `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
 - `version/version_test.go` (`TestVersionConsistency`) memeriksa keselarasan versi dengan default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; kegagalan gate menandakan dokumen atau konfigurasi rilis perlu diperbarui.
 - Target `make verify-version` menjalankan test tersebut dan dipanggil sebagai langkah awal job CI sebelum `go test ./...`.
 - `assets/icon.svg` adalah sumber vektor ikon merah putih dengan bendera Indonesia; `assets/icon.png` dan `assets/icon.ico` dihasilkan dari desain yang sama.
@@ -201,19 +209,26 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - `cmd/idn/migrasi.go` menyediakan `idn migrasi [--check] [path...]`.
 - Direktori dipindai rekursif untuk berkas `.idn`, `idn.toml`, dan `idn.lock`; `.git`, `.idn`, dan `vendor` dilewati.
 - Validasi `.idn` memakai lexer/parser, `idn.toml` memakai `paket.ParseManifest`, dan `idn.lock` memakai `paket.ParseLock`.
-- `--check` tidak menulis berkas. Pada v2.3.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
+- `--check` tidak menulis berkas. Pada v2.4.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
 - Fixture v1 berada di `cmd/idn/testdata/v1/`; test `cmd/idn/kompatibilitas_test.go` memverifikasi program, modul, paket, lock, rebuild cache, idempotensi migrasi, dan error fixture.
 
-### 9.9 Fitur Sintaks Fase 23 (v2.3)
+### 9.9 Pustaka Standar dan Perintah Uji (v2.4)
+
+- Modul `json`, `sistem`, `path`, `berkas` (perluasan), `regex`, `http`, `uji`, dan `kripto` berada di `stdlib/` dan tidak mengimpor `evaluator`; `http.server` memakai callback `Config.Call`, sedangkan `sistem.keluar` memakai `object.ExitError`.
+- `idn test` ada di `cmd/idn/test.go`; nama berkas uji `*_uji.idn` dan fungsi `uji_*`; direktori `.git`, `.idn`, dan `vendor` dilewati.
+- Akses field setelah `.` menerima token keyword sebagai nama field agar ekspor modul seperti `uji.benar`/`uji.salah` dapat diakses tanpa mengubah keyword bahasa.
+- Test unit modul ada di `stdlib/standard_modules_test.go`; test CLI ada di `cmd/idn/test_command_test.go`.
+
+### 9.10 Fitur Sintaks Fase 23 (v2.3)
 
 - AST menambahkan `CompoundAssignStmt`, `InterpString`, `Param`, `SwitchStmt`, `CaseClause`, `DestructureStmt`, `AssignDestructureStmt`, `ListPattern`, `MapPattern`, serta `TryStmt.Finally`; `CallExpr`/`NewExpr` menyimpan nama argumen bernama.
 - Parser mengenali keyword kontekstual `pilih`/`kasus`/`akhirnya`, interpolasi `${...}`, parameter default/variadik, argumen bernama, destrukturisasi, `akhirnya`, dan `pilih`/`kasus` sesuai proposal `docs/proposal/kenyamanan-sintaks.md`.
 - Evaluator dan VM berbagi semantik baru: default dievaluasi saat panggilan, `rentang` adalah tipe lazy `object.Rentang`, `akhirnya` selalu dijalankan, dan assignment gabungan mengevaluasi target sekali. Test paritas dan seed fuzz diferensial ditambahkan di `evaluator/extensions_test.go`, `vm/extensions_test.go`, dan `vm/differential_fuzz_test.go`.
-- `docs/bahasa.md` memuat aturan sintaks dan keputusan desain seluruh fitur v2.3.0.
+- `docs/bahasa.md` memuat aturan sintaks, modul standar, izin, dan keputusan desain v2.4.0.
 
-### 9.10 Kebijakan Kompatibilitas v2
+### 9.11 Kebijakan Kompatibilitas v2
 
-- v2.3.0 tetap kompatibel dengan program v2 yang valid, modul lokal, dan skema `idn.toml`/`idn.lock` v1; fitur Fase 23 bersifat aditif.
+- v2.4.0 tetap kompatibel dengan program v2 yang valid, modul lokal, dan skema `idn.toml`/`idn.lock` v1; fitur Fase 23 dan 24 bersifat aditif.
 - Cache `.idn/paket/` tidak dijamin stabil dan boleh dihapus lalu dibangun ulang.
 - Format bytecode/VM internal bukan format publik; API Go internal/ekspor bebas berubah.
 - Tidak ada dual-runtime permanen atau flag `--kompatibel-v1`; migrasi resmi melalui `idn migrasi [--check]`.

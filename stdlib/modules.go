@@ -29,7 +29,7 @@ func NewModules(cfg Config) map[string]*object.Modul { //nolint:gocritic // API 
 	}
 }
 
-func newMatematikaModule(cfg Config) *object.Modul {
+func newMatematikaModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config digunakan modul
 	randFloat := cfg.RandFloat
 	if randFloat == nil {
 		randFloat = rand.Float64 //nolint:gosec // bukan untuk keperluan keamanan
@@ -83,7 +83,7 @@ func newMatematikaModule(cfg Config) *object.Modul {
 	return object.NewModul("matematika", exports)
 }
 
-func newWaktuModule(cfg Config) *object.Modul {
+func newWaktuModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config digunakan modul
 	exports := map[string]object.Value{
 		"sekarang": builtin("sekarang", func(args []object.Value) (object.Value, error) {
 			if err := arity("sekarang", args, 0); err != nil {
@@ -135,7 +135,7 @@ func newWaktuModule(cfg Config) *object.Modul {
 	return object.NewModul("waktu", exports)
 }
 
-func newBerkasModule(cfg Config) *object.Modul {
+func newBerkasModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config digunakan modul
 	check := func() error {
 		if !cfg.allowBerkas() {
 			return deny("berkas")

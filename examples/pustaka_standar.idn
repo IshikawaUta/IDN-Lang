@@ -1,0 +1,15 @@
+impor "json"
+impor "path"
+impor "regex"
+impor "kripto"
+impor "sistem"
+impor "uji"
+
+var data = json.urai("{\"b\": 1, \"a\": [true, null, \"x\"]}")
+cetak(json.susun(data))
+cetak(path.nama("berkas.txt"), path.ekstensi("berkas.txt"))
+cetak(regex.ganti("[0-9]+", "a1b22", "#"))
+cetak(regex.cari("[a-z]+", "123abc"))
+cetak(kripto.sha256("abc"))
+cetak(sistem.argumen())
+uji.sama(1 + 1, 2)

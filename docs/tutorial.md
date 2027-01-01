@@ -320,7 +320,7 @@ idn run main.idn
 
 ## 13. Migrasi ke IDN v2
 
-IDN v2.3.0 mempertahankan kompatibilitas bahasa serta skema `idn.toml`/`idn.lock` v1; fitur v2.3 bersifat aditif. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
+IDN v2.4.0 mempertahankan kompatibilitas bahasa serta skema `idn.toml`/`idn.lock` v1; fitur v2.3 dan v2.4 bersifat aditif. Gunakan perintah migrasi untuk memeriksa proyek sebelum atau sesudah upgrade:
 
 ```bash
 idn migrasi --check .
@@ -383,7 +383,31 @@ lainnya {
 
 Lihat [`docs/bahasa.md`](bahasa.md) dan `examples/kenyamanan_sintaks.idn` untuk aturan lengkap.
 
-## 15. Lanjut Membaca
+## 15. Pustaka Standar (v2.4)
+
+```idn
+impor "json"
+impor "regex"
+impor "kripto"
+impor "uji"
+
+var data = json.urai("{\"a\": [1, true]}")
+cetak(json.susun(data))
+cetak(regex.ganti("[0-9]+", "a1b2", "#"))
+cetak(kripto.sha256("abc"))
+uji.sama(1 + 1, 2)
+```
+
+Buat berkas `contoh_uji.idn`:
+
+```idn
+impor "uji"
+fungsi uji_jumlah() { uji.sama(1 + 1, 2) }
+```
+
+Jalankan `idn test`. Modul `berkas`, `path`, `sistem`, dan `http` juga tersedia; lihat [`docs/bahasa.md`](bahasa.md) dan [`docs/cli.md`](cli.md).
+
+## 16. Lanjut Membaca
 
 - `docs/instalasi.md` untuk instalasi dari rilis, installer Windows, checksum, dan build dari sumber.
 - `docs/cli.md` untuk referensi lengkap seluruh perintah CLI, REPL, debugger, formatter, VM, dan LSP.

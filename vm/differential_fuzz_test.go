@@ -232,12 +232,13 @@ func parseDifferentialProgram(source string) *ast.Program {
 
 func differentialConfig(out *bytes.Buffer, call stdlib.CallFunc) stdlib.Config {
 	return stdlib.Config{
-		In:        strings.NewReader(""),
-		Out:       out,
-		Call:      call,
-		RandFloat: func() float64 { return 0 },
-		Now:       func() time.Time { return time.Unix(0, 0).UTC() },
-		Sleep:     func(time.Duration) {},
+		In:          strings.NewReader(""),
+		Out:         out,
+		Call:        call,
+		RandFloat:   func() float64 { return 0 },
+		Now:         func() time.Time { return time.Unix(0, 0).UTC() },
+		Sleep:       func(time.Duration) {},
+		Permissions: &stdlib.Permissions{},
 	}
 }
 

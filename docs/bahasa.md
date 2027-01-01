@@ -302,7 +302,7 @@ impor "matematika"
 impor "./bantu"
 ```
 
-- Modul bawaan: `matematika`, `waktu`, `berkas`, `refleksi`.
+- Modul bawaan: `matematika`, `waktu`, `berkas`, `refleksi`, `json`, `sistem`, `path`, `regex`, `http`, `uji`, `kripto`.
 - Modul lokal diawali `./` atau `../`, relatif terhadap berkas yang mengimpor.
 - Nama modul lokal adalah nama berkas tanpa ekstensi dan harus identifier valid.
 - Semua definisi tingkat atas modul diekspor dan diakses dengan `nama_modul.nama`.
@@ -314,7 +314,7 @@ impor "./bantu"
 
 ## 12. Fungsi Bawaan
 
-Kontrak fungsi dan modul bawaan di bagian ini dipertahankan dan diperluas pada IDN v2.3.0.
+Kontrak fungsi dan modul bawaan di bagian ini dipertahankan dan diperluas pada IDN v2.4.0.
 
 ### Umum
 
@@ -381,6 +381,58 @@ Kontrak fungsi dan modul bawaan di bagian ini dipertahankan dan diperluas pada I
 - `atur_field(instans, nama, nilai)` - mengatur field; nama tidak boleh kosong.
 - `panggil(instans, nama, ...nilai)` - memanggil metode dengan argumen tambahan.
 
+### Modul `json`
+
+- `json.urai(teks)` - mengurai JSON menjadi nilai IDN: objek menjadi `Peta` dengan urutan kunci dipertahankan, array menjadi `Daftar`, string `Teks`, angka `Angka`, boolean `Boolean`, dan `null` `Kosong`.
+- `json.susun(nilai)` - menyusun nilai menjadi Teks JSON ringkas; kunci `Peta` harus Teks; nilai yang tidak dapat disusun (fungsi, modul, instans, siklus, angka tidak valid) menghasilkan error.
+- JSON tidak valid atau data tambahan setelah nilai menghasilkan error.
+
+### Modul `sistem`
+
+- `sistem.argumen()` - `Daftar` Teks argumen program setelah path berkas pada `idn run`/`idn vm`; kosong untuk `eval`/`repl`/`debug`.
+- `sistem.lingkungan(nama)` - Teks nilai variabel lingkungan atau `kosong`.
+- `sistem.atur_lingkungan(nama, nilai)` - mengatur variabel lingkungan; menghasilkan `kosong`.
+- `sistem.keluar(kode)` - menghentikan program dengan exit code `0..255`; tidak dapat ditangkap `coba`/`tangkap`.
+
+### Modul `path` dan perluasan `berkas`
+
+- `path.gabung(a, b, ...)`, `path.nama(path)`, `path.direktori(path)`, `path.ekstensi(path)`, `path.absolut(path)` - operasi string path memakai aturan sistem operasi.
+- `berkas.tambah(path, isi)` - menambahkan isi ke akhir berkas (membuat berkas jika belum ada).
+- `berkas.hapus(path)` - menghapus berkas.
+- `berkas.baris(path)` - `Daftar` Teks per baris tanpa newline; baris kosong dipertahankan.
+- `berkas.direktori(path)` - `Daftar` Teks nama entri direktori terurut.
+- Semua fungsi `berkas` tunduk izin `berkas`.
+
+### Modul `regex`
+
+- `regex.cocok(pola, teks)` - Boolean apakah pola ditemukan.
+- `regex.cari(pola, teks)` - Teks kecocokan pertama atau `kosong`.
+- `regex.ganti(pola, teks, pengganti)` - mengganti semua kecocokan.
+- `regex.pisah(pola, teks)` - `Daftar` Teks hasil pemisahan.
+- Sintaks mengikuti regexp Go; pola tidak valid menghasilkan error.
+
+### Modul `http`
+
+- `http.get(url, timeout?)` dan `http.post(url, isi, timeout?)` - mengembalikan `Peta` `{"status": Angka, "isi": Teks}`; `timeout` dalam detik, default 10 dan harus positif.
+- `http.server(port, handler)` - server HTTP sederhana yang blocking; `handler` menerima `Peta` `{"metode", "path", "isi"}` dan mengembalikan Teks atau `Peta` `{"status", "isi"}`.
+- Error jaringan/timeout dan port tidak valid menghasilkan error; semua akses tunduk izin `jaringan`.
+
+### Modul `uji`
+
+- `uji.sama(aktual, harapan)`, `uji.tidak_sama(aktual, harapan)`, `uji.benar(kondisi)`, `uji.salah(kondisi)`, dan `uji.gagal(pesan)` - asersi; kegagalan menghasilkan error `asersi gagal: ...`.
+- Perintah `idn test` menjalankan fungsi berawalan `uji_` pada berkas `*_uji.idn`.
+
+### Modul `kripto`
+
+- `kripto.sha256(teks)` dan `kripto.sha512(teks)` - hash dalam Teks hex huruf kecil.
+- `kripto.acak(banyak)` - Teks hex berisi `banyak` byte acak aman.
+- `kripto.acak_angka(maks)` - Angka bulat acak seragam `0..maks-1`.
+- Sumber acak memakai `crypto/rand`; kegagalan sumber acak menghasilkan error.
+
+### Izin Akses
+
+`stdlib.Config.Permissions` dapat membatasi akses `Berkas`, `Jaringan`, `Lingkungan`, dan `Keluar`. Nilai `nil` (default CLI) mengizinkan semuanya agar program lama tetap berjalan. Pelanggaran izin menghasilkan error runtime `akses <jenis> tidak diizinkan oleh kebijakan izin`; `sistem.keluar` yang diizinkan tidak dapat ditangkap.
+
 ## 13. Batas Eksekusi
 
 - Kedalaman rekursi default 10.000. Pelanggaran menghasilkan error IDN.
@@ -411,3 +463,5 @@ Keputusan untuk hal yang ambigu:
 - Keyword baru v2.3.0 (`pilih`, `kasus`, `akhirnya`) bersifat kontekstual; `lainnya` tetap keyword lama. `rentang` adalah fungsi bawaan, bukan keyword.
 - Interpolasi teks v2.3.0: `${...}` selalu interpolasi pada teks berkutip dengan literal `\${`; pada backtick hanya `${...}` berisi ekspresi valid yang diinterpolasi.
 - `pilih`/`kasus` hanya statement; destrukturisasi Fase 23 dibatasi satu tingkat tanpa default; `rentang` adalah tipe lazy baru `rentang`.
+- Model izin v2.4.0 default permisif; embedder dapat membatasi lewat `stdlib.Config.Permissions`. Akses field setelah `.` menerima token keyword sebagai nama field agar `uji.benar`/`uji.salah` dapat dipakai.
+- Konvensi `idn test` v2.4.0: berkas direktori `*_uji.idn`, fungsi tingkat atas `uji_*`, berkas `.idn` eksplisit juga dijalankan; tidak ada fallthrough/perubahan sintaks bahasa. `sistem.keluar` tidak dapat ditangkap dan menghentikan program.

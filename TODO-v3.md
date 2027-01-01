@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 23 selesai (tag v2.3.0 belum dibuat); Fase 24 belum dimulai
+- **Status:** Fase 24 selesai (tag v2.4.0 belum dibuat); Fase 25 belum dimulai
 
 ## Tujuan dan Batasan
 
@@ -81,14 +81,14 @@ Berkas: `evaluator/benchmark_test.go`, `vm/benchmark_test.go`, `.github/workflow
 - [x] 23.7 Percabangan `pilih`/`kasus`.
 
 ## Fase 24: Pustaka Standar (v2.4)
-- [ ] 24.1 Rancang model izin untuk akses berkas, jaringan, dan lingkungan, termasuk perilaku bawaan yang tidak merusak program lama.
-- [ ] 24.2 `json`: urai dan susun.
-- [ ] 24.3 `sistem`: argumen program, variabel lingkungan, dan exit code.
-- [ ] 24.4 `path` dan `berkas`: direktori, tambah isi, hapus, dan pembacaan per baris.
-- [ ] 24.5 `regex`.
-- [ ] 24.6 `http`: klien dengan timeout, lalu server sederhana.
-- [ ] 24.7 `uji`: asersi dan perintah `idn test`.
-- [ ] 24.8 `kripto` dasar: hash dan acak yang aman.
+- [x] 24.1 Rancang model izin untuk akses berkas, jaringan, dan lingkungan, termasuk perilaku bawaan yang tidak merusak program lama.
+- [x] 24.2 `json`: urai dan susun.
+- [x] 24.3 `sistem`: argumen program, variabel lingkungan, dan exit code.
+- [x] 24.4 `path` dan `berkas`: direktori, tambah isi, hapus, dan pembacaan per baris.
+- [x] 24.5 `regex`.
+- [x] 24.6 `http`: klien dengan timeout, lalu server sederhana.
+- [x] 24.7 `uji`: asersi dan perintah `idn test`.
+- [x] 24.8 `kripto` dasar: hash dan acak yang aman.
 
 ## Fase 25: Tipe dan OOP (v2.5)
 - [ ] 25.1 Anotasi tipe opsional untuk variabel, parameter, dan nilai kembalian.

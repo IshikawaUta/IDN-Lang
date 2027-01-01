@@ -1,4 +1,4 @@
-# Referensi CLI IDN v2.3.0
+# Referensi CLI IDN v2.4.0
 
 Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, package manager, dan REPL.
 
@@ -6,7 +6,7 @@ Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, 
 Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|version> [argumen]
 ```
 
-`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v2.3.0`.
+`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v2.4.0`.
 
 Warna ANSI pada error (merah) dan hasil (hijau) hanya aktif jika stream tujuan adalah TTY dan variabel lingkungan `NO_COLOR` tidak diset. Error dan kesalahan penggunaan menghasilkan exit code non-nol.
 
@@ -14,10 +14,11 @@ Warna ANSI pada error (merah) dan hasil (hijau) hanya aktif jika stream tujuan a
 
 ```bash
 idn run program.idn
+idn run program.idn argumen1 argumen2
 idn run --vm program.idn
 ```
 
-Menjalankan berkas `.idn` dengan evaluator tree-walking. Opsi `--vm` memakai bytecode VM.
+Menjalankan berkas `.idn` dengan evaluator tree-walking. Opsi `--vm` memakai bytecode VM. Argumen setelah path berkas diteruskan ke `sistem.argumen()`; argumen untuk `eval`, `repl`, dan `debug` kosong.
 
 - `idn run` membaca berkas, mem-parse, lalu mengevaluasi.
 - Error baca berkas, sintaks, atau runtime ditulis ke stderr dan exit code `1`.
@@ -56,9 +57,10 @@ Riwayat disimpan in-memory. Error ditampilkan tanpa menghentikan sesi.
 
 ```bash
 idn vm program.idn
+idn vm program.idn argumen1 argumen2
 ```
 
-Menjalankan berkas dengan bytecode VM. Mendukung literal, operator, kontrol alur, fungsi/closures, kelas, mixin, refleksi, error, impor lokal/paket, dan modul bawaan. Format error dan stack trace sama dengan evaluator.
+Menjalankan berkas dengan bytecode VM. Argumen setelah path diteruskan ke `sistem.argumen()`. Mendukung literal, operator, kontrol alur, fungsi/closures, kelas, mixin, refleksi, error, impor lokal/paket, dan modul bawaan. Format error dan stack trace sama dengan evaluator.
 
 ## `fmt`
 
@@ -111,7 +113,7 @@ Menjalankan server Language Server Protocol melalui stdin/stdout dengan framing 
 - Hover untuk keyword dan fungsi bawaan.
 - Completion untuk keyword dan fungsi bawaan.
 - `textDocument/documentSymbol` untuk fungsi, kelas, metode, variabel, dan konstanta di tingkat atas.
-- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"2.3.0"}`.
+- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"2.4.0"}`.
 
 ## `paket`
 
@@ -137,14 +139,30 @@ idn migrasi --check main.idn idn.toml
 Memeriksa dan memigrasikan berkas `.idn`, `idn.toml`, dan `idn.lock` ke format IDN v2. Tanpa path, direktori kerja saat ini diperiksa secara rekursif; direktori `.git`, `.idn`, dan `vendor` dilewati.
 
 - `--check` atau `-c` hanya memeriksa dan tidak mengubah berkas.
-- Untuk IDN v2.3.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
+- Untuk IDN v2.4.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
 - Berkas yang tidak didukung atau error validasi menghasilkan exit code `1`.
-- Perintah dapat dijalankan berulang (idempoten); pada v2.3.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
+- Perintah dapat dijalankan berulang (idempoten); pada v2.4.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
 - Lihat [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) untuk langkah migrasi lengkap, matriks kompatibilitas, dan daftar versi komponen.
+
+## `test`
+
+```bash
+idn test
+idn test folder
+idn test contoh_uji.idn
+```
+
+Menjalankan test IDN dengan evaluator. Tanpa path, direktori kerja saat ini dipindai rekursif; direktori `.git`, `.idn`, dan `vendor` dilewati. Berkas uji di direktori adalah `*_uji.idn`; berkas `.idn` yang diberikan eksplisit juga dijalankan. Setiap berkas dijalankan di environment terisolasi dan setiap fungsi tingkat atas berawalan `uji_` yang dapat dipanggil tanpa argumen dijalankan sebagai test.
+
+- Test lulus dicetak `lulus: <berkas>::<fungsi>`; kegagalan dicetak `gagal: ...` dengan pesan error.
+- Ringkasan dicetak `Lulus: N, Gagal: M`.
+- Exit code `0` jika semua lulus; `1` jika ada kegagalan, error baca/parse, atau tidak ada berkas uji.
+- Modul `uji` menyediakan `sama`, `tidak_sama`, `benar`, `salah`, dan `gagal`.
 
 ## Exit Code
 
 | Kode | Arti |
 |---|---|
 | `0` | Berhasil |
-| `1` | Kesalahan penggunaan, berkas tidak ditemukan, error sintaks/runtime, check format gagal, error LSP/paket, atau validasi migrasi gagal |
+| `1` | Kesalahan penggunaan, berkas tidak ditemukan, error sintaks/runtime, check format gagal, error LSP/paket, validasi migrasi gagal, atau test IDN gagal |
+| `0..255` | Nilai `sistem.keluar(kode)` yang menghentikan program tanpa mencetak error |

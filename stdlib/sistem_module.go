@@ -7,7 +7,7 @@ import (
 	"github.com/IshikawaUta/IDN-Lang/object"
 )
 
-func newSistemModule(cfg Config) *object.Modul {
+func newSistemModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config digunakan modul
 	exports := map[string]object.Value{
 		"argumen": builtin("argumen", func(args []object.Value) (object.Value, error) {
 			if err := arity("argumen", args, 0); err != nil {

@@ -984,7 +984,7 @@ func (p *Parser) parseInfix(left ast.Expression, precedence int) ast.Expression 
 		return &ast.IndexExpr{Base: ast.Base{Token: tok}, Left: left, Index: index}
 	case token.DOT:
 		p.advance()
-		if p.current().Type != token.IDENT {
+		if p.current().Type != token.IDENT && !isKeywordToken(p.current().Type) {
 			p.failAtCurrent("diharapkan nama field setelah '.' tetapi menemukan %s", describeFound(p.current()))
 			return nil
 		}
@@ -1094,7 +1094,7 @@ func (p *Parser) parseNewExpr() ast.Expression {
 	var classExpr ast.Expression = &ast.Identifier{Base: ast.Base{Token: classTok}, Value: classTok.Literal}
 	for p.current().Type == token.DOT {
 		dot := p.advance()
-		if p.current().Type != token.IDENT {
+		if p.current().Type != token.IDENT && !isKeywordToken(p.current().Type) {
 			p.failAtCurrent("diharapkan nama field setelah '.' tetapi menemukan %s", describeFound(p.current()))
 			return nil
 		}

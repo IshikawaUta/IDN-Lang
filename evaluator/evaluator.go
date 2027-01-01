@@ -585,6 +585,9 @@ func (e *Evaluator) evalTryStmt(stmt *ast.TryStmt, env *object.Environment) obje
 			result = e.evalStatements(stmt.Catch.Statements, catchEnv)
 		}
 	}
+	if err := runtimeErrorOf(result); err != nil && err.IsExit {
+		return result
+	}
 	if stmt.Finally != nil {
 		finallyResult := e.evalBlockStmt(stmt.Finally, env)
 		if finallyErr := runtimeErrorOf(finallyResult); finallyErr != nil {

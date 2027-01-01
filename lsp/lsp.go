@@ -528,7 +528,7 @@ func completionResult() map[string]any {
 	for word := range builtinDocumentation {
 		add(word)
 	}
-	for _, module := range []string{"matematika", "waktu", "berkas", "refleksi"} {
+	for _, module := range []string{"matematika", "waktu", "berkas", "refleksi", "json", "sistem", "path", "regex", "http", "uji", "kripto"} {
 		add(module)
 	}
 	sort.Strings(labels)
@@ -591,31 +591,53 @@ var keywordDocumentation = map[string]string{
 }
 
 var builtinDocumentation = map[string]string{
-	"cetak":      "mencetak nilai ke output",
-	"masukan":    "membaca satu baris input",
-	"panjang":    "menghitung panjang teks, daftar, atau peta",
-	"tipe":       "mengembalikan nama tipe nilai",
-	"ke_teks":    "mengubah nilai menjadi teks",
-	"ke_angka":   "mengubah nilai menjadi angka",
-	"ke_boolean": "mengubah nilai menjadi boolean",
-	"tambah":     "menambahkan elemen ke daftar",
-	"hapus":      "menghapus elemen daftar",
-	"sisip":      "menyisipkan elemen ke daftar",
-	"urutkan":    "mengurutkan daftar",
-	"balik":      "membalik urutan daftar",
-	"petakan":    "memetakan fungsi ke setiap elemen daftar",
-	"saring":     "menyaring elemen daftar",
-	"pisah":      "memecah teks dengan pemisah",
-	"gabung":     "menggabungkan daftar teks",
-	"potong":     "mengambil potongan teks",
-	"besar":      "mengubah teks menjadi huruf besar",
-	"kecil":      "mengubah teks menjadi huruf kecil",
-	"ganti":      "mengganti semua kemunculan teks",
-	"cari":       "mencari indeks karakter teks",
-	"kunci":      "mengambil kunci peta",
-	"nilai":      "mengambil nilai peta",
-	"punya":      "memeriksa keberadaan kunci peta",
-	"rentang":    "membuat nilai rentang angka lazy",
+	"cetak":           "mencetak nilai ke output",
+	"masukan":         "membaca satu baris input",
+	"panjang":         "menghitung panjang teks, daftar, atau peta",
+	"tipe":            "mengembalikan nama tipe nilai",
+	"ke_teks":         "mengubah nilai menjadi teks",
+	"ke_angka":        "mengubah nilai menjadi angka",
+	"ke_boolean":      "mengubah nilai menjadi boolean",
+	"tambah":          "menambahkan elemen ke daftar",
+	"hapus":           "menghapus elemen daftar",
+	"sisip":           "menyisipkan elemen ke daftar",
+	"urutkan":         "mengurutkan daftar",
+	"balik":           "membalik urutan daftar",
+	"petakan":         "memetakan fungsi ke setiap elemen daftar",
+	"saring":          "menyaring elemen daftar",
+	"pisah":           "memecah teks dengan pemisah",
+	"gabung":          "menggabungkan daftar teks",
+	"potong":          "mengambil potongan teks",
+	"besar":           "mengubah teks menjadi huruf besar",
+	"kecil":           "mengubah teks menjadi huruf kecil",
+	"ganti":           "mengganti semua kemunculan teks",
+	"cari":            "mencari indeks karakter teks",
+	"kunci":           "mengambil kunci peta",
+	"nilai":           "mengambil nilai peta",
+	"punya":           "memeriksa keberadaan kunci peta",
+	"rentang":         "membuat nilai rentang angka lazy",
+	"urai":            "mengurai teks JSON menjadi nilai IDN",
+	"susun":           "menyusun nilai IDN menjadi teks JSON",
+	"argumen":         "daftar argumen program",
+	"lingkungan":      "membaca variabel lingkungan",  //nolint:misspell // istilah bahasa Indonesia
+	"atur_lingkungan": "mengatur variabel lingkungan", //nolint:misspell // istilah bahasa Indonesia
+	"keluar":          "menghentikan program dengan kode keluar",
+	"nama":            "nama berkas terakhir pada path",
+	"direktori":       "direktori induk path atau daftar entri direktori",
+	"ekstensi":        "ekstensi berkas pada path",
+	"absolut":         "path absolut",
+	"baris":           "daftar baris berkas",
+	"cocok":           "memeriksa kecocokan pola regex",
+	"get":             "permintaan HTTP GET",
+	"post":            "permintaan HTTP POST",
+	"server":          "server HTTP sederhana",
+	"sama":            "asersi kesamaan nilai",
+	"tidak_sama":      "asersi ketidaksamaan nilai",
+	"gagal":           "asersi yang selalu gagal",
+	"sha256":          "hash SHA-256 dalam hex",
+	"sha512":          "hash SHA-512 dalam hex",
+	"acak":            "byte acak aman dalam hex",
+	"acak_angka":      "angka acak aman dalam rentang",
 }
 
 func readMessage(r *bufio.Reader) ([]byte, error) {

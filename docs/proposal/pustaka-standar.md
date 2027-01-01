@@ -1,7 +1,7 @@
 # Proposal Fase 24: Pustaka Standar (v2.4)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Menunggu persetujuan pengguna
+- **Status:** Disetujui pengguna; diimplementasikan pada Fase 24
 - **Baseline:** v2.3.0 (`ff0d3a8`)
 - **Ruang lingkup:** Fase 24 saja; tidak ada perubahan sintaks bahasa dan tidak ada breaking change program v2 yang valid.
 
