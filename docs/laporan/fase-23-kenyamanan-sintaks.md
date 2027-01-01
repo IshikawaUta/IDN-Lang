@@ -5,7 +5,7 @@
 
 ## Pekerjaan Selesai
 
-- **23.0 Keyword kontekstual:** `pilih`, `kasus`, dan `akhirnya` dikenali kontekstual sehingga tetap dapat dipakai sebagai identifier; `lainnya` tetap keyword lama dan `rentang` adalah fungsi bawaan. Proposal `docs/proposal/fase-23-kenyamanan-sintaks.md` disetujui pengguna.
+- **23.0 Keyword kontekstual:** `pilih`, `kasus`, dan `akhirnya` dikenali kontekstual sehingga tetap dapat dipakai sebagai identifier; `lainnya` tetap keyword lama dan `rentang` adalah fungsi bawaan. Proposal `docs/proposal/kenyamanan-sintaks.md` disetujui pengguna.
 - **23.1 Operator gabungan:** `+=`, `-=`, `*=`, `/=`, `%=` didukung sebagai statement untuk variabel, field, dan indeks, dengan evaluasi target sekali dan aturan error mengikuti operator biner.
 - **23.2 Interpolasi teks:** `${...}` pada teks berkutip ganda/tunggal dan backtick; literal `\${` pada teks berkutip; backtick hanya menginterpolasi `${...}` berisi ekspresi valid.
 - **23.3 Parameter dan argumen:** parameter default (dievaluasi saat panggilan), argumen bernama `nama = nilai`, dan parameter variadik `...nama`, termasuk untuk metode dan `baru Kelas(...)`.
@@ -28,7 +28,7 @@
 - `lsp/lsp.go`
 - `examples/kenyamanan_sintaks.idn`, `examples/testdata/golden/kenyamanan_sintaks.idn.json`, `examples/README.md`, `examples/examples_test.go`
 - `version/version.go`, `installer/idn.iss`
-- `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/bahasa.md`, `docs/tutorial.md`, `docs/arsitektur.md`, `docs/cli.md`, `docs/instalasi.md`, `docs/proposal/fase-23-kenyamanan-sintaks.md`, `TODO-v3.md`
+- `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/bahasa.md`, `docs/tutorial.md`, `docs/arsitektur.md`, `docs/cli.md`, `docs/instalasi.md`, `docs/proposal/kenyamanan-sintaks.md`, `TODO-v3.md`
 - `docs/laporan/fase-23-kenyamanan-sintaks.md`, `docs/laporan/laporan-akhir.md`
 
 ## Hasil Test

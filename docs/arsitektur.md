@@ -207,7 +207,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 ### 9.9 Fitur Sintaks Fase 23 (v2.3)
 
 - AST menambahkan `CompoundAssignStmt`, `InterpString`, `Param`, `SwitchStmt`, `CaseClause`, `DestructureStmt`, `AssignDestructureStmt`, `ListPattern`, `MapPattern`, serta `TryStmt.Finally`; `CallExpr`/`NewExpr` menyimpan nama argumen bernama.
-- Parser mengenali keyword kontekstual `pilih`/`kasus`/`akhirnya`, interpolasi `${...}`, parameter default/variadik, argumen bernama, destrukturisasi, `akhirnya`, dan `pilih`/`kasus` sesuai proposal `docs/proposal/fase-23-kenyamanan-sintaks.md`.
+- Parser mengenali keyword kontekstual `pilih`/`kasus`/`akhirnya`, interpolasi `${...}`, parameter default/variadik, argumen bernama, destrukturisasi, `akhirnya`, dan `pilih`/`kasus` sesuai proposal `docs/proposal/kenyamanan-sintaks.md`.
 - Evaluator dan VM berbagi semantik baru: default dievaluasi saat panggilan, `rentang` adalah tipe lazy `object.Rentang`, `akhirnya` selalu dijalankan, dan assignment gabungan mengevaluasi target sekali. Test paritas dan seed fuzz diferensial ditambahkan di `evaluator/extensions_test.go`, `vm/extensions_test.go`, dan `vm/differential_fuzz_test.go`.
 - `docs/bahasa.md` memuat aturan sintaks dan keputusan desain seluruh fitur v2.3.0.
 
