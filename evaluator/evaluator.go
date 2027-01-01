@@ -893,7 +893,7 @@ func (e *Evaluator) callFunction(node ast.Node, fn *object.Fungsi, args []object
 		e.callDepth--
 	}()
 
-	callEnv := object.NewEnclosedEnvironment(fn.Env)
+	callEnv := object.NewEnclosedEnvironmentWithCapacity(fn.Env, len(fn.Params)+2)
 	for i, param := range fn.Params {
 		if err := callEnv.Define(param.Value, args[i]); err != nil {
 			return e.newError(node, "%s", err.Error())

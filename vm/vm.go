@@ -323,7 +323,9 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			stack = append(stack, nil)
 		case opArray:
 			values := popValues(&stack, ins.a)
-			stack = append(stack, object.NewDaftar(values...))
+			elements := make([]object.Value, len(values))
+			copy(elements, values)
+			stack = append(stack, object.NewDaftar(elements...))
 		case opMap:
 			values := popValues(&stack, ins.a*2)
 			peta := object.NewPeta()
@@ -615,10 +617,8 @@ func popValues(stack *[]object.Value, count int) []object.Value {
 		count = len(values)
 	}
 	start := len(values) - count
-	result := make([]object.Value, count)
-	copy(result, values[start:])
 	*stack = values[:start]
-	return result
+	return values[start:]
 }
 
 func (v *VM) callValue(pos position, callable object.Value, args []object.Value) result {
@@ -677,7 +677,7 @@ func (v *VM) callFunction(pos position, fn *object.Fungsi, args []object.Value) 
 		v.callDepth--
 	}()
 
-	callEnv := object.NewEnclosedEnvironment(fn.Env)
+	callEnv := object.NewEnclosedEnvironmentWithCapacity(fn.Env, len(fn.Params)+2)
 	for i, param := range fn.Params {
 		if err := callEnv.Define(param.Value, args[i]); err != nil {
 			return v.errorResult(pos, "%s", err.Error())

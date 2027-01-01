@@ -2,6 +2,7 @@ package object
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -480,5 +481,58 @@ func TestInspectHelper(t *testing.T) {
 	}
 	if got := TypeName(nil); got != "kosong" {
 		t.Fatalf("got %q", got)
+	}
+}
+
+func TestEnvironmentBindingsAndIndex(t *testing.T) {
+	env := NewEnvironment()
+	for i := 0; i < 32; i++ {
+		if err := env.Define(fmt.Sprintf("v%d", i), Angka(float64(i))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := env.DefineConst("tetap", Teks("nilai")); err != nil {
+		t.Fatal(err)
+	}
+	if err := env.Define("v0", Angka(99)); err == nil {
+		t.Fatal("expected duplicate declaration error")
+	}
+	if err := env.DefineConst("v0", Angka(99)); err == nil {
+		t.Fatal("expected duplicate constant error")
+	}
+	value, ok := env.Get("v31")
+	if !ok || value != Angka(31) {
+		t.Fatalf("Get v31 = %#v, %v", value, ok)
+	}
+	if !env.IsConst("tetap") || env.IsConst("v1") {
+		t.Fatal("IsConst mismatch")
+	}
+	if err := env.Set("tetap", Teks("ubah")); err == nil {
+		t.Fatal("expected constant assignment error")
+	}
+	if err := env.Set("v31", Angka(310)); err != nil {
+		t.Fatal(err)
+	}
+	if value, _ := env.Get("v31"); value != Angka(310) {
+		t.Fatalf("Set v31 = %#v", value)
+	}
+	if err := env.Set("tidak_ada", Angka(1)); err == nil {
+		t.Fatal("expected undeclared assignment error")
+	}
+	if len(env.Names()) != 33 || len(env.Snapshot()) != 33 {
+		t.Fatalf("unexpected number of bindings: names=%d snapshot=%d", len(env.Names()), len(env.Snapshot()))
+	}
+	child := NewEnclosedEnvironmentWithCapacity(env, 2)
+	if err := child.Define("v0", Angka(1)); err != nil {
+		t.Fatal(err)
+	}
+	if err := child.Define("lokal", Angka(2)); err != nil {
+		t.Fatal(err)
+	}
+	if value, ok := child.Get("v0"); !ok || value != Angka(1) {
+		t.Fatalf("shadowed Get v0 = %#v, %v", value, ok)
+	}
+	if value, ok := child.Get("v31"); !ok || value != Angka(310) {
+		t.Fatalf("outer Get v31 = %#v, %v", value, ok)
 	}
 }
