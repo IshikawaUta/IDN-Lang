@@ -8,7 +8,7 @@ Dokumen ini ditujukan untuk kontributor yang ingin memahami dan mengembangkan in
 Kode sumber -> Lexer -> Parser -> AST -> Evaluator -> Hasil
 ```
 
-- `token` mendefinisikan `TokenType` dan `Token{Type, Literal, Line, Col}`.
+- `token` mendefinisikan `TokenType` dan `Token{Type, Literal, Raw, Backtick, Line, Col}`.
 - `lexer` mengubah teks menjadi token, termasuk `NEWLINE` untuk pemisah pernyataan.
 - `parser` membangun AST dengan Pratt parsing untuk ekspresi dan recursive descent untuk statement.
 - `ast` berisi node statement dan expression.
@@ -149,10 +149,11 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - `lsp` menjalankan server LSP melalui stdio.
 - `paket` mengelola `idn.toml`, `idn.lock`, dan `.idn/paket/`.
 - `migrasi` memeriksa/memigrasikan `.idn`, `idn.toml`, dan `idn.lock`; `--check` tidak menulis berkas.
+- `cek` memeriksa sintaks, anotasi tipe, impor lokal, dan parameter duplikat tanpa eksekusi.
 - `test` memindai berkas `*_uji.idn`, menjalankan setiap fungsi `uji_*` tanpa argumen di evaluator, mencetak ringkasan `Lulus`/`Gagal`, dan mengembalikan exit code 1 bila ada kegagalan.
 - `run`/`vm` meneruskan argumen setelah path berkas ke `sistem.argumen`; `eval`/`repl`/`debug` memakai daftar argumen kosong.
 - Warna ANSI hanya aktif jika stream tujuan TTY dan `NO_COLOR` tidak ada.
-- Exit code non-nol untuk error pada `run`/`eval` dan kesalahan penggunaan.
+- Exit code non-nol untuk error pada `run`/`eval`, kesalahan penggunaan, `test`/`cek` yang gagal, dan exit code `sistem.keluar(kode)` diteruskan.
 
 ## 9. Fitur Pasca-1.0
 
@@ -249,7 +250,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - Test kompatibilitas v2: `evaluator/v2_compat_test.go`, `vm/v2_parity_test.go`, `stdlib/v2_compat_test.go`, `paket/v2_compat_test.go`, serta fixture dan test migrasi di `cmd/idn/`.
 - Test konformansi di `examples/examples_test.go` menjalankan seluruh contoh, program multi-berkas, paket, dan kasus error (`examples/testdata/kasus/`) pada evaluator dan VM. Output, pesan error, baris/kolom, jejak pemanggilan, dan exit code disimpan sebagai golden JSON di `examples/testdata/golden/` dan dibandingkan dengan evaluator dan VM; `TestExampleCoverage` gagal jika ada contoh baru tanpa golden. Input disimulasikan dan `RandFloat`, `Now`, serta `Sleep` diinjeksi deterministik.
 - `vm/differential_fuzz_test.go` menjalankan fuzz diferensial dengan parser/evaluator/VM, membandingkan hasil, error, tipe nilai, format error, dan panic, serta membatasi langkah eksekusi (`SetMaxSteps`) agar perulangan tak berujung tidak menggantung. Setiap perbedaan yang ditemukan disimpan sebagai seed regresi di `vm/testdata/fuzz/FuzzDifferential/`.
-- Fuzz test lexer/parser, benchmark evaluator/VM (pemanggilan fungsi, perulangan, daftar, peta, teks, metode, dan Fibonacci), serta test end-to-end binary tersedia; test binary mencakup `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, `version`, dan skenario error.
+- Fuzz test lexer/parser, benchmark evaluator/VM (pemanggilan fungsi, perulangan, daftar, peta, teks, metode, dan Fibonacci), serta test end-to-end binary tersedia; test binary mencakup `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, `test`, `cek`, `version`, dan skenario error.
 - Gate versi `make verify-version` memeriksa sinkronisasi `version.Version` dengan installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
 - CI menjalankan `make verify-version`/`go test ./version` sesuai OS, `go test ./...` pada Linux/macOS/Windows, `go test -race ./...`, `govulncheck` versi terkunci `v1.11.0`, `golangci-lint` versi terkunci, dan job benchmark yang membandingkan commit dasar dan commit baru dengan `benchstat` (`-count=5`) lalu menjalankan `scripts/bench-gate.sh` dengan ambang 20% untuk waktu dan alokasi.
 - Workflow Release memiliki guard kecocokan tag dengan `version.Version`, menjalankan GoReleaser, dan membangun installer Windows; lihat `docs/instalasi.md` dan `installer/idn.iss`.

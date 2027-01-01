@@ -185,11 +185,11 @@
 
 ## Masalah yang Belum Selesai
 
-- Filesystem workspace `/media/ishikawauta/.../IDN` mengalami I/O error USB dan read-only saat sesi Fase 21; pekerjaan dilanjutkan dari mirror `/tmp/opencode/idn-backup`. Perlu pemulihan mount/disk agar salinan workspace sinkron dengan `origin/master` (tag `v2.1.0` dan aset rilis sudah terbit di GitHub).
-- Branch `release-v1.0.0` dan `release-v1.1.2` tetap tersedia sebagai jejak rilis historis; branch aktif rilis v2 adalah `release-v2.0.0`.
+- Filesystem workspace `/media/ishikawauta/.../IDN` pernah mengalami I/O error USB dan read-only saat sesi Fase 21; pekerjaan dilanjutkan dari mirror `/tmp/opencode/idn-backup` pada saat itu. Mount sudah dipulihkan dan renovasi berjalan kembali di workspace.
+- Branch rilis historis `release-v1.0.0`, `release-v1.1.0`, `release-v1.1.1`, `release-v1.1.2`, `release-v2.0.0`–`release-v2.5.0` tersedia sebagai jejak rilis; branch rilis terbaru adalah `release-v2.5.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Tidak ada blocker rilis yang belum selesai; rilis v2.3.0 sudah terverifikasi dan tag tidak dipindahkan.
+- Tidak ada blocker rilis yang belum selesai; rilis v2.5.0 sudah terverifikasi dan tag tidak dipindahkan.
 
 ## Catatan Teknis
 

@@ -13,7 +13,7 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Penanganan error: `coba`, `tangkap`, `lempar`.
 - Impor modul bawaan (`matematika`, `waktu`, `berkas`, `refleksi`), modul lokal relatif, dan paket.
 - Pustaka bawaan untuk daftar, teks, peta, input/output, dan berkas.
-- CLI `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, dan `version`; REPL mendukung input multi-baris dan riwayat.
+- CLI `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, `test`, `cek`, dan `version`; REPL mendukung input multi-baris dan riwayat.
 - Pesan error sintaks dan runtime berbahasa Indonesia dengan jejak pemanggilan.
 - Batas kedalaman rekursi, kedalaman parsing, dan penanganan struktur data siklus.
 - Mixin kelas melalui `campur` dengan urutan pencarian metode yang deterministik.
