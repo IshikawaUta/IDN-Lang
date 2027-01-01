@@ -35,7 +35,8 @@
 - Coverage: **85,0%** (`go test ./... -coverprofile=/tmp/opencode/coverage.out`).
 - Fuzz diferensial 5 menit (`go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m`): **PASS**, 3.654.915 eksekusi, 263 interesting baru, tanpa perbedaan/panic/hang.
 - `govulncheck@v1.11.0 ./...`: **No vulnerabilities found**.
-- Uji lokal gate benchmark memakai worktree commit dasar `3236a1d` dan commit baru dengan `-count=5`: `scripts/bench-gate.sh` melaporkan tidak ada regresi lebih dari 20%. Job CI benchmark lintas OS belum dijalankan karena commit belum di-push.
+- Uji lokal gate benchmark memakai worktree commit dasar `3236a1d` dan commit baru dengan `-count=5`: `scripts/bench-gate.sh` melaporkan tidak ada regresi lebih dari 20%.
+- CI GitHub Actions run `53090892712` pada commit `34b1103` (master): **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, dan Benchmark.
 
 ## Bug yang Diperbaiki
 
@@ -46,11 +47,11 @@
 ## Commit
 
 - `32873ca` — `test: fondasi mutu fase 22`
+- `34b1103` — `docs(laporan): laporan fase 22` (di-push ke `master`; CI run `53090892712` sukses)
 
 ## Kendala atau Pertanyaan
 
 - Tag `v2.2.0` belum dibuat dan belum di-push. Diperlukan persetujuan pengguna sebelum membuat atau mendorong tag `v2.2.0`; workflow Release memiliki guard yang mensyaratkan tag sama dengan `v` + `version.Version` (`v2.2.0`).
-- CI Linux/macOS/Windows, job race/govulncheck/benchmark pada GitHub Actions belum dapat diverifikasi sampai commit di-push.
 - `TODO-v3.md` tetap untracked sebagai daftar kerja pengguna dan tidak diubah.
 
 ## Langkah Berikutnya
