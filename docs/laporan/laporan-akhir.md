@@ -39,9 +39,10 @@
 - Fase 25 (`cb2f515`):
   - `make verify-version`: lulus untuk `version.Version` = `2.5.0`.
   - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
-  - Coverage total: **80,1%**; `golangci-lint run`: 0 isu; `git diff --check`: lulus.
+  - Coverage total: **80,0%**; `golangci-lint run`: 0 isu; `git diff --check`: lulus.
   - Fuzz diferensial evaluator/VM 5 menit: lulus, 1.377.090 eksekusi, 85 interesting baru, tanpa perbedaan/panic/hang.
   - Fitur v2.5: anotasi tipe dinamis, `idn cek`, `antarmuka`, anggota statis/privat, `enum`, hierarki kelas error, dan `tangkap` bertipe; contoh `examples/tipe_oop.idn` + golden.
+  - CI run `53127541908` pada `master` `b4e2969`: sukses seluruh 7 job (Test Linux/macOS/Windows, Race, Lint, Govulncheck, Benchmark); run sebelumnya `53125777791` gagal Benchmark karena regresi alokasi metadata dan sudah diperbaiki dengan `b4e2969`.
 - Fase 24 (`c6c4b69`):
   - `make verify-version`: lulus untuk `version.Version` = `2.4.0`.
   - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
@@ -89,10 +90,11 @@
 ### v2.5.0
 
 - Version `2.5.0` disiapkan di `version.Version`, installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
-- Commit implementasi: `cb2f515`; laporan fase dibuat terpisah.
-- Verifikasi lokal lulus: `go test ./...`, `go test -race ./...`, `golangci-lint run` 0 isu, fuzz diferensial 5 menit lulus, coverage 80,1%, `make verify-version` lulus.
+- Commit implementasi: `cb2f515`; laporan `dab5927`; optimasi performa `b4e2969`; sudah di-push ke `master`.
+- Verifikasi lokal lulus: `go test ./...`, `go test -race ./...`, `golangci-lint run` 0 isu, fuzz diferensial 5 menit lulus, coverage 80,0%, `make verify-version` lulus.
+- CI run `53127541908` sukses seluruh 7 job termasuk matriks Linux/macOS/Windows, race, lint, govulncheck, dan benchmark.
 - Tag `v2.5.0` belum dibuat dan belum di-push; menunggu persetujuan pengguna.
-- CI dan workflow Release v2.5.0 belum diverifikasi pada laporan ini.
+- Workflow Release v2.5.0 belum dijalankan karena tag belum dibuat.
 
 ### v2.4.0
 

@@ -1,7 +1,7 @@
 # Laporan Fase 25: Tipe dan OOP (v2.5)
 
 - **Tanggal:** 2027-01-01
-- **Status:** Implementasi dan verifikasi lokal selesai; tag `v2.5.0` menunggu persetujuan pengguna.
+- **Status:** Implementasi, verifikasi lokal, dan CI selesai; tag `v2.5.0` menunggu persetujuan pengguna.
 
 ## Pekerjaan Selesai
 
@@ -35,21 +35,26 @@
 - `go test -race ./... -count=1`: seluruh paket lulus tanpa data race.
 - `golangci-lint run`: **0 isu**.
 - `git diff --check`: lulus.
-- Coverage: **80,1%** (`go test ./... -coverprofile=/tmp/opencode/coverage25.out`).
+- Coverage: **80,0%** (`go test ./... -coverprofile=/tmp/opencode/coverage25.out`).
 - Fuzz diferensial 5 menit (`go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m`): **PASS**, 1.377.090 eksekusi, 85 interesting baru, tanpa perbedaan/panic/hang.
-- CI dan workflow Release v2.5.0 belum dijalankan sampai commit di-push/tag disetujui.
+- CI GitHub Actions run `53127541908` pada `master` `b4e2969`: **sukses seluruh 7 job** — Test (ubuntu/macos/windows), Race, Lint, Govulncheck, dan Benchmark.
+- Catatan: CI run `53125777791` pada `dab5927` gagal pada job Benchmark karena regresi alokasi metadata; diperbaiki dengan `b4e2969` (penyimpanan tipe lazy di `Environment` dan peta metadata kelas lazy), lalu Benchmark CI dan lokal lulus.
+- Workflow Release v2.5.0 belum dijalankan sampai tag disetujui.
 
 ## Bug yang Diperbaiki
 
 - VM menduplikasi `opDefine` setelah `opInterface`/`opEnum` sehingga deklarasi antarmuka/enum gagal "sudah dideklarasikan"; opcode `opInterface`/`opEnum` kini melakukan definisi sendiri.
 - VM `matchCatch` memakai posisi pernyataan `try` untuk error tipe catch; kini menyimpan `varPos` pada `tryCatchData` agar sama dengan evaluator.
 - Parser menerima keyword sebagai nama field setelah `.` (misalnya `uji.benar`/`uji.salah`).
-- Static checker `idn cek` tidak panic pada blok/cabang nil setelah pemeriksaan AST; menangani `attempt` impor lokal/melingkar dan parameter duplikat.
+- Static checker `idn cek` tidak panic pada blok/cabang nil setelah pemeriksaan AST; menangani impor lokal/melingkar dan parameter duplikat.
+- Regresi benchmark dari ukuran `binding` (`Environment`) dan alokasi peta metadata kelas diperbaiki secara lazy: `types map` baru dialokasikan saat anotasi ada, `HasTypes()` menghindari `TypeOf` pada program tanpa anotasi, dan peta statis/privat/field kelas hanya dibuat bila diperlukan. `benchstat` lokal dan CI Benchmark kini lulus.
 
 ## Commit
 
 - `cb2f515` — `feat(oop): tambahkan tipe, antarmuka, enum, dan hierarki error`
-- Laporan fase dibuat pada commit terpisah `docs(laporan): laporan fase 25`.
+- `dab5927` — `docs(laporan): laporan fase 25`
+- `b4e2969` — `perf: optimalkan metadata tipe dan kelas` (mengaktifkan lulusnya Benchmark CI)
+- Laporan fase diperbarui pada commit terpisah `docs(laporan): perbarui verifikasi CI fase 25`.
 
 ## Kendala atau Pertanyaan
 
@@ -57,5 +62,5 @@
 
 ## Langkah Berikutnya
 
-1. Setelah persetujuan, buat dan dorong tag anotasi `v2.5.0` pada commit rilis yang sesuai.
+1. Setelah persetujuan, buat dan dorong tag anotasi `v2.5.0` pada commit rilis yang sesuai (`b4e2969` atau commit rilis berikutnya).
 2. Verifikasi workflow Release dan artefak `idn_2.5.0_*`; jangan mulai Fase 26 sebelum persetujuan pengguna.
