@@ -1,9 +1,9 @@
 # Referensi CLI IDN v3.2.0
 
-Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, package manager, test, pemeriksaan statis, build binary mandiri, dan REPL.
+Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, DAP, package manager, test, pemeriksaan statis, build binary mandiri, dokumentasi, dan REPL.
 
 ```text
-Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|paket|migrasi|test|cek|build|version> [argumen]
+Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|dap|paket|migrasi|test|cek|build|doc|version> [argumen]
 ```
 
 `idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v3.2.0`.

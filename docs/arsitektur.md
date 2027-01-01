@@ -229,7 +229,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 ### 9.11 Kebijakan Kompatibilitas v2
 
-- v3.2.0 membawa breaking change tipe angka (`Bulat` vs `Angka`) dan konkurensi; panduan migrasi manual ada di `docs/migrasi-v2-ke-v3.md`. Modul lokal dan skema `idn.toml`/`idn.lock` v1 dipertahankan; fitur Fase 23–25 aditif.
+- v3.0.0 membawa breaking change tipe angka (`Bulat` vs `Angka`) dan konkurensi; panduan migrasi manual ada di `docs/migrasi-v2-ke-v3.md`. v3.1.0 dan v3.2.0 bersifat aditif; modul lokal dan skema `idn.toml`/`idn.lock` v1 dipertahankan.
 - Cache `.idn/paket/` tidak dijamin stabil dan boleh dihapus lalu dibangun ulang.
 - Format bytecode/VM internal bukan format publik; API Go internal/ekspor bebas berubah.
 - Tidak ada dual-runtime permanen atau flag `--kompatibel-v1`; migrasi resmi melalui `idn migrasi [--check]`.

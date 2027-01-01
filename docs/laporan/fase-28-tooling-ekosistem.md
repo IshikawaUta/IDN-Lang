@@ -39,5 +39,5 @@
 
 ## Langkah Berikutnya
 
-1. Tunggu CI sukses, lalu minta persetujuan tag `v3.2.0`.
-2. Jangan mulai Fase 29 tanpa persetujuan.
+1. Tidak ada langkah rilis lanjutan; tag `v3.2.0` sudah terbit dan tidak dipindahkan.
+2. Jangan mulai Fase 29 tanpa persetujuan pengguna.
