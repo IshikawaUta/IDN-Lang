@@ -96,8 +96,8 @@
 
 ### v3.2.0
 
-- Implementasi: `64ec73a`, `9b62a1a`, `f016ce1`, `015fce0`; coverage 80,0%; fuzz 5 menit PASS.
-- Tag `v3.2.0` belum dibuat; CI terbaru belum diverifikasi pada laporan ini.
+- Implementasi: `64ec73a`, `9b62a1a`, `f016ce1`, `015fce0`; coverage 80,0%; fuzz 5 menit PASS; CI run `53186956138` sukses seluruh 7 job.
+- Tag `v3.2.0` belum dibuat; menunggu persetujuan pengguna.
 
 ### v3.1.0
 
