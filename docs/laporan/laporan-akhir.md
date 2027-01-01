@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-01
-- **Status:** Fase 0–24 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, v2.1.0, v2.2.0, v2.3.0, dan v2.4.0 sudah terbit.
+- **Status:** Fase 0–25 selesai; rilis v1.0.0, v1.1.0, v1.1.1, v1.1.2, v2.0.0, v2.1.0, v2.2.0, v2.3.0, dan v2.4.0 sudah terbit; tag `v2.5.0` menunggu persetujuan pengguna.
 
 ## Ringkasan Fase
 
@@ -32,9 +32,16 @@
 | 22 Fondasi mutu / v2.2.0 | Selesai | `32873ca` | `docs/laporan/fase-22-fondasi-mutu.md` |
 | 23 Kenyamanan sintaks / v2.3.0 | Selesai | `23e5118` | `docs/laporan/fase-23-kenyamanan-sintaks.md` |
 | 24 Pustaka standar / v2.4.0 | Selesai | `c6c4b69` | `docs/laporan/fase-24-pustaka-standar.md` |
+| 25 Tipe dan OOP / v2.5.0 | Selesai (tag menunggu persetujuan) | `cb2f515` | `docs/laporan/fase-25-tipe-oop.md` |
 
 ## Hasil Terakhir
 
+- Fase 25 (`cb2f515`):
+  - `make verify-version`: lulus untuk `version.Version` = `2.5.0`.
+  - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
+  - Coverage total: **80,1%**; `golangci-lint run`: 0 isu; `git diff --check`: lulus.
+  - Fuzz diferensial evaluator/VM 5 menit: lulus, 1.377.090 eksekusi, 85 interesting baru, tanpa perbedaan/panic/hang.
+  - Fitur v2.5: anotasi tipe dinamis, `idn cek`, `antarmuka`, anggota statis/privat, `enum`, hierarki kelas error, dan `tangkap` bertipe; contoh `examples/tipe_oop.idn` + golden.
 - Fase 24 (`c6c4b69`):
   - `make verify-version`: lulus untuk `version.Version` = `2.4.0`.
   - `go test ./... -count=1` dan `go test -race ./... -count=1`: seluruh paket lulus.
@@ -78,6 +85,14 @@
 - Tag `v2.1.0`: annotated, mendorong ke commit `8d323d6`; tidak dipindahkan setelah publikasi.
 
 ## Status Rilis
+
+### v2.5.0
+
+- Version `2.5.0` disiapkan di `version.Version`, installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
+- Commit implementasi: `cb2f515`; laporan fase dibuat terpisah.
+- Verifikasi lokal lulus: `go test ./...`, `go test -race ./...`, `golangci-lint run` 0 isu, fuzz diferensial 5 menit lulus, coverage 80,1%, `make verify-version` lulus.
+- Tag `v2.5.0` belum dibuat dan belum di-push; menunggu persetujuan pengguna.
+- CI dan workflow Release v2.5.0 belum diverifikasi pada laporan ini.
 
 ### v2.4.0
 
@@ -176,10 +191,10 @@
 ## Catatan Teknis
 
 - Tool Go 1.27.5, `golangci-lint` v2.16.0, dan GoReleaser v2.20.7 tersedia di `/tmp/opencode/tools` untuk verifikasi lokal; tidak ditambahkan ke repository.
-- `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `2.4.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
+- `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `2.5.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
 - `make verify-version` menjalankan `TestVersionConsistency` yang memeriksa default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; langkah ini dijalankan di CI dan workflow Release.
 - Workflow Release memiliki job `guard` yang menolak tag yang tidak sama dengan `v` + `version.Version`; job `release` dan `installer` memakai izin minimal dengan `contents: write` hanya di job yang membutuhkan.
-- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`2.4.0`).
+- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`2.5.0`).
 - Inno Setup 6.7.1 digunakan oleh job `installer` di Windows runner untuk membangun `idn_2.1.0_windows_amd64_setup.exe`.
 - `docs/migrasi-v1-ke-v2.md` dan `idn migrasi [--check]` menjadi pintu migrasi resmi; tidak ada `--kompatibel-v1` atau dual-runtime permanen.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag yang sudah diterbitkan.
