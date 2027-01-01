@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "Daftar: [\"jeruk\", \"anggur\", \"apel\", \"mangga\", \"pisang\"]\nJumlah: 5\nDihapus: apel\nSekarang: [\"jeruk\", \"anggur\", \"mangga\", \"pisang\"]\nKunci: [\"budi\", \"ani\", \"citra\"]\nNilai: [85, 95, 70]\nPunya ani? benar\n",
+  "stderr": ""
+}

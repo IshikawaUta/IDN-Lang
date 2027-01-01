@@ -9,7 +9,12 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -21,10 +26,54 @@ jobs:
           cache: true
 
       - name: Verifikasi versi
+        if: runner.os == 'Linux'
         run: make verify-version
 
+      - name: Verifikasi versi (lintas sistem operasi)
+        if: runner.os != 'Linux'
+        run: go test ./version -run '^TestVersionConsistency$' -count=1
+
       - name: Test
-        run: go test ./...
+        run: go test ./... -count=1
+
+  race:
+    name: Race
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+
+      - name: Test dengan race detector
+        run: go test -race ./... -count=1
+
+  vuln:
+    name: Govulncheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+
+      - name: Periksa kerentanan
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Pasang golangci-lint
         run: |
@@ -36,3 +85,53 @@ jobs:
 
       - name: Lint
         run: golangci-lint run
+
+  benchmark:
+    name: Benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Siapkan Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+
+      - name: Tentukan commit dasar
+        id: base
+        shell: bash
+        run: |
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            base="$(git rev-parse HEAD^)"
+          fi
+          if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$base"
+          fi
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+
+      - name: Benchmark commit dasar
+        shell: bash
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/idn-base" "${{ steps.base.outputs.sha }}"
+          (
+            cd "$RUNNER_TEMP/idn-base"
+            go test ./evaluator ./vm -run '^$' -bench . -benchmem -count=5 > "$RUNNER_TEMP/base.txt"
+          )
+
+      - name: Benchmark commit baru
+        shell: bash
+        run: |
+          go test ./evaluator ./vm -run '^$' -bench . -benchmem -count=5 > "$RUNNER_TEMP/new.txt"
+
+      - name: Bandingkan dengan benchstat
+        shell: bash
+        run: |
+          go run golang.org/x/perf/cmd/benchstat@v0.0.0-20261209194708-331cfee220ce \
+            -format csv "$RUNNER_TEMP/base.txt" "$RUNNER_TEMP/new.txt" \
+            > "$RUNNER_TEMP/benchstat.csv"
+          ./scripts/bench-gate.sh "$RUNNER_TEMP/benchstat.csv"

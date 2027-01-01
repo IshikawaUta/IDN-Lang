@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "Kesalahan Runtime pada testdata/kasus/rekursi.idn baris 2, kolom 21:\n  batas kedalaman rekursi terlampaui (maksimum 5)\nJejak pemanggilan:\n  di fungsi turun (testdata/kasus/rekursi.idn:2)\n  di fungsi turun (testdata/kasus/rekursi.idn:2)\n  di fungsi turun (testdata/kasus/rekursi.idn:2)\n  di fungsi turun (testdata/kasus/rekursi.idn:2)\n  di fungsi turun (testdata/kasus/rekursi.idn:2)\n  di program utama (testdata/kasus/rekursi.idn:5)\n"
+}

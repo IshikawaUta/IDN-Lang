@@ -2,11 +2,14 @@ package examples
 
 import (
 	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/IshikawaUta/IDN-Lang/evaluator"
 	"github.com/IshikawaUta/IDN-Lang/lexer"
@@ -14,133 +17,282 @@ import (
 	"github.com/IshikawaUta/IDN-Lang/paket"
 	"github.com/IshikawaUta/IDN-Lang/parser"
 	"github.com/IshikawaUta/IDN-Lang/stdlib"
+	"github.com/IshikawaUta/IDN-Lang/vm"
 )
 
-func runExample(t *testing.T, filename, input string, randFloat func() float64) string {
-	t.Helper()
-	data, err := os.ReadFile(filename)
+var updateGolden = flag.Bool("update-golden", false, "perbarui berkas golden konformansi")
+
+const (
+	fixedRandValue = 0.5
+	fixedUnixTime  = int64(1700000000)
+)
+
+type runConfig struct {
+	entry          string
+	input          string
+	maxDepth       int
+	packageModules map[string]string
+}
+
+type runResult struct {
+	ExitCode int
+	Stdout   string
+	Stderr   string
+}
+
+type goldenFile struct {
+	ExitCode int    `json:"exit_code"`
+	Stdout   string `json:"stdout"`
+	Stderr   string `json:"stderr"`
+}
+
+type conformanceCase struct {
+	id             string
+	source         string
+	input          string
+	maxDepth       int
+	packageProject bool
+}
+
+var conformanceCases = []conformanceCase{
+	{id: "halo.idn", source: "halo.idn"},
+	{id: "faktorial.idn", source: "faktorial.idn"},
+	{id: "fibonacci.idn", source: "fibonacci.idn"},
+	{id: "fizzbuzz.idn", source: "fizzbuzz.idn"},
+	{id: "kelas_dasar.idn", source: "kelas_dasar.idn"},
+	{id: "pewarisan.idn", source: "pewarisan.idn"},
+	{id: "polimorfisme.idn", source: "polimorfisme.idn"},
+	{id: "closure.idn", source: "closure.idn"},
+	{id: "daftar_peta.idn", source: "daftar_peta.idn"},
+	{id: "penanganan_error.idn", source: "penanganan_error.idn"},
+	{id: "stack.idn", source: "stack.idn"},
+	{id: "urutkan.idn", source: "urutkan.idn"},
+	{id: "kalkulator.idn", source: "kalkulator.idn", input: "12\n4\n+\n"},
+	{id: "kalkulator_matematika.idn", source: "kalkulator_matematika.idn"},
+	{id: "tebak_angka.idn", source: "tebak_angka.idn", input: "3\n8\n6\n"},
+	{id: "lingkaran.idn", source: "lingkaran.idn"},
+	{id: "kendaraan.idn", source: "kendaraan.idn"},
+	{id: "bank.idn", source: "bank.idn"},
+	{id: "json_sederhana.idn", source: "json_sederhana.idn"},
+	{id: "mixin.idn", source: "mixin.idn"},
+	{id: "refleksi.idn", source: "refleksi.idn"},
+	{id: "kompatibel_v2.idn", source: "kompatibel_v2.idn"},
+	{id: "modul/main.idn", source: "modul/main.idn"},
+	{id: "modul/bantu.idn", source: "modul/bantu.idn"},
+	{id: "paket/main.idn", source: "paket", packageProject: true},
+	{id: "paket/pustaka/index.idn", source: "paket/pustaka/index.idn"},
+	{id: "kasus/kalkulator-bagi-nol", source: "kalkulator.idn", input: "10\n0\n/\n"},
+	{id: "kasus/kalkulator-modulus", source: "kalkulator.idn", input: "7\n3\n%\n"},
+	{id: "kasus/tebak-angka-eof", source: "tebak_angka.idn"},
+	{id: "kasus/deterministik", source: "testdata/kasus/deterministik.idn"},
+	{id: "kasus/sintaks", source: "testdata/kasus/sintaks.idn"},
+	{id: "kasus/runtime", source: "testdata/kasus/runtime.idn"},
+	{id: "kasus/lempar", source: "testdata/kasus/lempar.idn"},
+	{id: "kasus/rekursi", source: "testdata/kasus/rekursi.idn", maxDepth: 5},
+	{id: "kasus/siklus", source: "testdata/kasus/siklus_a.idn"},
+	{id: "kasus/modul-error", source: "testdata/kasus/modul_error.idn"},
+}
+
+func deterministicConfig(in string, out *bytes.Buffer, call stdlib.CallFunc) stdlib.Config {
+	return stdlib.Config{
+		In:        strings.NewReader(in),
+		Out:       out,
+		Call:      call,
+		RandFloat: func() float64 { return fixedRandValue },
+		Now:       func() time.Time { return time.Unix(fixedUnixTime, 0).UTC() },
+		Sleep:     func(time.Duration) {},
+	}
+}
+
+func runEvaluator(cfg runConfig) runResult {
+	data, err := os.ReadFile(cfg.entry)
 	if err != nil {
-		t.Fatal(err)
+		return runResult{ExitCode: 1, Stderr: fmt.Sprintf("Kesalahan: tidak dapat membaca berkas '%s': %v\n", cfg.entry, err)}
 	}
+	var out, errOut bytes.Buffer
 	ev := evaluator.New()
-	ev.SetFilename(filename)
-	var out bytes.Buffer
-	cfg := stdlib.Config{
-		In:        strings.NewReader(input),
-		Out:       &out,
-		RandFloat: randFloat,
+	ev.SetFilename(cfg.entry)
+	if cfg.maxDepth > 0 {
+		ev.SetMaxDepth(cfg.maxDepth)
 	}
-	cfg.Call = ev.CallFromBuiltin
-	builtins := stdlib.NewEnvironment(cfg)
-	ev.RegisterModules(stdlib.NewModules(cfg))
+	stdConfig := deterministicConfig(cfg.input, &out, ev.CallFromBuiltin)
+	builtins := stdlib.NewEnvironment(stdConfig)
+	ev.RegisterModules(stdlib.NewModules(stdConfig))
+	for name, path := range cfg.packageModules {
+		ev.RegisterPackageModule(name, path)
+	}
 	ev.SetGlobalEnvironment(builtins)
 	env := object.NewEnclosedEnvironment(builtins)
 
 	p := parser.New(lexer.New(string(data)))
-	p.SetFilename(filename)
+	p.SetFilename(cfg.entry)
 	program := p.ParseProgram()
 	if errs := p.Errors(); len(errs) > 0 {
-		t.Fatalf("parse error in %s: %s", filename, errs[0].Error())
+		fmt.Fprintln(&errOut, errs[0].Error())
+		return runResult{ExitCode: 1, Stdout: out.String(), Stderr: errOut.String()}
 	}
 	value := ev.Eval(program, env)
 	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
-		t.Fatalf("runtime error in %s: %s", filename, runtimeErr.Error())
+		fmt.Fprintln(&errOut, runtimeErr.Error())
+		return runResult{ExitCode: 1, Stdout: out.String(), Stderr: errOut.String()}
 	}
-	return out.String()
+	return runResult{ExitCode: 0, Stdout: out.String(), Stderr: errOut.String()}
 }
 
-func expectedFizzBuzz() string {
-	var b strings.Builder
-	for i := 1; i <= 30; i++ {
-		switch {
-		case i%15 == 0:
-			b.WriteString("FizzBuzz\n")
-		case i%3 == 0:
-			b.WriteString("Fizz\n")
-		case i%5 == 0:
-			b.WriteString("Buzz\n")
-		default:
-			b.WriteString(strconv.Itoa(i) + "\n")
-		}
+func runVM(cfg runConfig) runResult {
+	data, err := os.ReadFile(cfg.entry)
+	if err != nil {
+		return runResult{ExitCode: 1, Stderr: fmt.Sprintf("Kesalahan: tidak dapat membaca berkas '%s': %v\n", cfg.entry, err)}
 	}
-	return b.String()
+	var out, errOut bytes.Buffer
+	machine := vm.New()
+	machine.SetFilename(cfg.entry)
+	if cfg.maxDepth > 0 {
+		machine.SetMaxDepth(cfg.maxDepth)
+	}
+	stdConfig := deterministicConfig(cfg.input, &out, machine.CallFromBuiltin)
+	builtins := stdlib.NewEnvironment(stdConfig)
+	machine.RegisterModules(stdlib.NewModules(stdConfig))
+	for name, path := range cfg.packageModules {
+		machine.RegisterPackageModule(name, path)
+	}
+	machine.SetGlobalEnvironment(builtins)
+	env := object.NewEnclosedEnvironment(builtins)
+
+	p := parser.New(lexer.New(string(data)))
+	p.SetFilename(cfg.entry)
+	program := p.ParseProgram()
+	if errs := p.Errors(); len(errs) > 0 {
+		fmt.Fprintln(&errOut, errs[0].Error())
+		return runResult{ExitCode: 1, Stdout: out.String(), Stderr: errOut.String()}
+	}
+	value := machine.Eval(program, env)
+	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+		fmt.Fprintln(&errOut, runtimeErr.Error())
+		return runResult{ExitCode: 1, Stdout: out.String(), Stderr: errOut.String()}
+	}
+	return runResult{ExitCode: 0, Stdout: out.String(), Stderr: errOut.String()}
 }
 
-func TestExamples(t *testing.T) {
-	fixedRand := func() float64 { return 0.5 }
-	cases := []struct {
-		name      string
-		input     string
-		randFloat func() float64
-		want      string
-	}{
-		{"halo.idn", "", nil, "Halo, dunia!\n"},
-		{"faktorial.idn", "", nil, "5! = 120\n10! = 3628800\n"},
-		{"fibonacci.idn", "", nil, "Fibonacci: 0, 1, 1, 2, 3, 5, 8, 13, 21, 34\n"},
-		{"fizzbuzz.idn", "", nil, expectedFizzBuzz()},
-		{"kelas_dasar.idn", "", nil, "Belajar IDN (120 halaman)\nBelajar IDN (130 halaman)\n"},
-		{"pewarisan.idn", "", nil, "Milo bersuara meong\nRex bersuara guk\n"},
-		{"polimorfisme.idn", "", nil, "persegi: 16\nlingkaran: 28.26\n"},
-		{"closure.idn", "", nil, "11\n12\n1\n"},
-		{"daftar_peta.idn", "", nil,
-			"Daftar: [\"jeruk\", \"anggur\", \"apel\", \"mangga\", \"pisang\"]\n" +
-				"Jumlah: 5\n" +
-				"Dihapus: apel\n" +
-				"Sekarang: [\"jeruk\", \"anggur\", \"mangga\", \"pisang\"]\n" +
-				"Kunci: [\"budi\", \"ani\", \"citra\"]\n" +
-				"Nilai: [85, 95, 70]\n" +
-				"Punya ani? benar\n"},
-		{"penanganan_error.idn", "", nil,
-			"5\nDitangkap: tidak bisa dibagi nol\nError runtime: pembagian dengan nol\nData error: tidak ditemukan\n"},
-		{"stack.idn", "", nil,
-			"Atas: 3\nAmbil: 3\nAmbil: 2\nKosong? salah\nSisa: [1]\nGagal: tumpukan kosong\n"},
-		{"urutkan.idn", "", nil, "Angka: [1, 2, 5, 7, 9]\nNama: [\"ani\", \"budi\", \"zaki\"]\n"},
-		{"kalkulator.idn", "12\n4\n+\n", nil, "Angka pertama: Angka kedua: Operasi (+, -, *, /): Hasil: 16\n"},
-		{"kalkulator_matematika.idn", "", nil,
-			"Akar 144: 12\n2 pangkat 10: 1024\nBulat 3.7: 4\nLuas lingkaran r=5: 78.54\n"},
-		{"tebak_angka.idn", "3\n8\n6\n", fixedRand,
-			"Tebak angka 1-10: Terlalu kecil\nTebak angka 1-10: Terlalu besar\nTebak angka 1-10: Benar dalam 3 percobaan\n"},
-		{"lingkaran.idn", "", nil, "Luas: 153.94\nKeliling: 43.98\n"},
-		{"kendaraan.idn", "", nil,
-			"Avanza (120 km/jam)\nAvanza bergerak di jalan raya\nSupra (80 km/jam)\nSupra bergerak di gang\n"},
-		{"bank.idn", "", nil, "Ani: 150000\nGagal: saldo tidak cukup\nAni: 120000\n"},
-		{"json_sederhana.idn", "", nil,
-			"{\"nama\":\"IDN\",\"versi\":1,\"aktif\":true,\"fitur\":[\"oop\",\"closure\",\"modul\"],\"meta\":{\"kunci\":\"nilai\",\"kosong\":null}}\n"},
-		{"mixin.idn", "", nil,
-			"Boni terbang tinggi\nBoni berenang cepat\nBoni terbang tinggi dan Boni berenang cepat\n"},
-		{"refleksi.idn", "", nil,
-			"Produk\n[\"harga\", \"nama\"]\n[\"diskon\", \"init\", \"label\"]\nbenar\nBuku: 80000\n60000\nBuku: 100000\n"},
-		{"modul/main.idn", "", nil, "Halo, IDN!\nKuadrat 7: 49\nVersi modul: 1.0\n"},
-		{"kompatibel_v2.idn", "", nil, "IDN v2 kompatibel: program, modul, paket\n"},
+func normalizeResult(res runResult, tempRoot string) runResult {
+	res.Stdout = strings.ReplaceAll(strings.ReplaceAll(res.Stdout, "\r\n", "\n"), "\r", "\n")
+	stderr := strings.ReplaceAll(strings.ReplaceAll(res.Stderr, "\r\n", "\n"), "\r", "\n")
+	if tempRoot != "" {
+		stderr = strings.ReplaceAll(stderr, tempRoot, "<root>")
+		stderr = strings.ReplaceAll(stderr, filepath.ToSlash(tempRoot), "<root>")
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			got := runExample(t, tc.name, tc.input, tc.randFloat)
-			if got != tc.want {
-				t.Fatalf("got:\n%s\nwant:\n%s", got, tc.want)
+	stderr = strings.ReplaceAll(stderr, "\\", "/")
+	res.Stderr = stderr
+	return res
+}
+
+func goldenPath(id string) string {
+	return filepath.Join("testdata", "golden", filepath.FromSlash(id)+".json")
+}
+
+func readGolden(t *testing.T, path string) goldenFile {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("golden %s tidak dapat dibaca: %v (jalankan go test ./examples -run TestConformance -update-golden)", path, err)
+	}
+	var golden goldenFile
+	if err := json.Unmarshal(data, &golden); err != nil {
+		t.Fatalf("golden %s tidak valid: %v", path, err)
+	}
+	return golden
+}
+
+func writeGolden(t *testing.T, path string, res runResult) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	data, err := json.MarshalIndent(goldenFile(res), "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data = append(data, '\n')
+	if err := os.WriteFile(path, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestConformance(t *testing.T) {
+	for _, tc := range conformanceCases {
+		t.Run(tc.id, func(t *testing.T) {
+			cfg := runConfig{
+				entry:    tc.source,
+				input:    tc.input,
+				maxDepth: tc.maxDepth,
+			}
+			tempRoot := ""
+			if tc.packageProject {
+				tempRoot = t.TempDir()
+				copyExampleTree(t, tc.source, tempRoot)
+				if _, err := paket.Install(tempRoot); err != nil {
+					t.Fatal(err)
+				}
+				modules, err := paket.ModulePaths(tempRoot)
+				if err != nil {
+					t.Fatal(err)
+				}
+				cfg.entry = filepath.Join(tempRoot, "main.idn")
+				cfg.packageModules = modules
+			}
+
+			want := normalizeResult(runEvaluator(cfg), tempRoot)
+			got := normalizeResult(runVM(cfg), tempRoot)
+			path := goldenPath(tc.id)
+			if *updateGolden {
+				writeGolden(t, path, want)
+			}
+			if want != got {
+				t.Fatalf("evaluator dan VM berbeda:\nevaluator: exit=%d stdout=%q stderr=%q\nVM: exit=%d stdout=%q stderr=%q",
+					want.ExitCode, want.Stdout, want.Stderr,
+					got.ExitCode, got.Stdout, got.Stderr)
+			}
+			golden := readGolden(t, path)
+			if want.ExitCode != golden.ExitCode || want.Stdout != golden.Stdout || want.Stderr != golden.Stderr {
+				t.Fatalf("hasil berbeda dari golden %s:\ngot:  exit=%d stdout=%q stderr=%q\nwant: exit=%d stdout=%q stderr=%q",
+					path,
+					want.ExitCode, want.Stdout, want.Stderr,
+					golden.ExitCode, golden.Stdout, golden.Stderr)
 			}
 		})
 	}
 }
 
-func TestKalkulatorSpecialInputs(t *testing.T) {
-	got := runExample(t, "kalkulator.idn", "10\n0\n/\n", nil)
-	want := "Angka pertama: Angka kedua: Operasi (+, -, *, /): Tidak dapat membagi dengan nol\n"
-	if got != want {
-		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+func TestExampleCoverage(t *testing.T) {
+	covered := make(map[string]bool)
+	for _, tc := range conformanceCases {
+		if tc.packageProject {
+			covered[filepath.ToSlash(filepath.Join(tc.source, "main.idn"))] = true
+			continue
+		}
+		covered[filepath.ToSlash(filepath.Clean(tc.source))] = true
 	}
-	got = runExample(t, "kalkulator.idn", "7\n3\n%\n", nil)
-	want = "Angka pertama: Angka kedua: Operasi (+, -, *, /): Operasi tidak dikenal\n"
-	if got != want {
-		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
-	}
-}
-
-func TestTebakAngkaEOF(t *testing.T) {
-	got := runExample(t, "tebak_angka.idn", "", func() float64 { return 0.5 })
-	want := "Tebak angka 1-10: Permainan selesai.\n"
-	if got != want {
-		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	err := filepath.Walk(".", func(path string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		relative := filepath.ToSlash(path)
+		if info.IsDir() {
+			if relative == "testdata" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if filepath.Ext(path) != ".idn" {
+			return nil
+		}
+		if !covered[filepath.ToSlash(filepath.Clean(relative))] {
+			t.Errorf("contoh %s belum memiliki kasus konformansi dan berkas golden", relative)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -164,52 +316,5 @@ func copyExampleTree(t *testing.T, source, target string) {
 		return os.WriteFile(filepath.Join(target, relative), data, info.Mode().Perm())
 	}); err != nil {
 		t.Fatal(err)
-	}
-}
-
-func TestPaketExample(t *testing.T) {
-	root := t.TempDir()
-	copyExampleTree(t, "paket", root)
-	if _, err := paket.Install(root); err != nil {
-		t.Fatal(err)
-	}
-	modules, err := paket.ModulePaths(root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	mainPath := filepath.Join(root, "main.idn")
-	data, err := os.ReadFile(mainPath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ev := evaluator.New()
-	ev.SetFilename(mainPath)
-	var out bytes.Buffer
-	cfg := stdlib.Config{
-		In:        strings.NewReader(""),
-		Out:       &out,
-		RandFloat: func() float64 { return 0.5 },
-	}
-	cfg.Call = ev.CallFromBuiltin
-	builtins := stdlib.NewEnvironment(cfg)
-	ev.RegisterModules(stdlib.NewModules(cfg))
-	for name, path := range modules {
-		ev.RegisterPackageModule(name, path)
-	}
-	ev.SetGlobalEnvironment(builtins)
-	env := object.NewEnclosedEnvironment(builtins)
-	p := parser.New(lexer.New(string(data)))
-	p.SetFilename(mainPath)
-	program := p.ParseProgram()
-	if errs := p.Errors(); len(errs) > 0 {
-		t.Fatalf("parse error: %s", errs[0].Error())
-	}
-	value := ev.Eval(program, env)
-	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
-		t.Fatal(runtimeErr.Error())
-	}
-	want := "Halo dari paket, IDN!\nHasil 6 * 7: 42\n"
-	if out.String() != want {
-		t.Fatalf("got:\n%s\nwant:\n%s", out.String(), want)
 	}
 }

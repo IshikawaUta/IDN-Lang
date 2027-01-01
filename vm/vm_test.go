@@ -227,6 +227,20 @@ f(0)`))
 	}
 }
 
+func TestVMStepLimit(t *testing.T) {
+	machine, env := newTestVM(t, "main.idn")
+	machine.SetMaxSteps(20)
+	p := parser.New(lexer.New(`var i = 0
+selama benar {
+	i = i + 1
+}`))
+	program := p.ParseProgram()
+	result := machine.Eval(program, env)
+	if err, ok := result.(*evaluator.RuntimeError); !ok || !strings.Contains(err.Error(), "batas langkah eksekusi terlampaui") {
+		t.Fatalf("unexpected result: %#v", result)
+	}
+}
+
 func TestVMBuiltinsAndCallbacks(t *testing.T) {
 	expectVMValue(t, `petakan([1, 2], fungsi(x) { kembalikan x * 2 })`, `[2, 4]`)
 	expectVMValue(t, `saring([1, 2, 3], fungsi(x) { kembalikan x > 1 })`, `[2, 3]`)

@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "Atas: 3\nAmbil: 3\nAmbil: 2\nKosong? salah\nSisa: [1]\nGagal: tumpukan kosong\n",
+  "stderr": ""
+}

@@ -1,0 +1,3 @@
+impor "./modul_error_bantu"
+
+cetak(modul_error_bantu.gagal())

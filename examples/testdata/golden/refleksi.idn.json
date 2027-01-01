@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "Produk\n[\"harga\", \"nama\"]\n[\"diskon\", \"init\", \"label\"]\nbenar\nBuku: 80000\n60000\nBuku: 100000\n",
+  "stderr": ""
+}

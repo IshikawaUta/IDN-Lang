@@ -1,0 +1,5 @@
+fungsi ledak() {
+    lempar "meledak"
+}
+
+ledak()

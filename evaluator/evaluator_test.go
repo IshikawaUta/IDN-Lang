@@ -655,6 +655,20 @@ f(0)`)
 	}
 }
 
+func TestEvaluatorStepLimit(t *testing.T) {
+	e := New()
+	e.SetFilename("main.idn")
+	e.SetMaxSteps(20)
+	value := e.Eval(parseForTest(t, "main.idn", `var i = 0
+selama benar {
+	i = i + 1
+}`), object.NewEnvironment())
+	err := runtimeErrorOf(value)
+	if err == nil || !strings.Contains(err.Message, "batas langkah eksekusi terlampaui") {
+		t.Fatalf("got %#v, want step limit error", value)
+	}
+}
+
 func TestSelfReferentialStructuresDoNotCrash(t *testing.T) {
 	value := evalSource(t, `var d = [0]
 d[0] = d

@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "Tebak angka 1-10: Terlalu kecil\nTebak angka 1-10: Terlalu besar\nTebak angka 1-10: Benar dalam 3 percobaan\n",
+  "stderr": ""
+}

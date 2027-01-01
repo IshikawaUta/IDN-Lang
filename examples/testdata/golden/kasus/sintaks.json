@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "Kesalahan Sintaks pada testdata/kasus/sintaks.idn baris 2, kolom 1:\n  diharapkan ')' tetapi menemukan akhir berkas\n"
+}

@@ -22,6 +22,15 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp` dengan sinkronisasi dokumen inkremental serta document symbol.
 - Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
 
+## Fitur v2.2.0
+
+IDN **v2.2.0** difokuskan pada fondasi mutu tanpa perubahan sintaks atau semantik bahasa:
+
+- Test konformansi golden menjalankan seluruh contoh, program multi-berkas, paket, dan kasus error pada evaluator dan VM lalu membandingkan output, error, posisi, jejak pemanggilan, dan exit code.
+- Fuzz diferensial evaluator dan VM dengan input deterministik dan batas langkah; perbedaan yang ditemukan menjadi seed regresi.
+- CI menjalankan race detector, `govulncheck` versi terkunci, test di Linux/macOS/Windows, serta gate regresi benchmark `benchstat` dengan ambang 20%.
+- Benchmark pemanggilan fungsi, perulangan, daftar, peta, teks, dan metode untuk evaluator dan VM.
+
 ## Fitur v2.1.0
 
 IDN **v2.1.0** dirilis pada 1 Januari 2027 sebagai rilis patch v2.x: tidak ada breaking change sintaks/semantik bahasa maupun skema `idn.toml`/`idn.lock` v1.
@@ -43,7 +52,7 @@ Fitur transisi v2:
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.1.0). Windows juga tersedia installer `idn_2.1.0_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.2.0). Windows juga tersedia installer `idn_2.2.0_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -158,12 +167,19 @@ docs/         dokumentasi dan laporan per fase
 
 ```bash
 go test ./...
+go test -race ./...
 go test ./... -cover -coverprofile=coverage.out
 make verify-version
 golangci-lint run
+go test ./examples -run TestConformance -update-golden
+go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m
 ```
 
-Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`.
+Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`. Golden konformansi berada di `examples/testdata/golden/`; contoh baru tanpa golden akan menggagalkan test.
+
+## Rilis v2.2.0
+
+IDN **v2.2.0** dirilis pada 1 Januari 2027 sebagai rilis fondasi mutu: test konformansi golden, fuzz diferensial evaluator/VM, CI race detector, `govulncheck`, matriks Linux/macOS/Windows, dan gate regresi benchmark `benchstat`. Tidak ada perubahan sintaks atau semantik bahasa. Aset rilis memakai nama `idn_2.2.0_*`.
 
 ## Rilis v2.1.0
 

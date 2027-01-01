@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "5\nDitangkap: tidak bisa dibagi nol\nError runtime: pembagian dengan nol\nData error: tidak ditemukan\n",
+  "stderr": ""
+}

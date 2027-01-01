@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "Kesalahan Runtime pada testdata/kasus/siklus_a.idn baris 1, kolom 1:\n  impor melingkar terdeteksi: siklus_b -\u003e siklus_a -\u003e siklus_b\nJejak pemanggilan:\n  di modul siklus_a (testdata/kasus/siklus_a.idn:1)\n  di modul siklus_b (testdata/kasus/siklus_b.idn:1)\n  di program utama (testdata/kasus/siklus_a.idn:1)\n"
+}

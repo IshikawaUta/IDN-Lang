@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "Kesalahan Runtime pada testdata/kasus/modul_error_bantu.idn baris 2, kolom 18:\n  pembagian dengan nol\nJejak pemanggilan:\n  di fungsi gagal (testdata/kasus/modul_error_bantu.idn:2)\n  di program utama (testdata/kasus/modul_error.idn:3)\n"
+}

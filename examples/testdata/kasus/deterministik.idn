@@ -1,0 +1,6 @@
+impor "matematika"
+impor "waktu"
+
+cetak("acak:", matematika.acak())
+cetak("sekarang:", waktu.sekarang())
+waktu.tidur(1)

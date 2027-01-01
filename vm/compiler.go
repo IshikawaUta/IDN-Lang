@@ -89,13 +89,16 @@ func compileAssignment(code *chunk, stmt *ast.AssignStmt) {
 		code.emit(opSet, positionOf(target), code.addName(target.Value), 0, nil)
 	case *ast.FieldExpr:
 		compileExpression(code, target.Object)
+		code.emit(opCheckSetField, positionOf(target), code.addName(target.Field), 0, nil)
 		compileExpression(code, stmt.Value)
 		code.emit(opSetField, positionOf(target), code.addName(target.Field), 0, nil)
 	case *ast.IndexExpr:
 		compileExpression(code, target.Left)
+		code.emit(opCheckSetIndexContainer, positionOf(target), 0, 0, nil)
 		compileExpression(code, target.Index)
+		code.emit(opCheckSetIndexKey, positionOf(target.Index), 0, 0, nil)
 		compileExpression(code, stmt.Value)
-		code.emit(opSetIndex, positionOf(target), 0, 0, nil)
+		code.emit(opSetIndex, positionOf(target.Index), 0, 0, nil)
 	default:
 		code.emit(opcode(255), positionOf(stmt.Target), 0, 0, nil)
 	}
@@ -125,7 +128,7 @@ func compileWhile(code *chunk, stmt *ast.WhileStmt) {
 }
 
 func compileFor(code *chunk, stmt *ast.ForStmt) {
-	data := &forData{iterable: &chunk{}, body: &chunk{}, variable: stmt.Variable.Value}
+	data := &forData{iterable: &chunk{}, body: &chunk{}, variable: stmt.Variable.Value, iterablePos: positionOf(stmt.Iterable)}
 	compileExpression(data.iterable, stmt.Iterable)
 	if stmt.Body != nil {
 		compileStatements(data.body, stmt.Body.Statements)
@@ -147,16 +150,17 @@ func compileTry(code *chunk, stmt *ast.TryStmt) {
 func compileClass(stmt *ast.ClassStmt) *classData {
 	data := &classData{
 		name:        stmt.Name.Value,
-		mixins:      make([]string, 0, len(stmt.Mixins)),
+		mixins:      make([]namedPosition, 0, len(stmt.Mixins)),
 		methods:     make(map[string]*functionData, len(stmt.Methods)),
 		methodOrder: make([]string, 0, len(stmt.Methods)),
 	}
 	if stmt.Parent != nil {
 		data.parent = stmt.Parent.Value
+		data.parentPos = positionOf(stmt.Parent)
 		data.hasParent = true
 	}
 	for _, mixin := range stmt.Mixins {
-		data.mixins = append(data.mixins, mixin.Value)
+		data.mixins = append(data.mixins, namedPosition{name: mixin.Value, pos: positionOf(mixin)})
 	}
 	for _, method := range stmt.Methods {
 		name := method.Name.Value
@@ -195,11 +199,12 @@ func compileExpression(code *chunk, node ast.Expression) {
 		}
 		code.emit(opArray, pos, len(expr.Elements), 0, nil)
 	case *ast.MapLit:
+		code.emit(opMapNew, pos, 0, 0, nil)
 		for _, pair := range expr.Pairs {
 			compileExpression(code, pair.Key)
 			compileExpression(code, pair.Value)
+			code.emit(opMapSet, positionOf(pair.Key), 0, 0, nil)
 		}
-		code.emit(opMap, pos, len(expr.Pairs), 0, nil)
 	case *ast.PrefixExpr:
 		compileExpression(code, expr.Right)
 		code.emit(opPrefix, pos, 0, 0, expr.Operator)
@@ -221,10 +226,11 @@ func compileExpression(code *chunk, node ast.Expression) {
 	case *ast.CallExpr:
 		if field, ok := expr.Function.(*ast.FieldExpr); ok {
 			compileExpression(code, field.Object)
+			code.emit(opResolveCallField, positionOf(field), code.addName(field.Field), 0, nil)
 			for _, arg := range expr.Args {
 				compileExpression(code, arg)
 			}
-			code.emit(opCallField, pos, code.addName(field.Field), len(expr.Args), nil)
+			code.emit(opCall, pos, len(expr.Args), 0, nil)
 			return
 		}
 		compileExpression(code, expr.Function)
@@ -235,12 +241,13 @@ func compileExpression(code *chunk, node ast.Expression) {
 	case *ast.IndexExpr:
 		compileExpression(code, expr.Left)
 		compileExpression(code, expr.Index)
-		code.emit(opIndex, pos, 0, 0, nil)
+		code.emit(opIndex, pos, 0, 0, positionOf(expr.Index))
 	case *ast.FieldExpr:
 		compileExpression(code, expr.Object)
 		code.emit(opGetField, pos, code.addName(expr.Field), 0, nil)
 	case *ast.NewExpr:
 		compileExpression(code, expr.Class)
+		code.emit(opCheckNewClass, pos, 0, 0, nil)
 		for _, arg := range expr.Args {
 			compileExpression(code, arg)
 		}

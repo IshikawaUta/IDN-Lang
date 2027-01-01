@@ -95,6 +95,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
   - Selain itu -> variabel tangkap berisi `object.Teks` pesan error.
 - Batas rekursi default `DefaultMaxDepth = 10000`.
 - `Evaluator.SetStepHook` menerima callback per statement; `Evaluator.Frames` dan `FramesAt` mengekspos snapshot stack untuk debugger.
+- `Evaluator.SetMaxSteps` dan `VM.SetMaxSteps` membatasi jumlah langkah eksekusi bila diberi nilai positif (dipakai fuzz diferensial) dan melaporkan error `batas langkah eksekusi terlampaui`; default tanpa batas.
 - `Evaluator.RegisterPackageModule` mendaftarkan berkas modul dari package manager; impor mencari modul lokal, paket, lalu modul bawaan.
 - `Environment.Snapshot` dan `Environment.IsConst` dipakai debugger untuk inspeksi scope.
 
@@ -187,7 +188,7 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 ### 9.7 Versi, Ikon, dan Installer
 
-- `version.Version` adalah sumber tunggal versi; pada rilis ini bernilai `2.1.0`. `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
+- `version.Version` adalah sumber tunggal versi; pada rilis ini bernilai `2.2.0`. `cmd/idn` dan `lsp` mengimpor paket `version` sehingga `idn version` dan `serverInfo.version` selalu sama.
 - `version/version_test.go` (`TestVersionConsistency`) memeriksa keselarasan versi dengan default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; kegagalan gate menandakan dokumen atau konfigurasi rilis perlu diperbarui.
 - Target `make verify-version` menjalankan test tersebut dan dipanggil sebagai langkah awal job CI sebelum `go test ./...`.
 - `assets/icon.svg` adalah sumber vektor ikon merah putih dengan bendera Indonesia; `assets/icon.png` dan `assets/icon.ico` dihasilkan dari desain yang sama.
@@ -200,12 +201,12 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 - `cmd/idn/migrasi.go` menyediakan `idn migrasi [--check] [path...]`.
 - Direktori dipindai rekursif untuk berkas `.idn`, `idn.toml`, dan `idn.lock`; `.git`, `.idn`, dan `vendor` dilewati.
 - Validasi `.idn` memakai lexer/parser, `idn.toml` memakai `paket.ParseManifest`, dan `idn.lock` memakai `paket.ParseLock`.
-- `--check` tidak menulis berkas. Pada v2.1.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
+- `--check` tidak menulis berkas. Pada v2.2.0 belum ada transformasi wajib; perintah hanya memvalidasi dan melaporkan berkas yang kompatibel atau error.
 - Fixture v1 berada di `cmd/idn/testdata/v1/`; test `cmd/idn/kompatibilitas_test.go` memverifikasi program, modul, paket, lock, rebuild cache, idempotensi migrasi, dan error fixture.
 
 ### 9.9 Kebijakan Kompatibilitas v2
 
-- v2.1.0 mempertahankan sintaks/semantik bahasa, modul lokal, dan skema `idn.toml`/`idn.lock` v1.
+- v2.2.0 mempertahankan sintaks/semantik bahasa, modul lokal, dan skema `idn.toml`/`idn.lock` v1.
 - Cache `.idn/paket/` tidak dijamin stabil dan boleh dihapus lalu dibangun ulang.
 - Format bytecode/VM internal bukan format publik; API Go internal/ekspor bebas berubah.
 - Tidak ada dual-runtime permanen atau flag `--kompatibel-v1`; migrasi resmi melalui `idn migrasi [--check]`.
@@ -215,10 +216,11 @@ evaluator, stdlib, parser, lexer, object, vm, format, paket, lsp, version <- cmd
 
 - Unit test per paket: lexer, parser, object, evaluator, stdlib, format, paket, VM, LSP, dan CLI.
 - Test kompatibilitas v2: `evaluator/v2_compat_test.go`, `vm/v2_parity_test.go`, `stdlib/v2_compat_test.go`, `paket/v2_compat_test.go`, serta fixture dan test migrasi di `cmd/idn/`.
-- Test contoh program di `examples/examples_test.go` menjalankan seluruh `.idn` dengan injeksi input dan sumber acak deterministik, termasuk mixin, refleksi, `kompatibel_v2.idn`, dan proyek package manager.
-- Fuzz test lexer/parser, benchmark evaluator/VM, dan test end-to-end binary tersedia; test binary mencakup `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, `version`, dan skenario error.
+- Test konformansi di `examples/examples_test.go` menjalankan seluruh contoh, program multi-berkas, paket, dan kasus error (`examples/testdata/kasus/`) pada evaluator dan VM. Output, pesan error, baris/kolom, jejak pemanggilan, dan exit code disimpan sebagai golden JSON di `examples/testdata/golden/` dan dibandingkan dengan evaluator dan VM; `TestExampleCoverage` gagal jika ada contoh baru tanpa golden. Input disimulasikan dan `RandFloat`, `Now`, serta `Sleep` diinjeksi deterministik.
+- `vm/differential_fuzz_test.go` menjalankan fuzz diferensial dengan parser/evaluator/VM, membandingkan hasil, error, tipe nilai, format error, dan panic, serta membatasi langkah eksekusi (`SetMaxSteps`) agar perulangan tak berujung tidak menggantung. Setiap perbedaan yang ditemukan disimpan sebagai seed regresi di `vm/testdata/fuzz/FuzzDifferential/`.
+- Fuzz test lexer/parser, benchmark evaluator/VM (pemanggilan fungsi, perulangan, daftar, peta, teks, metode, dan Fibonacci), serta test end-to-end binary tersedia; test binary mencakup `run`, `eval`, `repl`, `vm`, `fmt`, `debug`, `lsp`, `paket`, `migrasi`, `version`, dan skenario error.
 - Gate versi `make verify-version` memeriksa sinkronisasi `version.Version` dengan installer, README, CHANGELOG, CONTRIBUTING, dan dokumen kunci.
-- CI menjalankan `make verify-version`, `go test ./...`, dan `golangci-lint run` dengan versi tool yang dikunci.
+- CI menjalankan `make verify-version`/`go test ./version` sesuai OS, `go test ./...` pada Linux/macOS/Windows, `go test -race ./...`, `govulncheck` versi terkunci `v1.11.0`, `golangci-lint` versi terkunci, dan job benchmark yang membandingkan commit dasar dan commit baru dengan `benchstat` (`-count=5`) lalu menjalankan `scripts/bench-gate.sh` dengan ambang 20% untuk waktu dan alokasi.
 - Workflow Release memiliki guard kecocokan tag dengan `version.Version`, menjalankan GoReleaser, dan membangun installer Windows; lihat `docs/instalasi.md` dan `installer/idn.iss`.
 
 ## 11. Kontribusi

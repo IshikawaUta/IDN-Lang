@@ -30,6 +30,8 @@ type Evaluator struct {
 	moduleNames     []string
 	builtinCallNode ast.Node
 	stepHook        StepHook
+	maxSteps        int
+	steps           int
 }
 
 func New() *Evaluator {
@@ -61,6 +63,12 @@ func (e *Evaluator) SetGlobalEnvironment(env *object.Environment) {
 func (e *Evaluator) SetMaxDepth(depth int) {
 	if depth > 0 {
 		e.maxCallDepth = depth
+	}
+}
+
+func (e *Evaluator) SetMaxSteps(steps int) {
+	if steps > 0 {
+		e.maxSteps = steps
 	}
 }
 
@@ -163,6 +171,12 @@ func (e *Evaluator) newError(node ast.Node, format string, args ...any) *Runtime
 func (e *Evaluator) Eval(node ast.Node, env *object.Environment) object.Value {
 	if node == nil {
 		return nil
+	}
+	if e.maxSteps > 0 {
+		e.steps++
+		if e.steps > e.maxSteps {
+			return e.newError(node, "batas langkah eksekusi terlampaui (maksimum %d)", e.maxSteps)
+		}
 	}
 	switch n := node.(type) {
 	case *ast.Program:
@@ -431,6 +445,12 @@ func (e *Evaluator) evalForStmt(stmt *ast.ForStmt, env *object.Environment) obje
 		return e.newError(stmt.Iterable, "tidak dapat mengiterasi nilai bertipe %s", typeLabel(iterable))
 	}
 	for _, element := range elements {
+		if e.maxSteps > 0 {
+			e.steps++
+			if e.steps > e.maxSteps {
+				return e.newError(stmt, "batas langkah eksekusi terlampaui (maksimum %d)", e.maxSteps)
+			}
+		}
 		iterationEnv := object.NewEnclosedEnvironment(env)
 		if err := iterationEnv.Define(stmt.Variable.Value, element); err != nil {
 			return e.newError(stmt.Variable, "%s", err.Error())

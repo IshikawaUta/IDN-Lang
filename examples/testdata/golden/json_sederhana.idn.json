@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "{\"nama\":\"IDN\",\"versi\":1,\"aktif\":true,\"fitur\":[\"oop\",\"closure\",\"modul\"],\"meta\":{\"kunci\":\"nilai\",\"kosong\":null}}\n",
+  "stderr": ""
+}

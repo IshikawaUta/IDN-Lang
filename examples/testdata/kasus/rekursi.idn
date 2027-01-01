@@ -1,0 +1,5 @@
+fungsi turun(n) {
+    kembalikan turun(n + 1)
+}
+
+turun(0)

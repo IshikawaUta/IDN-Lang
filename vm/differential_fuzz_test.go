@@ -1,0 +1,279 @@
+package vm
+
+import (
+	"bytes"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/IshikawaUta/IDN-Lang/ast"
+	"github.com/IshikawaUta/IDN-Lang/evaluator"
+	"github.com/IshikawaUta/IDN-Lang/lexer"
+	"github.com/IshikawaUta/IDN-Lang/object"
+	"github.com/IshikawaUta/IDN-Lang/parser"
+	"github.com/IshikawaUta/IDN-Lang/stdlib"
+)
+
+const (
+	fuzzMaxSteps      = 100
+	fuzzStepLimitText = "batas langkah eksekusi terlampaui"
+)
+
+type fuzzOutcome struct {
+	stdout       string
+	runtimeError string
+	valueType    string
+	value        string
+	formatError  string
+	panicValue   string
+}
+
+var differentialSeeds = []string{
+	`1 + 2 * 3`,
+	`var x = [1, 2, 3]
+x[1] = 9
+x`,
+	`var p = {"a": 1, "b": 2}
+p["c"] = 3
+p["a"] = 0
+p`,
+	`fungsi tambah(a, b) { kembalikan a + b }
+tambah(2, 3)`,
+	`fungsi buat() {
+	var n = 0
+	kembalikan fungsi() {
+		n = n + 1
+		kembalikan n
+	}
+}
+var f = buat()
+[f(), f(), f()]`,
+	`var hasil = []
+untuk x dalam [1, 2, 3] {
+	hasil = hasil + [x * 2]
+}
+hasil`,
+	`var hasil = []
+untuk c dalam "abc" {
+	hasil = hasil + [c]
+}
+hasil`,
+	`var p = {"a": 1, "b": 2}
+var k = []
+untuk x dalam p {
+	k = k + [x]
+}
+k`,
+	`var i = 0
+var total = 0
+selama i < 5 {
+	total = total + i
+	i = i + 1
+}
+total`,
+	`coba {
+		var x = 1 / 0
+	} tangkap (e) {
+		cetak("tangkap:", e)
+	}`,
+	`fungsi f() { lempar "boom" }
+coba { f() } tangkap (e) { cetak(e) }`,
+	`kelas Hewan {
+	fungsi init(nama) { diri.nama = nama }
+	fungsi suara() { kembalikan diri.nama + " bersuara" }
+}
+kelas Kucing induk Hewan {
+	fungsi suara() { kembalikan induk.suara() + " meong" }
+}
+(baru Kucing("Milo")).suara()`,
+	`kelas A { fungsi nilai() { kembalikan 1 } }
+kelas B { fungsi nilai() { kembalikan 2 } }
+kelas C induk A campur B { }
+(baru C()).nilai()`,
+	`var d = [1, 2, 3]
+[d[0], d[1], d[2]]`,
+	`var x = 5
+x.a = 1`,
+	`var x = 5
+x[0] = 1`,
+	`var d = [1]
+d[9] = 1`,
+	`var p = {"a": 1}
+p[[]] = 2`,
+	`fungsi efek() { cetak("efek"); kembalikan 1 }
+var x = 5
+x[efek()] = efek()`,
+	`fungsi efek() { cetak("efek"); kembalikan 1 }
+var x = 5
+baru x(efek())`,
+	`fungsi efek() { cetak("efek"); kembalikan 1 }
+var p = {[]: efek(), "x": efek()}`,
+	`var d = [1]
+d[
+	5
+]`,
+	`var p = {"a": 1}
+p[
+	[]
+]`,
+	`var p = {"a": 1}
+p[
+	"b"
+]`,
+	`var d = []
+d[
+	0
+] = 1`,
+	`var p = {}
+p[
+	[]
+] = 1`,
+	`var Bukan = 5
+kelas Anak induk Bukan { }`,
+	`var Bukan = 5
+kelas Anak campur Bukan { }`,
+	`var x = 5
+(x).m()`,
+	`kelas A { }
+var a = baru A()
+a.f = fungsi(x) { cetak("lama") }
+fungsi ubah() {
+	a.f = fungsi(x) { cetak("baru") }
+	kembalikan 1
+}
+a.f(ubah())`,
+	`cetak(petakan([1, 2, 3], fungsi(x) { kembalikan x * 2 }))`,
+	`cetak(saring([1, 2, 3], fungsi(x) { kembalikan x > 1 }))`,
+	`var d = [3, 1, 2]
+urutkan(d)
+d`,
+	`var p = {"b": 2, "a": 1}
+[kunci(p), nilai(p), punya(p, "a")]`,
+	`cetak(tipe(kosong), ke_teks(salah), ke_boolean([]))`,
+	`var s = "Halo, IDN"
+[pisah(s, ", "), besar(s), kecil(s), potong(s, 0, 4), cari(s, "IDN")]`,
+	`var f = fungsi() { }
+f()`,
+	`cetak(1 == 1, 1 != 2, "a" < "b")`,
+	`untuk A dalam!""{}`,
+}
+
+func FuzzDifferential(f *testing.F) {
+	for _, seed := range differentialSeeds {
+		f.Add([]byte(seed))
+	}
+	f.Fuzz(func(t *testing.T, input []byte) {
+		if len(input) > 64*1024 {
+			t.Skip()
+		}
+		source := string(input)
+		program := parseDifferentialProgram(source)
+		if program == nil {
+			return
+		}
+		evalResult := runDifferentialEvaluator(program)
+		vmResult := runDifferentialVM(program)
+		if evalResult.panicValue != "" || vmResult.panicValue != "" {
+			t.Fatalf("panic saat menjalankan program %q:\nevaluator=%+v\nvm=%+v", source, evalResult, vmResult)
+		}
+		evalLimited := strings.Contains(evalResult.runtimeError, fuzzStepLimitText)
+		vmLimited := strings.Contains(vmResult.runtimeError, fuzzStepLimitText)
+		if evalLimited || vmLimited {
+			return
+		}
+		if evalResult != vmResult {
+			t.Fatalf("hasil evaluator dan VM berbeda untuk program %q:\nevaluator=%+v\nvm=%+v", source, evalResult, vmResult)
+		}
+	})
+}
+
+func parseDifferentialProgram(source string) *ast.Program {
+	p := parser.New(lexer.New(source))
+	p.SetFilename("fuzz.idn")
+	program := p.ParseProgram()
+	if len(p.Errors()) > 0 {
+		return nil
+	}
+	for _, stmt := range program.Statements {
+		if _, ok := stmt.(*ast.ImportStmt); ok {
+			return nil
+		}
+	}
+	return program
+}
+
+func differentialConfig(out *bytes.Buffer, call stdlib.CallFunc) stdlib.Config {
+	return stdlib.Config{
+		In:        strings.NewReader(""),
+		Out:       out,
+		Call:      call,
+		RandFloat: func() float64 { return 0 },
+		Now:       func() time.Time { return time.Unix(0, 0).UTC() },
+		Sleep:     func(time.Duration) {},
+	}
+}
+
+func recordDifferentialValue(out *fuzzOutcome, value object.Value) {
+	out.valueType = object.TypeName(value)
+	formatted, err := object.Format(value)
+	if err != nil {
+		out.formatError = err.Error()
+		return
+	}
+	out.value = formatted
+}
+
+func runDifferentialEvaluator(program *ast.Program) (out fuzzOutcome) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			out.panicValue = fmt.Sprintf("%T: %v", recovered, recovered)
+		}
+	}()
+	var output bytes.Buffer
+	ev := evaluator.New()
+	ev.SetFilename("fuzz.idn")
+	ev.SetMaxSteps(fuzzMaxSteps)
+	cfg := differentialConfig(&output, ev.CallFromBuiltin)
+	builtins := stdlib.NewEnvironment(cfg)
+	modules := stdlib.NewModules(cfg)
+	delete(modules, "berkas")
+	ev.RegisterModules(modules)
+	ev.SetGlobalEnvironment(builtins)
+	env := object.NewEnclosedEnvironment(builtins)
+	value := ev.Eval(program, env)
+	out.stdout = output.String()
+	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+		out.runtimeError = runtimeErr.Error()
+		return out
+	}
+	recordDifferentialValue(&out, value)
+	return out
+}
+
+func runDifferentialVM(program *ast.Program) (out fuzzOutcome) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			out.panicValue = fmt.Sprintf("%T: %v", recovered, recovered)
+		}
+	}()
+	var output bytes.Buffer
+	machine := New()
+	machine.SetFilename("fuzz.idn")
+	machine.SetMaxSteps(fuzzMaxSteps)
+	cfg := differentialConfig(&output, machine.CallFromBuiltin)
+	builtins := stdlib.NewEnvironment(cfg)
+	modules := stdlib.NewModules(cfg)
+	delete(modules, "berkas")
+	machine.RegisterModules(modules)
+	machine.SetGlobalEnvironment(builtins)
+	env := object.NewEnclosedEnvironment(builtins)
+	value := machine.Eval(program, env)
+	out.stdout = output.String()
+	if runtimeErr, ok := value.(*evaluator.RuntimeError); ok {
+		out.runtimeError = runtimeErr.Error()
+		return out
+	}
+	recordDifferentialValue(&out, value)
+	return out
+}

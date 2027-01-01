@@ -1,0 +1,5 @@
+fungsi bagi(a, b) {
+    kembalikan a / b
+}
+
+cetak(bagi(10, 0))

@@ -1,0 +1,5 @@
+{
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "Kesalahan Runtime pada testdata/kasus/lempar.idn baris 2, kolom 5:\n  nilai dilempar: meledak\nJejak pemanggilan:\n  di fungsi ledak (testdata/kasus/lempar.idn:2)\n  di program utama (testdata/kasus/lempar.idn:5)\n"
+}

@@ -4,6 +4,25 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2027-01-01
+
+### Ditambahkan
+
+- Test konformansi berbasis golden untuk seluruh contoh, program multi-berkas, paket, serta kasus error sintaks, runtime, `lempar`, impor melingkar, dan batas rekursi; output, pesan error, posisi, jejak pemanggilan, dan exit code dibandingkan antara evaluator dan VM.
+- Fuzz diferensial evaluator dan VM dengan input acak deterministik, batas langkah, dan seed regresi untuk setiap perbedaan yang ditemukan.
+- Job CI untuk race detector (`go test -race ./...`), `govulncheck` versi terkunci `v1.11.0`, matriks Linux/macOS/Windows, serta gate regresi benchmark `benchstat` minimal 5 sampel dengan ambang 20%.
+- Benchmark pemanggilan fungsi, perulangan, daftar, peta, teks, dan metode untuk evaluator dan VM.
+
+### Diubah
+
+- Evaluator dan VM menyediakan `SetMaxSteps` untuk membatasi jumlah langkah eksekusi dan melaporkan error IDN alih-alih menggantung.
+- `.gitattributes` menormalkan akhir baris LF dengan pengecualian CRLF untuk skrip Windows.
+- Versi aplikasi, installer, dan dokumen rilis naik ke `2.2.0`; tidak ada breaking change sintaks/semantik bahasa maupun skema `idn.toml`/`idn.lock` v1.
+
+### Diperbaiki
+
+- Paritas evaluator dan VM untuk posisi error assignment field/indeks, pemanggilan field, `baru`, literal peta, parent/mixin kelas, pembacaan indeks, dan iterasi `untuk`.
+
 ## [2.1.0] - 2026-01-01
 
 ### Ditambahkan
@@ -110,6 +129,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[2.2.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.2.0
 [2.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.1.0
 [2.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v2.0.0
 [1.1.2]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v1.1.2

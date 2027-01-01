@@ -30,18 +30,23 @@ const (
 	opDefine
 	opDefineConst
 	opArray
-	opMap
+	opMapNew
+	opMapSet
 	opPrefix
 	opInfix
 	opAnd
 	opOr
 	opCall
-	opCallField
+	opResolveCallField
 	opIndex
 	opSetIndex
+	opCheckSetIndexContainer
+	opCheckSetIndexKey
 	opGetField
+	opCheckSetField
 	opSetField
 	opNew
+	opCheckNewClass
 	opSelf
 	opSuper
 	opFunc
@@ -85,11 +90,17 @@ type functionData struct {
 	chunk  *chunk
 }
 
+type namedPosition struct {
+	name string
+	pos  position
+}
+
 type classData struct {
 	name        string
 	parent      string
+	parentPos   position
 	hasParent   bool
-	mixins      []string
+	mixins      []namedPosition
 	methods     map[string]*functionData
 	methodOrder []string
 }
@@ -105,9 +116,10 @@ type whileData struct {
 }
 
 type forData struct {
-	iterable *chunk
-	body     *chunk
-	variable string
+	iterable    *chunk
+	body        *chunk
+	variable    string
+	iterablePos position
 }
 
 type tryData struct {
@@ -160,6 +172,8 @@ type VM struct {
 	moduleStack    []string
 	moduleNames    []string
 	builtinPos     position
+	maxSteps       int
+	steps          int
 }
 
 func New() *VM {
@@ -185,6 +199,12 @@ func (v *VM) SetGlobalEnvironment(env *object.Environment) { v.globalEnv = env }
 func (v *VM) SetMaxDepth(depth int) {
 	if depth > 0 {
 		v.maxCallDepth = depth
+	}
+}
+
+func (v *VM) SetMaxSteps(steps int) {
+	if steps > 0 {
+		v.maxSteps = steps
 	}
 }
 
@@ -288,6 +308,12 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 	stack := make([]object.Value, 0, 8)
 	for ip := 0; ip < len(code.code); ip++ {
 		ins := code.code[ip]
+		if v.maxSteps > 0 {
+			v.steps++
+			if v.steps > v.maxSteps {
+				return v.errorResult(ins.pos, "batas langkah eksekusi terlampaui (maksimum %d)", v.maxSteps)
+			}
+		}
 		switch ins.op {
 		case opConstant:
 			stack = append(stack, code.constants[ins.a].(object.Value))
@@ -326,15 +352,18 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			elements := make([]object.Value, len(values))
 			copy(elements, values)
 			stack = append(stack, object.NewDaftar(elements...))
-		case opMap:
-			values := popValues(&stack, ins.a*2)
-			peta := object.NewPeta()
-			for i := 0; i < len(values); i += 2 {
-				if err := peta.Set(values[i], values[i+1]); err != nil {
-					return v.errorResult(ins.pos, "%s", err.Error())
-				}
+		case opMapNew:
+			stack = append(stack, object.NewPeta())
+		case opMapSet:
+			value := popValue(&stack)
+			key := popValue(&stack)
+			peta, ok := peekValue(stack, 0).(*object.Peta)
+			if !ok {
+				return v.errorResult(ins.pos, "nilai peta tidak valid")
 			}
-			stack = append(stack, peta)
+			if err := peta.Set(key, value); err != nil {
+				return v.errorResult(ins.pos, "%s", err.Error())
+			}
 		case opPrefix:
 			right := popValue(&stack)
 			value := v.evalPrefix(ins.pos, ins.value.(string), right)
@@ -373,26 +402,38 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 				return callResult
 			}
 			stack = append(stack, callResult.value)
-		case opCallField:
-			args := popValues(&stack, ins.b)
+		case opResolveCallField:
 			receiver := popValue(&stack)
 			callable, err := v.resolveFieldCall(ins.pos, receiver, code.names[ins.a])
 			if err != nil {
 				return result{err: err}
 			}
-			callResult := v.callValue(ins.pos, callable, args)
-			if callResult.err != nil || callResult.flow != flowNormal {
-				return callResult
-			}
-			stack = append(stack, callResult.value)
+			stack = append(stack, callable)
 		case opIndex:
 			index := popValue(&stack)
 			container := popValue(&stack)
-			value, err := v.evalIndex(ins.pos, container, index)
+			indexPos := ins.pos
+			if stored, ok := ins.value.(position); ok {
+				indexPos = stored
+			}
+			value, err := v.evalIndex(ins.pos, indexPos, container, index)
 			if err != nil {
 				return result{err: err}
 			}
 			stack = append(stack, value)
+		case opCheckSetIndexContainer:
+			container := peekValue(stack, 0)
+			switch container.(type) {
+			case *object.Daftar, *object.Peta:
+			default:
+				return v.errorResult(ins.pos, "tidak dapat mengatur indeks pada nilai bertipe %s", typeLabel(container))
+			}
+		case opCheckSetIndexKey:
+			index := peekValue(stack, 0)
+			container := peekValue(stack, 1)
+			if err := v.checkSetIndexKey(ins.pos, container, index); err != nil {
+				return result{err: err}
+			}
 		case opSetIndex:
 			value := popValue(&stack)
 			index := popValue(&stack)
@@ -408,6 +449,11 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 				return result{err: err}
 			}
 			stack = append(stack, value)
+		case opCheckSetField:
+			receiver := peekValue(stack, 0)
+			if _, ok := receiver.(*object.Instans); !ok {
+				return v.errorResult(ins.pos, "tidak dapat mengatur field '%s' pada nilai bertipe %s", code.names[ins.a], typeLabel(receiver))
+			}
 		case opSetField:
 			value := popValue(&stack)
 			receiver := popValue(&stack)
@@ -417,6 +463,11 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			}
 			instance.Fields[code.names[ins.a]] = value
 			stack = append(stack, nil)
+		case opCheckNewClass:
+			classValue := peekValue(stack, 0)
+			if _, ok := classValue.(*object.Kelas); !ok {
+				return v.errorResult(ins.pos, "baru hanya dapat digunakan dengan kelas, bukan %s", typeLabel(classValue))
+			}
 		case opNew:
 			args := popValues(&stack, ins.a)
 			classValue := popValue(&stack)
@@ -511,12 +562,18 @@ func (v *VM) runChunk(code *chunk, env *object.Environment) result {
 			if iterableResult.err != nil || iterableResult.flow != flowNormal {
 				return iterableResult
 			}
-			elements, err := v.iterableValues(ins.pos, iterableResult.value)
+			elements, err := v.iterableValues(data.iterablePos, iterableResult.value)
 			if err != nil {
 				return result{err: err}
 			}
 		outerFor:
 			for _, element := range elements {
+				if v.maxSteps > 0 {
+					v.steps++
+					if v.steps > v.maxSteps {
+						return v.errorResult(ins.pos, "batas langkah eksekusi terlampaui (maksimum %d)", v.maxSteps)
+					}
+				}
 				iterationEnv := object.NewEnclosedEnvironment(env)
 				if defineErr := iterationEnv.Define(data.variable, element); defineErr != nil {
 					return v.errorResult(ins.pos, "%s", defineErr.Error())
@@ -621,6 +678,14 @@ func popValues(stack *[]object.Value, count int) []object.Value {
 	return values[start:]
 }
 
+func peekValue(stack []object.Value, depth int) object.Value {
+	index := len(stack) - 1 - depth
+	if index < 0 {
+		return nil
+	}
+	return stack[index]
+}
+
 func (v *VM) callValue(pos position, callable object.Value, args []object.Value) result {
 	switch fn := callable.(type) {
 	case *object.Fungsi:
@@ -719,25 +784,33 @@ func functionName(fn *object.Fungsi) (kind, name string) {
 func (v *VM) makeClass(pos position, data *classData, env *object.Environment) (object.Value, *evaluator.RuntimeError) {
 	var parent *object.Kelas
 	if data.hasParent {
+		parentPos := data.parentPos
+		if parentPos.line == 0 {
+			parentPos = pos
+		}
 		value, ok := env.Get(data.parent)
 		if !ok {
-			return nil, v.newError(pos, "kelas induk '%s' belum dideklarasikan", data.parent)
+			return nil, v.newError(parentPos, "kelas induk '%s' belum dideklarasikan", data.parent)
 		}
 		var isClass bool
 		parent, isClass = value.(*object.Kelas)
 		if !isClass {
-			return nil, v.newError(pos, "kelas induk '%s' bukan kelas, melainkan %s", data.parent, typeLabel(value))
+			return nil, v.newError(parentPos, "kelas induk '%s' bukan kelas, melainkan %s", data.parent, typeLabel(value))
 		}
 	}
 	mixins := make([]*object.Kelas, 0, len(data.mixins))
-	for _, name := range data.mixins {
-		value, ok := env.Get(name)
+	for _, entry := range data.mixins {
+		mixinPos := entry.pos
+		if mixinPos.line == 0 {
+			mixinPos = pos
+		}
+		value, ok := env.Get(entry.name)
 		if !ok {
-			return nil, v.newError(pos, "mixin '%s' belum dideklarasikan", name)
+			return nil, v.newError(mixinPos, "mixin '%s' belum dideklarasikan", entry.name)
 		}
 		mixin, isClass := value.(*object.Kelas)
 		if !isClass {
-			return nil, v.newError(pos, "mixin '%s' bukan kelas, melainkan %s", name, typeLabel(value))
+			return nil, v.newError(mixinPos, "mixin '%s' bukan kelas, melainkan %s", entry.name, typeLabel(value))
 		}
 		mixins = append(mixins, mixin)
 	}
@@ -824,10 +897,10 @@ func (v *VM) getField(pos position, receiver object.Value, field string) (object
 	}
 }
 
-func (v *VM) evalIndex(pos position, container, index object.Value) (object.Value, *evaluator.RuntimeError) {
+func (v *VM) evalIndex(pos, indexPos position, container, index object.Value) (object.Value, *evaluator.RuntimeError) {
 	switch collection := container.(type) {
 	case *object.Daftar:
-		position, err := v.listIndex(pos, collection, index)
+		position, err := v.listIndex(indexPos, collection, index)
 		if err != nil {
 			return nil, err
 		}
@@ -835,7 +908,7 @@ func (v *VM) evalIndex(pos position, container, index object.Value) (object.Valu
 	case *object.Peta:
 		value, ok, err := collection.Get(index)
 		if err != nil {
-			return nil, v.newError(pos, "%s", err.Error())
+			return nil, v.newError(indexPos, "%s", err.Error())
 		}
 		if !ok {
 			return nil, v.newError(pos, "kunci %s tidak ditemukan pada peta", object.Inspect(index))
@@ -843,6 +916,21 @@ func (v *VM) evalIndex(pos position, container, index object.Value) (object.Valu
 		return value, nil
 	default:
 		return nil, v.newError(pos, "tidak dapat mengindeks nilai bertipe %s", typeLabel(container))
+	}
+}
+
+func (v *VM) checkSetIndexKey(pos position, container, index object.Value) *evaluator.RuntimeError {
+	switch collection := container.(type) {
+	case *object.Daftar:
+		_, err := v.listIndex(pos, collection, index)
+		return err
+	case *object.Peta:
+		if _, _, err := collection.Get(index); err != nil {
+			return v.newError(pos, "%s", err.Error())
+		}
+		return nil
+	default:
+		return v.newError(pos, "tidak dapat mengatur indeks pada nilai bertipe %s", typeLabel(container))
 	}
 }
 

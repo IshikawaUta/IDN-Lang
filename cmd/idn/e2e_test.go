@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -16,6 +17,9 @@ import (
 func buildCLIBinary(t *testing.T) string {
 	t.Helper()
 	bin := filepath.Join(t.TempDir(), "idn")
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
 	cmd := exec.Command("go", "build", "-o", bin, ".")
 	output, err := cmd.CombinedOutput()
 	if err != nil {
