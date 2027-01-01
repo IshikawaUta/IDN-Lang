@@ -360,9 +360,9 @@ Hash dan pesan commit fase.
 
 ## 9. Aturan Proyek IDN v2
 
-- **Baseline dan rilis aktif:** baseline historis `v1.1.2`; rilis aktif `v2.5.0`. Sumber keputusan ada di `docs/v2/spesifikasi.md`, prosedur rilis patch di `docs/rilis-patch.md`, dan daftar kerja di `TODO-v2.md`.
+- **Baseline dan rilis aktif:** baseline historis `v1.1.2`; rilis aktif `v2.5.0`. Sumber keputusan ada di `docs/v2/spesifikasi.md`, prosedur rilis patch di `docs/rilis-patch.md`, dan daftar kerja di `TODO-v3.md`.
 - **Urutan fase:** kerjakan Fase 11–20 secara berurutan. Jangan melompati fase atau memulai Fase 21 kecuali diminta pengguna.
-- **Laporan:** setiap fase membuat atau memperbarui `docs/laporan/fase-XX-*.md` sesuai nama di `TODO-v2.md`; commit laporan terpisah `docs(laporan): laporan fase <nomor>`. Setelah Fase 20, perbarui `docs/laporan/laporan-akhir.md`.
+- **Laporan:** setiap fase membuat atau memperbarui `docs/laporan/fase-XX-*.md` sesuai nama di `TODO-v3.md`; commit laporan terpisah `docs(laporan): laporan fase <nomor>`. Setelah Fase 20, perbarui `docs/laporan/laporan-akhir.md`.
 - **Verifikasi wajib sebelum commit fase:** `make verify-version`, `go test ./...`, `golangci-lint run`, dan `git diff --check`. Fase 18 dan 20 juga menjalankan fuzz lexer/parser, benchmark evaluator/VM, dan memastikan coverage minimal 80%.
 - **Versi tunggal:** `version.Version` adalah sumber versi aplikasi, CLI, dan `serverInfo.version` LSP. Jangan menulis versi literal di paket Go lain. Versi rilis `2.5.0`; dokumen/konfigurasi kunci harus cocok dengan `version.Version` agar `verify-version` lulus.
 - **Gate versi:** `version/version_test.go`, target `make verify-version`, dan langkah CI terkait wajib lulus. Jangan melemahkan gate untuk meloloskan rilis.
@@ -371,5 +371,5 @@ Hash dan pesan commit fase.
 - **Guard tag rilis:** workflow Release sudah memiliki job `guard` yang memeriksa tag `vX.Y.Z` sama dengan `v` + `version.Version` sebelum build dan installer; gagal bila tidak cocok. Jangan menonaktifkan guard. Jangan membuat atau mendorong tag tanpa persetujuan, jangan memindahkan tag terbit, dan jangan force push.
 - **Pipeline rilis:** pertahankan GoReleaser v2.20.7, GoReleaser target 6 platform, Inno Setup 6.7.1, dan perilaku installer Windows (shortcut REPL, `PATH` otomatis, pembersihan saat uninstall). Workflow memakai izin minimal; `contents: write` hanya di workflow rilis.
 - **Bahasa dan gaya:** identifier Go berbahasa Inggris kecuali tipe runtime (`Angka`, `Teks`, `Boolean`, `Kosong`, `Daftar`, `Peta`, `Fungsi`, `Kelas`, `Instans`, `Modul`); keyword, pesan error, dan nama stdlib berbahasa Indonesia. Jangan menambah komentar untuk hal yang jelas.
-- **Penamaan berkas:** jangan membuat nama berkas kode, tes, atau dokumen non-laporan berdasarkan nomor fase (misalnya `fase23.go` atau `proposal-fase-24.md`). Gunakan nama berdasarkan topik atau fungsi. Pengecualian: berkas laporan fase wajib mengikuti pola `docs/laporan/fase-XX-*.md` sesuai daftar di `TODO-v2.md`.
+- **Penamaan berkas:** jangan membuat nama berkas kode, tes, atau dokumen non-laporan berdasarkan nomor fase (misalnya `fase23.go` atau `proposal-fase-24.md`). Gunakan nama berdasarkan topik atau fungsi. Pengecualian: berkas laporan fase wajib mengikuti pola `docs/laporan/fase-XX-*.md` sesuai daftar di `TODO-v3.md`.
 - **Laporan hasil:** jangan mengklaim test, push, CI, atau rilis berhasil tanpa menjalankannya; cantumkan commit, hasil verifikasi, dan hambatan apa adanya di laporan fase.

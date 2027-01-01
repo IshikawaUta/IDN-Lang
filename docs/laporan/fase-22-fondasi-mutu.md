@@ -58,7 +58,7 @@
 ## Kendala atau Pertanyaan
 
 - Tidak ada blocker. Tag `v2.2.0` tidak dipindahkan setelah diterbitkan.
-- `TODO-v3.md` tetap untracked sebagai daftar kerja pengguna dan tidak diubah.
+- Saat fase ini selesai, `TODO-v3.md` masih untracked dan tidak diubah; berkas tersebut kemudian di-track dan diperbarui pada fase 23–25.
 
 ## Langkah Berikutnya
 

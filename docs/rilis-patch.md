@@ -31,7 +31,7 @@ Dokumen ini menjelaskan langkah rilis patch `v2.x` (misalnya `2.1.0`, `2.1.1`, `
    - `docs/cli.md`,
    - `docs/instalasi.md` (judul, URL, aset, `/DAppVersion`),
    - `docs/arsitektur.md`.
-4. Perbarui `AGENTS.md` dan `TODO-v2.md` bila status rilis aktif berubah.
+4. Perbarui `AGENTS.md` dan `TODO-v3.md` bila status rilis aktif berubah.
 5. Jangan menulis versi literal baru di paket Go selain `version/`.
 
 ## 4. Verifikasi Wajib Sebelum Commit Rilis
