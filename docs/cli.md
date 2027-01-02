@@ -1,4 +1,4 @@
-# Referensi CLI IDN v3.2.0
+# Referensi CLI IDN v3.2.1
 
 Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, DAP, package manager, test, pemeriksaan statis, build binary mandiri, dokumentasi, dan REPL.
 
@@ -6,7 +6,7 @@ Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, 
 Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|dap|paket|migrasi|test|cek|build|doc|version> [argumen]
 ```
 
-`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v3.2.0`.
+`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v3.2.1`.
 
 Warna ANSI pada error (merah) dan hasil (hijau) hanya aktif jika stream tujuan adalah TTY dan variabel lingkungan `NO_COLOR` tidak diset. Error dan kesalahan penggunaan menghasilkan exit code non-nol.
 
@@ -113,7 +113,7 @@ Menjalankan server Language Server Protocol melalui stdin/stdout dengan framing 
 - Hover untuk keyword dan fungsi bawaan.
 - Completion untuk keyword dan fungsi bawaan.
 - `textDocument/documentSymbol` untuk fungsi, kelas, metode, variabel, dan konstanta di tingkat atas.
-- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"3.2.0"}`.
+- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"3.2.1"}`.
 
 ## `paket`
 
@@ -140,9 +140,9 @@ Memeriksa dan memigrasikan berkas `.idn`, `idn.toml`, dan `idn.lock` ke format I
 
 - `--check` atau `-c` hanya memeriksa dan tidak mengubah berkas.
 - Untuk migrasi v2 ke v3, laporan menyertakan baris `potensi v3:` untuk pola rawan (`%`, `tipe(...) == "angka"`, `ke_angka`, `matematika.bulat`); lihat [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md).
-- Untuk IDN v3.2.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
+- Untuk IDN v3.2.1, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
 - Berkas yang tidak didukung atau error validasi menghasilkan exit code `1`.
-- Perintah dapat dijalankan berulang (idempoten); pada v3.2.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
+- Perintah dapat dijalankan berulang (idempoten); pada v3.2.1 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
 - Lihat [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) untuk langkah migrasi lengkap, matriks kompatibilitas, dan daftar versi komponen.
 
 ## `test`

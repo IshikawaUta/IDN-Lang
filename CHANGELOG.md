@@ -4,6 +4,20 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [3.2.1] - 2027-01-02
+
+### Diperbaiki
+
+- Data race dan hasil salah saat `tugas` atau handler HTTP mengakses environment, daftar, peta, field instans, closure bertingkat, dan modul bersama; evaluator dan VM kini memakai satu kunci eksekusi global per program.
+- Kunci eksekusi dilepas saat operasi memblokir (`tunggu`, `batalkan`, `kirim`, `terima`, `waktu.tidur`, operasi berkas, HTTP, `masukan`, `cetak`) sehingga tugas dan handler tidak deadlock.
+- Setiap handler HTTP mendapat konteks eksekusi sendiri (stack dan posisi error terpisah) dan error handler tidak merusak server.
+- Batas ukuran kini menghasilkan error, bukan pemotongan diam-diam: isi permintaan HTTP 16 MiB (status 413), respons HTTP 64 MiB, arsip paket 64 MiB, berkas arsip 64 MiB, total ekstraksi 128 MiB, dan jumlah berkas arsip 4096.
+- Server HTTP memakai timeout baca 15 detik, tulis 30 detik, header 5 detik, dan idle 60 detik.
+
+### Diubah
+
+- Versi aplikasi, installer, dan dokumen rilis naik ke `3.2.1`.
+
 ## [3.2.0] - 2027-01-01
 
 ### Ditambahkan
@@ -239,6 +253,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[3.2.1]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.2.1
 [3.2.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.2.0
 [3.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.1.0
 [3.0.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.0.0

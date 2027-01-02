@@ -93,7 +93,7 @@ feat(evaluator): tambahkan dukungan ...
 fix(parser): perbaiki ...
 docs: perbarui ...
 test: tambahkan ...
-chore(release): v3.2.0
+chore(release): v3.2.1
 ```
 
 ## Alur Rilis v2
@@ -102,10 +102,10 @@ Prosedur lengkap rilis patch `v2.x`, termasuk pemeriksaan pra-rilis, guard tag, 
 
 1. Pastikan `make verify-version`, `go test ./...`, `golangci-lint run`, fuzz, benchmark, dan snapshot GoReleaser lulus.
 2. Naikkan `version/version.go`, default `AppVersion` di `installer/idn.iss`, serta versi terbaru di `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `docs/cli.md`, `docs/instalasi.md`, dan `docs/arsitektur.md`.
-3. Buat commit rilis `chore(release): v3.2.0` dan pastikan `make verify-version` lulus.
-4. Minta persetujuan pengguna sebelum membuat atau mendorong tag. Tag rilis wajib `v` + `version.Version` (`v3.2.0`) dan dipasang pada commit rilis; jangan memindahkan tag yang sudah terbit atau force push.
+3. Buat commit rilis `chore(release): v3.2.1` dan pastikan `make verify-version` lulus.
+4. Minta persetujuan pengguna sebelum membuat atau mendorong tag. Tag rilis wajib `v` + `version.Version` (`v3.2.1`) dan dipasang pada commit rilis; jangan memindahkan tag yang sudah terbit atau force push.
 5. Workflow Release harus memverifikasi kecocokan tag sebelum build; jangan merilis bila tag dan `version.Version` berbeda.
-6. Untuk rilis v3, aset memakai nama `idn_3.2.0_*`; perbarui tautan unduhan dan nama aset installer di dokumentasi pada commit rilis.
+6. Untuk rilis v3, aset memakai nama `idn_3.2.1_*`; perbarui tautan unduhan dan nama aset installer di dokumentasi pada commit rilis.
 
 ## Pull Request
 

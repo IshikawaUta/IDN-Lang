@@ -22,6 +22,14 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp` dengan sinkronisasi dokumen inkremental serta document symbol.
 - Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
 
+## Fitur v3.2.1
+
+IDN **v3.2.1** adalah rilis patch keamanan konkurensi dan batas ukuran:
+
+- Model eksekusi dengan satu kunci global per program (evaluator dan VM) sehingga akses bersama environment, daftar, peta, field instans, dan modul aman dari data race; kunci dilepas saat operasi memblokir (`tunggu`, `tidur`, kanal, I/O, HTTP).
+- Setiap handler HTTP berjalan dengan konteks eksekusi sendiri (stack dan posisi error terpisah).
+- Batas ukuran HTTP (16 MiB permintaan, 64 MiB respons), batas arsip paket (64 MiB arsip/berkas, 128 MiB total, 4096 berkas), serta timeout baca/tulis/idle server HTTP; pelanggaran menghasilkan error, bukan pemotongan diam-diam.
+
 ## Fitur v3.2.0
 
 IDN **v3.2.0** menambahkan tooling dan ekosistem:
@@ -117,7 +125,7 @@ Fitur transisi v2:
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.2.0). Windows juga tersedia installer `idn_3.2.0_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.2.1). Windows juga tersedia installer `idn_3.2.1_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -245,6 +253,10 @@ go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m
 ```
 
 Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`. Golden konformansi berada di `examples/testdata/golden/`; contoh baru tanpa golden akan menggagalkan test.
+
+## Rilis v3.2.1
+
+IDN **v3.2.1** dirilis pada 2 Januari 2027 sebagai rilis patch keamanan konkurensi dan batas ukuran: kunci eksekusi global per program, konteks handler HTTP terpisah, pelepasan kunci saat operasi memblokir, batas ukuran HTTP/arsip paket, dan timeout server HTTP. Aset rilis memakai nama `idn_3.2.1_*`.
 
 ## Rilis v3.2.0
 
