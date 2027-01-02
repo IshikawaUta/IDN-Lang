@@ -79,7 +79,7 @@ Gate CI benchmark membandingkan commit dasar dan commit baru pada runner yang sa
 - `vm` boleh memakai `ast`, `object`, `evaluator`, `parser`, `lexer`, dan `token`.
 - `lsp` memakai `ast`, `lexer`, `parser`, dan `version`; CLI menggabungkan semua paket di `cmd/idn`.
 - `version` adalah sumber tunggal nomor versi untuk CLI dan LSP; jangan menulis versi literal di paket lain. Jalankan `make verify-version` setelah mengubah versi atau dokumen rilis.
-- v3.2.0 tidak memiliki dual-runtime atau flag `--kompatibel-v1`; perubahan kompatibilitas didokumentasikan di `docs/migrasi-v1-ke-v2.md` dan divalidasi oleh `idn migrasi`.
+- v3.2.1 tidak memiliki dual-runtime atau flag `--kompatibel-v1`; perubahan kompatibilitas didokumentasikan di `docs/migrasi-v1-ke-v2.md` dan divalidasi oleh `idn migrasi`.
 - `assets/` menyimpan ikon resmi; `installer/idn.iss` adalah sumber installer Windows.
 - Jaga agar `lexer`, `parser`, `object`, dan `evaluator` tetap terpisah sesuai tanggung jawabnya.
 - Jelaskan keputusan desain yang ambigu di `docs/bahasa.md`.
