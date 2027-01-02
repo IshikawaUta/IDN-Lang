@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
-- **Tanggal:** 2027-01-01
-- **Status:** Fase 0–28 selesai; rilis v1.0.0–v2.5.0, v3.0.0, v3.1.0, dan v3.2.0 sudah terbit.
+- **Tanggal:** 2027-01-02
+- **Status:** Fase 0–28 selesai; rilis v1.0.0–v2.5.0, v3.0.0, v3.1.0, dan v3.2.0 sudah terbit; rilis patch v3.2.1 siap dan menunggu persetujuan tag.
 - CI Fase 26: run `53139302572` (`0d745f4`) dan `53142941692` (`65a4a98`) sukses seluruh 7 job.
 
 ## Ringkasan Fase
@@ -93,6 +93,12 @@
 - Tag `v2.1.0`: annotated, mendorong ke commit `8d323d6`; tidak dipindahkan setelah publikasi.
 
 ## Status Rilis
+
+### v3.2.1
+
+- Commit implementasi `d4291ae`, commit rilis `53a82c8`; laporan `docs/laporan/rilis-v3.2.1.md`.
+- Verifikasi lokal: test, race, lint, fuzz diferensial 5 menit, benchmark gate, coverage 80,3% lulus.
+- Tag `v3.2.1` belum dibuat; menunggu persetujuan pengguna.
 
 ### v3.2.0
 
@@ -214,15 +220,15 @@
 - Branch rilis historis `release-v1.0.0`, `release-v1.1.0`, `release-v1.1.1`, `release-v1.1.2`, `release-v2.0.0`–`release-v3.2.0` tersedia sebagai jejak rilis; branch rilis terbaru adalah `release-v3.2.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Tidak ada blocker rilis yang belum selesai; rilis v3.2.0 sudah terverifikasi dan tag tidak dipindahkan.
+- Tidak ada blocker rilis yang belum selesai; rilis v3.2.0 sudah terverifikasi dan tag tidak dipindahkan. Rilis patch v3.2.1 menunggu persetujuan tag.
 
 ## Catatan Teknis
 
 - Tool Go 1.27.5, `golangci-lint` v2.16.0, dan GoReleaser v2.20.7 tersedia di `/tmp/opencode/tools` untuk verifikasi lokal; tidak ditambahkan ke repository.
-- `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `3.2.0`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
+- `version/version.go` adalah sumber tunggal versi CLI dan LSP; versi aktif yang disiapkan `3.2.1`; `serverInfo.version` dan `idn version` mengikuti `version.Version`.
 - `make verify-version` menjalankan `TestVersionConsistency` yang memeriksa default installer, README, CHANGELOG, CONTRIBUTING, `docs/cli.md`, dan `docs/instalasi.md`; langkah ini dijalankan di CI dan workflow Release.
 - Workflow Release memiliki job `guard` yang menolak tag yang tidak sama dengan `v` + `version.Version`; job `release` dan `installer` memakai izin minimal dengan `contents: write` hanya di job yang membutuhkan.
-- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`3.2.0`).
+- `.goreleaser.yml` membaca versi snapshot secara dinamis dari `version/version.go`; rilis tag memakai versi tag (`3.2.1`).
 - Inno Setup 6.7.1 digunakan oleh job `installer` di Windows runner untuk membangun `idn_2.1.0_windows_amd64_setup.exe`.
 - `docs/migrasi-v1-ke-v2.md` dan `idn migrasi [--check]` menjadi pintu migrasi resmi; tidak ada `--kompatibel-v1` atau dual-runtime permanen.
 - Tidak ada force push, perubahan riwayat, atau pemindahan tag yang sudah diterbitkan.
