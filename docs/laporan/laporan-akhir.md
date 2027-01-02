@@ -1,7 +1,7 @@
 # Laporan Akhir Proyek IDN
 
 - **Tanggal:** 2027-01-02
-- **Status:** Fase 0–28 selesai; rilis v1.0.0–v2.5.0, v3.0.0, v3.1.0, dan v3.2.0 sudah terbit; rilis patch v3.2.1 siap dan menunggu persetujuan tag.
+- **Status:** Fase 0–28 selesai; rilis v1.0.0–v2.5.0, v3.0.0, v3.1.0, dan v3.2.0 sudah terbit; rilis patch v3.2.1 sudah terbit dan terverifikasi.
 - CI Fase 26: run `53139302572` (`0d745f4`) dan `53142941692` (`65a4a98`) sukses seluruh 7 job.
 
 ## Ringkasan Fase
@@ -98,7 +98,7 @@
 
 - Commit implementasi `d4291ae`, commit rilis `53a82c8`, laporan `375e1ce`; laporan `docs/laporan/rilis-v3.2.1.md`.
 - Verifikasi lokal: test, race, lint, fuzz diferensial 5 menit, benchmark gate, coverage 80,3% lulus; CI run `53241317139` sukses.
-- Tag `v3.2.1` belum dibuat; menunggu persetujuan pengguna.
+- Tag `v3.2.1`: annotated, mendorong ke commit `8bf97c1`; workflow Release run `53243089097` sukses; CI tag run `53243089082` sukses; 8 aset tersedia dan checksum cocok; binary Linux `IDN v3.2.1`, `eval "6 * 7"` -> `42`.
 
 ### v3.2.0
 
@@ -220,7 +220,7 @@
 - Branch rilis historis `release-v1.0.0`, `release-v1.1.0`, `release-v1.1.1`, `release-v1.1.2`, `release-v2.0.0`–`release-v3.2.0` tersedia sebagai jejak rilis; branch rilis terbaru adalah `release-v3.2.0`.
 - GitHub Actions masih memberi warning deprecation Node.js 20 untuk action `checkout@v4`, `setup-go@v5`, `upload-artifact@v4`; tidak mengganggu fungsi workflow.
 - `setup-go` memberi warning cache karena repository tidak memiliki `go.sum`; proyek tidak memiliki dependensi eksternal.
-- Tidak ada blocker rilis yang belum selesai; rilis v3.2.0 sudah terverifikasi dan tag tidak dipindahkan. Rilis patch v3.2.1 menunggu persetujuan tag.
+- Tidak ada blocker rilis yang belum selesai; rilis v3.2.0 sudah terverifikasi dan tag tidak dipindahkan. Rilis patch v3.2.1 sudah terverifikasi dan tag tidak dipindahkan.
 
 ## Catatan Teknis
 

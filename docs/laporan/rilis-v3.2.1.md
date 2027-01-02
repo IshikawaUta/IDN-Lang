@@ -1,7 +1,7 @@
 # Laporan Rilis Patch v3.2.1
 
 - **Tanggal:** 2027-01-02
-- **Status:** Selesai — implementasi, verifikasi lokal, dan CI sukses; tag `v3.2.1` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, CI, dan rilis `v3.2.1` terverifikasi.
 
 ## Pekerjaan Selesai
 
@@ -40,7 +40,8 @@
 - Fuzz diferensial: `go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m` PASS (1.624.141 eksekusi, 62 interesting baru).
 - Benchmark: benchstat commit dasar `4d957ad` vs branch; geomean evaluator -2,90%; `scripts/bench-gate.sh` lulus (tanpa regresi >20%).
 - `git diff --check`: lulus.
-- CI: run `53241317139` pada commit `375e1ce` sukses seluruh job.
+- CI: run `53241317139` pada commit `375e1ce` sukses seluruh job; CI commit `8bf97c1` sukses; CI tag run `53243089082` sukses; workflow Release run `53243089097` sukses (guard, release, installer).
+- Aset rilis: 6 arsip target, installer Windows, dan `checksums.txt` tersedia (8 aset); seluruh checksum cocok; binary Linux `IDN v3.2.1` dan `eval "6 * 7"` -> `42`; installer dikenali PE32 executable.
 
 ## Bug yang Diperbaiki
 
@@ -53,14 +54,16 @@
 
 - `d4291ae` — `fix(concurrency): jaminan kunci eksekusi global dan batas ukuran`
 - `53a82c8` — `chore(release): v3.2.1`
+- `375e1ce` — `docs(laporan): laporan rilis v3.2.1`
+- `8bf97c1` — `docs(laporan): perbarui verifikasi CI v3.2.1`
 
 ## Kendala atau Pertanyaan
 
 - Toolchain Go 1.27.5 dan golangci-lint v2.16.0 sempat hilang dari `/tmp/opencode/tools`; dipasang ulang setelah persetujuan pengguna.
-- Tag `v3.2.1` belum dibuat; menunggu persetujuan pengguna.
+- Tag `v3.2.1`: annotated, mendorong ke commit `8bf97c1`; tidak dipindahkan setelah publikasi.
 - Fase v3.3.0 pada `TODO-v3.2.1.md` belum dikerjakan.
 
 ## Langkah Berikutnya
 
-1. CI commit rilis sudah sukses (run `53241317139`).
-2. Setelah persetujuan pengguna, buat dan dorong tag `v3.2.1`, lalu verifikasi workflow rilis dan aset.
+1. Rilis `v3.2.1` selesai dan terverifikasi.
+2. Jangan mulai Fase v3.3.0 tanpa persetujuan pengguna.
