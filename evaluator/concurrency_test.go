@@ -141,9 +141,10 @@ func TestEvaluatorConcurrencyHTTPHandler(t *testing.T) {
 	env := object.NewEnclosedEnvironment(builtins)
 	source := fmt.Sprintf(`impor "http"
 var hit = 0
+fungsi naikkan_hit() { hit = hit + 1 }
 var srv = tugas(fungsi() {
 	http.server(%d, fungsi(req) {
-		hit = hit + 1
+		naikkan_hit()
 		kembalikan "ok"
 	})
 })
