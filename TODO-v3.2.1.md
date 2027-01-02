@@ -1,7 +1,7 @@
 # Todo List Perbaikan IDN setelah v3.2.0
 
 - **Posisi awal:** v3.2.0
-- **Status:** v3.2.1 dan v3.3.0 selesai dan terverifikasi; tag `v3.2.1` sudah terbit di `8bf97c1`; tag `v3.3.0` menunggu persetujuan pengguna
+- **Status:** v3.2.1 dan v3.3.0 selesai dan terverifikasi; tag `v3.2.1` terbit di `8bf97c1` dan tag `v3.3.0` terbit di `321b9e6`
 - **Dasar:** temuan direproduksi dengan test `-race`, diperbaiki di `d4291ae`, dan diverifikasi pada rilis `v3.2.1`.
 
 ## Aturan Kerja
@@ -73,4 +73,4 @@ Berkas: `paket/paket.go`, `docs/`
 ### 7. Rilis
 - [x] 7.1 Test, lint, benchmark, dan CI lulus.
 - [x] 7.2 Perbarui `CHANGELOG.md`, versi, dan buat laporan.
-- [ ] 7.3 Setelah disetujui, buat tag `v3.3.0`.
+- [x] 7.3 Setelah disetujui, buat tag `v3.3.0` (sudah terbit, annotated, menunjuk `321b9e6`).

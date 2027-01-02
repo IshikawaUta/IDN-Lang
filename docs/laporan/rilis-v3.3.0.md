@@ -1,7 +1,7 @@
 # Laporan Rilis v3.3.0: Pengetatan Keamanan
 
 - **Tanggal:** 2027-01-02
-- **Status:** Selesai — implementasi, verifikasi lokal, dan CI sukses; tag `v3.3.0` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, CI, dan rilis `v3.3.0` terverifikasi.
 
 ## Pekerjaan Selesai
 
@@ -31,7 +31,8 @@
 - Coverage: total 80,2%; evaluator 80,8%, VM 82,0%, paket 81,0%.
 - Benchmark: benchstat commit dasar `5e4c416` vs branch; `scripts/bench-gate.sh` lulus pada run ulang (variasi lingkungan; tidak ada perubahan kode evaluator/VM).
 - `git diff --check`: lulus.
-- CI: run `53249086352` pada commit `314d4e1` sukses seluruh job.
+- CI: run `53249086352` pada commit `314d4e1` sukses seluruh job; CI tag run `53252282799` sukses; workflow Release run `53252282844` sukses (guard, release, installer).
+- Aset rilis: 6 arsip target, installer Windows, dan `checksums.txt` tersedia (8 aset); seluruh checksum cocok; binary Linux `IDN v3.3.0`, `eval "6 * 7"` -> `42`; installer dikenali PE32 executable.
 
 ## Bug yang Diperbaiki
 
@@ -43,13 +44,15 @@
 
 - `f2ffaed` — `feat(security): izin --tolak dan verifikasi paket URL`
 - `21e25b0` — `chore(release): v3.3.0`
+- `314d4e1` — `docs(laporan): laporan rilis v3.3.0`
+- `321b9e6` — `docs(laporan): perbarui verifikasi CI v3.3.0`
 
 ## Kendala atau Pertanyaan
 
-- Tag `v3.3.0` belum dibuat; menunggu persetujuan pengguna.
+- Tag `v3.3.0`: annotated, menunjuk commit `321b9e6`; tidak dipindahkan setelah publikasi.
 - Benchmark lokal bervariasi pada mesin bersama; gate lulus pada pengulangan. CI benchmark membandingkan commit dasar dan baru pada runner yang sama.
 
 ## Langkah Berikutnya
 
-1. CI commit rilis sudah sukses (run `53249086352`).
-2. Setelah persetujuan pengguna, buat dan dorong tag `v3.3.0`, lalu verifikasi workflow rilis dan aset.
+1. Rilis `v3.3.0` selesai dan terverifikasi.
+2. Jangan kecilkan gate verifikasi atau pindahkan tag yang sudah terbit.
