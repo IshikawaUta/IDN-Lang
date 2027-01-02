@@ -46,6 +46,7 @@
 - `21e25b0` — `chore(release): v3.3.0`
 - `314d4e1` — `docs(laporan): laporan rilis v3.3.0`
 - `321b9e6` — `docs(laporan): perbarui verifikasi CI v3.3.0`
+- `73e27be` — `docs(laporan): perbarui verifikasi rilis v3.3.0`
 
 ## Kendala atau Pertanyaan
 

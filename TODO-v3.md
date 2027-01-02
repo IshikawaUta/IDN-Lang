@@ -2,7 +2,7 @@
 
 - **Posisi awal:** v2.1.0
 - **Mulai dari:** Fase 22
-- **Status:** Fase 28 selesai; tag v3.2.0 dan patch v3.2.1 sudah terbit; pekerjaan v3.3.0 ada di `TODO-v3.2.1.md`
+- **Status:** Fase 28 selesai; tag v3.2.0, patch v3.2.1, dan rilis v3.3.0 sudah terbit
 
 ## Tujuan dan Batasan
 

@@ -1,6 +1,6 @@
 # Proposal: Pengetatan Keamanan v3.3.0
 
-- **Status:** Diimplementasikan di branch `feat/v3.3.0`
+- **Status:** Diimplementasikan dan dirilis pada `v3.3.0`
 - **Tanggal:** 2027-01-02
 - **Dasar:** `TODO-v3.2.1.md` bagian v3.3.0
 
