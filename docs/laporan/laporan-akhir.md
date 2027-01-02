@@ -96,8 +96,8 @@
 
 ### v3.3.0
 
-- Commit implementasi `f2ffaed`, commit rilis `21e25b0`; laporan `docs/laporan/rilis-v3.3.0.md`.
-- Verifikasi lokal: test, race, lint, benchmark gate, coverage 80,2% lulus.
+- Commit implementasi `f2ffaed`, commit rilis `21e25b0`, laporan `314d4e1`; laporan `docs/laporan/rilis-v3.3.0.md`.
+- Verifikasi lokal: test, race, lint, benchmark gate, coverage 80,2% lulus; CI run `53249086352` sukses.
 - Tag `v3.3.0` belum dibuat; menunggu persetujuan pengguna.
 
 ### v3.2.1

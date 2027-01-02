@@ -1,7 +1,7 @@
 # Laporan Rilis v3.3.0: Pengetatan Keamanan
 
 - **Tanggal:** 2027-01-02
-- **Status:** Selesai — implementasi dan verifikasi lokal lulus; CI sedang diverifikasi; tag `v3.3.0` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, dan CI sukses; tag `v3.3.0` menunggu persetujuan pengguna.
 
 ## Pekerjaan Selesai
 
@@ -31,7 +31,7 @@
 - Coverage: total 80,2%; evaluator 80,8%, VM 82,0%, paket 81,0%.
 - Benchmark: benchstat commit dasar `5e4c416` vs branch; `scripts/bench-gate.sh` lulus pada run ulang (variasi lingkungan; tidak ada perubahan kode evaluator/VM).
 - `git diff --check`: lulus.
-- CI: menunggu hasil setelah push.
+- CI: run `53249086352` pada commit `314d4e1` sukses seluruh job.
 
 ## Bug yang Diperbaiki
 
@@ -51,5 +51,5 @@
 
 ## Langkah Berikutnya
 
-1. Periksa CI commit rilis; perbaiki bila ada yang gagal.
+1. CI commit rilis sudah sukses (run `53249086352`).
 2. Setelah persetujuan pengguna, buat dan dorong tag `v3.3.0`, lalu verifikasi workflow rilis dan aset.
