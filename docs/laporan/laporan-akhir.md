@@ -96,8 +96,8 @@
 
 ### v3.2.1
 
-- Commit implementasi `d4291ae`, commit rilis `53a82c8`; laporan `docs/laporan/rilis-v3.2.1.md`.
-- Verifikasi lokal: test, race, lint, fuzz diferensial 5 menit, benchmark gate, coverage 80,3% lulus.
+- Commit implementasi `d4291ae`, commit rilis `53a82c8`, laporan `375e1ce`; laporan `docs/laporan/rilis-v3.2.1.md`.
+- Verifikasi lokal: test, race, lint, fuzz diferensial 5 menit, benchmark gate, coverage 80,3% lulus; CI run `53241317139` sukses.
 - Tag `v3.2.1` belum dibuat; menunggu persetujuan pengguna.
 
 ### v3.2.0

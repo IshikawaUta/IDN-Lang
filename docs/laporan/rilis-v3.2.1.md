@@ -1,7 +1,7 @@
 # Laporan Rilis Patch v3.2.1
 
 - **Tanggal:** 2027-01-02
-- **Status:** Selesai — implementasi dan verifikasi lokal lulus; CI sedang diverifikasi; tag `v3.2.1` menunggu persetujuan pengguna.
+- **Status:** Selesai — implementasi, verifikasi lokal, dan CI sukses; tag `v3.2.1` menunggu persetujuan pengguna.
 
 ## Pekerjaan Selesai
 
@@ -40,7 +40,7 @@
 - Fuzz diferensial: `go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m` PASS (1.624.141 eksekusi, 62 interesting baru).
 - Benchmark: benchstat commit dasar `4d957ad` vs branch; geomean evaluator -2,90%; `scripts/bench-gate.sh` lulus (tanpa regresi >20%).
 - `git diff --check`: lulus.
-- CI: menunggu hasil setelah push.
+- CI: run `53241317139` pada commit `375e1ce` sukses seluruh job.
 
 ## Bug yang Diperbaiki
 
@@ -62,5 +62,5 @@
 
 ## Langkah Berikutnya
 
-1. Periksa CI commit rilis; perbaiki bila ada yang gagal.
+1. CI commit rilis sudah sukses (run `53241317139`).
 2. Setelah persetujuan pengguna, buat dan dorong tag `v3.2.1`, lalu verifikasi workflow rilis dan aset.
