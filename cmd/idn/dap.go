@@ -202,7 +202,7 @@ func (d *dapServer) runProgram() error {
 	d.source = string(data)
 	ev := evaluator.New()
 	ev.SetFilename(d.program)
-	cfg := stdlib.Config{In: strings.NewReader(""), Out: io.Discard, Call: ev.CallFromBuiltin}
+	cfg := stdlib.Config{In: strings.NewReader(""), Out: io.Discard, Call: ev.CallFromBuiltin, Handler: ev.CallHandler, ExecLock: ev.Lock, ExecUnlock: ev.Unlock}
 	builtins := stdlib.NewEnvironment(cfg)
 	ev.RegisterModules(stdlib.NewModules(cfg))
 	ev.SetGlobalEnvironment(builtins)

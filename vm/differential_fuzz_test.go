@@ -288,6 +288,9 @@ func runDifferentialEvaluator(program *ast.Program) (out fuzzOutcome) {
 	ev.SetFilename("fuzz.idn")
 	ev.SetMaxSteps(fuzzMaxSteps)
 	cfg := differentialConfig(&output, ev.CallFromBuiltin)
+	cfg.Handler = ev.CallHandler
+	cfg.ExecLock = ev.Lock
+	cfg.ExecUnlock = ev.Unlock
 	builtins := stdlib.NewEnvironment(cfg)
 	modules := stdlib.NewModules(cfg)
 	delete(modules, "berkas")
@@ -315,6 +318,9 @@ func runDifferentialVM(program *ast.Program) (out fuzzOutcome) {
 	machine.SetFilename("fuzz.idn")
 	machine.SetMaxSteps(fuzzMaxSteps)
 	cfg := differentialConfig(&output, machine.CallFromBuiltin)
+	cfg.Handler = machine.CallHandler
+	cfg.ExecLock = machine.Lock
+	cfg.ExecUnlock = machine.Unlock
 	builtins := stdlib.NewEnvironment(cfg)
 	modules := stdlib.NewModules(cfg)
 	delete(modules, "berkas")

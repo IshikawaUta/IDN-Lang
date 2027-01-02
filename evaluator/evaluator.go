@@ -31,6 +31,7 @@ type Evaluator struct {
 	stepHook        StepHook
 	maxSteps        int
 	steps           int
+	execLock        *object.ExecLock
 }
 
 func New() *Evaluator {
@@ -57,6 +58,24 @@ func (e *Evaluator) SetFilename(filename string) {
 
 func (e *Evaluator) SetGlobalEnvironment(env *object.Environment) {
 	e.globalEnv = env
+}
+
+func (e *Evaluator) Lock() {
+	e.ensureExecLock().Lock()
+}
+
+func (e *Evaluator) Unlock() bool {
+	return e.ensureExecLock().Unlock()
+}
+func (e *Evaluator) SetExecLock(lock *object.ExecLock) {
+	e.execLock = lock
+}
+
+func (e *Evaluator) ensureExecLock() *object.ExecLock {
+	if e.execLock == nil {
+		e.execLock = object.NewExecLock()
+	}
+	return e.execLock
 }
 
 func (e *Evaluator) SetMaxDepth(depth int) {
@@ -181,7 +200,11 @@ func (e *Evaluator) Eval(node ast.Node, env *object.Environment) object.Value {
 	}
 	switch n := node.(type) {
 	case *ast.Program:
-		return e.evalProgram(n, env)
+		result := e.evalProgram(n, env)
+		if e.execLock != nil {
+			e.execLock.Unlock()
+		}
+		return result
 	case *ast.BlockStmt:
 		return e.evalBlockStmt(n, env)
 	case *ast.VarStmt:

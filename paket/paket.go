@@ -26,6 +26,13 @@ const (
 	PackageDir   = "paket"
 )
 
+var (
+	maxArchiveSize     int64 = 64 * 1024 * 1024
+	maxExtractFileSize int64 = 64 * 1024 * 1024
+	maxExtractTotal    int64 = 128 * 1024 * 1024
+	maxExtractFiles    int   = 4096
+)
+
 type Dependency struct {
 	Name    string
 	Source  string
@@ -533,12 +540,12 @@ func installHTTP(url, expected, target string) (string, error) {
 	if response.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("status HTTP %d", response.StatusCode)
 	}
-	data, err := io.ReadAll(io.LimitReader(response.Body, 64*1024*1024+1))
+	data, err := io.ReadAll(io.LimitReader(response.Body, maxArchiveSize+1))
 	if err != nil {
 		return "", err
 	}
-	if len(data) > 64*1024*1024 {
-		return "", errors.New("arsip terlalu besar (maksimum 64 MiB)")
+	if int64(len(data)) > maxArchiveSize {
+		return "", fmt.Errorf("arsip terlalu besar (maksimum %d byte)", maxArchiveSize)
 	}
 	sum := sha256.Sum256(data)
 	checksum := hex.EncodeToString(sum[:])
@@ -554,6 +561,8 @@ func installHTTP(url, expected, target string) (string, error) {
 	}
 	defer gz.Close()
 	reader := tar.NewReader(gz)
+	var totalExtracted int64
+	fileCount := 0
 	for {
 		header, err := reader.Next()
 		if errors.Is(err, io.EOF) {
@@ -576,11 +585,22 @@ func installHTTP(url, expected, target string) (string, error) {
 				return "", err
 			}
 		case tar.TypeReg:
-			if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
+			fileCount++
+			if fileCount > maxExtractFiles {
+				return "", fmt.Errorf("arsip memiliki terlalu banyak berkas (maksimum %d)", maxExtractFiles)
+			}
+			content, err := io.ReadAll(io.LimitReader(reader, maxExtractFileSize+1))
+			if err != nil {
 				return "", err
 			}
-			content, err := io.ReadAll(io.LimitReader(reader, 64*1024*1024))
-			if err != nil {
+			if int64(len(content)) > maxExtractFileSize {
+				return "", fmt.Errorf("berkas dalam arsip terlalu besar (maksimum %d byte)", maxExtractFileSize)
+			}
+			totalExtracted += int64(len(content))
+			if totalExtracted > maxExtractTotal {
+				return "", fmt.Errorf("total ukuran ekstraksi arsip terlalu besar (maksimum %d byte)", maxExtractTotal)
+			}
+			if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
 				return "", err
 			}
 			if err := os.WriteFile(destination, content, 0o644); err != nil { //nolint:gosec // destination divalidasi safeJoin

@@ -13,7 +13,7 @@ func evalExtensionSource(t *testing.T, source string) object.Value {
 	t.Helper()
 	e := New()
 	e.SetFilename("main.idn")
-	cfg := stdlib.Config{Out: &bytes.Buffer{}, Call: e.CallFromBuiltin}
+	cfg := stdlib.Config{Out: &bytes.Buffer{}, Call: e.CallFromBuiltin, Handler: e.CallHandler, ExecLock: e.Lock, ExecUnlock: e.Unlock}
 	builtins := stdlib.NewEnvironment(cfg)
 	e.SetGlobalEnvironment(builtins)
 	return e.Eval(parseForTest(t, "main.idn", source), object.NewEnclosedEnvironment(builtins))

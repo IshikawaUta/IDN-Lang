@@ -18,7 +18,7 @@ func newTestVM(t *testing.T, filename string) (*VM, *object.Environment) {
 	t.Helper()
 	machine := New()
 	machine.SetFilename(filename)
-	cfg := stdlib.Config{Out: &bytes.Buffer{}, Call: machine.CallFromBuiltin}
+	cfg := stdlib.Config{Out: &bytes.Buffer{}, Call: machine.CallFromBuiltin, Handler: machine.CallHandler, ExecLock: machine.Lock, ExecUnlock: machine.Unlock}
 	builtins := stdlib.NewEnvironment(cfg)
 	machine.RegisterModules(stdlib.NewModules(cfg))
 	machine.SetGlobalEnvironment(builtins)

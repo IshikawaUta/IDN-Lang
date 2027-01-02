@@ -33,7 +33,10 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 			}
 			parts[i] = text
 		}
-		if _, err := fmt.Fprintln(cfg.Out, strings.Join(parts, " ")); err != nil {
+		if err := unlocked(cfg, func() error {
+			_, writeErr := fmt.Fprintln(cfg.Out, strings.Join(parts, " "))
+			return writeErr
+		}); err != nil {
 			return nil, fmt.Errorf("gagal menulis output: %w", err)
 		}
 		return object.Kosong{}, nil
@@ -48,11 +51,19 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 			if err != nil {
 				return nil, err
 			}
-			if _, err := io.WriteString(cfg.Out, prompt); err != nil {
+			if err := unlocked(cfg, func() error {
+				_, writeErr := io.WriteString(cfg.Out, prompt)
+				return writeErr
+			}); err != nil {
 				return nil, fmt.Errorf("gagal menulis prompt: %w", err)
 			}
 		}
-		line, err := reader.ReadString('\n')
+		var line string
+		err := unlocked(cfg, func() error {
+			var readErr error
+			line, readErr = reader.ReadString('\n')
+			return readErr
+		})
 		if err != nil && !errors.Is(err, io.EOF) {
 			return nil, fmt.Errorf("gagal membaca masukan: %w", err)
 		}
@@ -563,9 +574,14 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 			}
 			timeout = time.Duration(seconds * float64(time.Second))
 		}
-		value, err := task.Wait(timeout)
-		if err != nil {
-			return nil, err
+		var value object.Value
+		var err error
+		waitErr := unlocked(cfg, func() error {
+			value, err = task.Wait(timeout)
+			return err
+		})
+		if waitErr != nil {
+			return nil, waitErr
 		}
 		return value, nil
 	})
@@ -608,7 +624,7 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 		if !ok {
 			return nil, fmt.Errorf("argumen ke-1 fungsi 'kirim' harus bertipe Kanal, bukan %s", typeLabel(args[0]))
 		}
-		if err := kanal.Kirim(args[1]); err != nil {
+		if err := unlocked(cfg, func() error { return kanal.Kirim(args[1]) }); err != nil {
 			return nil, err
 		}
 		return object.Kosong{}, nil
@@ -621,7 +637,11 @@ func NewEnvironment(cfg Config) *object.Environment { //nolint:gocritic // API p
 		if !ok {
 			return nil, fmt.Errorf("argumen ke-1 fungsi 'terima' harus bertipe Kanal, bukan %s", typeLabel(args[0]))
 		}
-		return kanal.Terima(), nil
+		var value object.Value
+		if err := unlocked(cfg, func() error { value = kanal.Terima(); return nil }); err != nil {
+			return nil, err
+		}
+		return value, nil
 	})
 	define("tutup", func(args []object.Value) (object.Value, error) {
 		if err := arity("tutup", args, 1); err != nil {

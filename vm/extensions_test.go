@@ -21,7 +21,7 @@ func evalTreeForParityWithBuiltins(t *testing.T, source string) object.Value {
 	}
 	ev := evaluator.New()
 	ev.SetFilename("main.idn")
-	cfg := stdlib.Config{Out: &bytes.Buffer{}, Call: ev.CallFromBuiltin}
+	cfg := stdlib.Config{Out: &bytes.Buffer{}, Call: ev.CallFromBuiltin, Handler: ev.CallHandler, ExecLock: ev.Lock, ExecUnlock: ev.Unlock}
 	builtins := stdlib.NewEnvironment(cfg)
 	ev.SetGlobalEnvironment(builtins)
 	return ev.Eval(program, object.NewEnclosedEnvironment(builtins))

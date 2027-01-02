@@ -4,7 +4,7 @@ Dokumen ini menjelaskan sintaks, keyword, operator, tipe, semantik, dan keputusa
 
 ## Kompatibilitas Versi 2
 
-Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.x hingga v3.2.0. Rilis v2.3.0–v2.5.0 aditif; v3.0.0 membawa breaking change angka dan konkurensi; v3.1.0 menambah optimasi VM, default VM pada `idn run`, dan `idn build`; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
+Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.x hingga v3.2.1. Rilis v2.3.0–v2.5.0 aditif; v3.0.0 membawa breaking change angka dan konkurensi; v3.1.0 menambah optimasi VM, default VM pada `idn run`, dan `idn build`; v3.2.1 memperkuat keamanan konkurensi dan batas ukuran; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
 
 Panduan transisi tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) dan [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v3.2.0 adalah runtime default.
 
@@ -507,7 +507,9 @@ Error runtime bawaan diklasifikasikan ke kelas turunan yang sesuai (misalnya ope
 ## 12.2 Bulat, Konkurensi, dan Migrasi (v3.0)
 
 - `Bulat` (`tipe` `"bulat"`) dan `Angka` (`"angka"`); campuran aritmetika menghasilkan `Angka`; perbandingan/`==` numerik lintas tipe; indeks hanya `Bulat`; `ke_bulat` mengonversi `Angka` integral/teks/bool.
-- Konkurensi: `tugas(fungsi())` menjalankan fungsi di tugas terpisah dan mengembalikan `tugas`; `tunggu(tugas, detik?)` menunggu hasil/timeout; `batalkan(tugas)`; `kanal(kapasitas?)`, `kirim`, `terima`, `tutup`. Timeout menghasilkan `KesalahanTimeout`; pembatalan `KesalahanPembatalan`. Tugas memakai evaluator/VM baru dan environment/koleksi/modul disinkronkan untuk `-race`.
+- Konkurensi: `tugas(fungsi())` menjalankan fungsi di tugas terpisah dan mengembalikan `tugas`; `tunggu(tugas, detik?)` menunggu hasil/timeout; `batalkan(tugas)`; `kanal(kapasitas?)`, `kirim`, `terima`, `tutup`. Timeout menghasilkan `KesalahanTimeout`; pembatalan `KesalahanPembatalan`.
+- Model eksekusi v3.2.1: setiap program memiliki satu kunci eksekusi global. Hanya satu goroutine yang menjalankan kode IDN pada satu waktu, baik pada evaluator maupun VM. Kunci dilepas sebelum operasi yang dapat memblokir (`tunggu`, `batalkan`, `kirim`, `terima`, `waktu.tidur`, operasi berkas, HTTP, `masukan`, dan `cetak`) dan diambil kembali setelah selesai. Setiap handler HTTP berjalan pada konteks eksekusi sendiri (stack dan posisi error terpisah) sambil berbagi kunci yang sama. Urutan eksekusi antar tugas tidak dijamin; program tidak boleh bergantung pada urutan tanpa sinkronisasi eksplisit (`tunggu` atau kanal). Akses bersama terhadap environment, daftar, peta, field instans, dan modul aman dari data race.
+- Batas ukuran v3.2.1: isi permintaan HTTP server maksimum 16 MiB (status 413 bila lebih), respons `http.get`/`http.post` maksimum 64 MiB (error runtime bila lebih), arsip paket maksimum 64 MiB, satu berkas arsip maksimum 64 MiB, total ekstraksi arsip maksimum 128 MiB, dan jumlah berkas arsip maksimum 4096; pelanggaran menghasilkan error (tidak dipotong diam-diam). Server HTTP memakai timeout baca 15 detik, tulis 30 detik, header 5 detik, dan idle 60 detik.
 - Migrasi v2→v3: lihat `docs/migrasi-v2-ke-v3.md`; `idn migrasi` tetap memvalidasi proyek dan skema manifest/lock v1 dipertahankan.
 
 ## 13. Batas Eksekusi
@@ -515,6 +517,7 @@ Error runtime bawaan diklasifikasikan ke kelas turunan yang sesuai (misalnya ope
 - Kedalaman rekursi default 10.000. Pelanggaran menghasilkan error IDN.
 - Kedalaman parsing maksimum 1.000.
 - Struktur data yang merujuk dirinya sendiri ditangani dengan deteksi siklus dan batas kedalaman format.
+- Batas ukuran HTTP dan arsip paket dijelaskan pada bagian 12.2; pelanggaran selalu menghasilkan error IDN atau status HTTP 413.
 
 ## 14. Keputusan Desain
 

@@ -21,6 +21,11 @@ func evalProgramAt(t *testing.T, filename, src string, cfg Config) object.Value 
 	if cfg.Call == nil {
 		cfg.Call = ev.CallFromBuiltin
 	}
+	if cfg.Handler == nil {
+		cfg.Handler = ev.CallHandler
+	}
+	cfg.ExecLock = ev.Lock
+	cfg.ExecUnlock = ev.Unlock
 	env := NewEnvironment(cfg)
 	ev.RegisterModules(NewModules(cfg))
 	ev.SetGlobalEnvironment(env)

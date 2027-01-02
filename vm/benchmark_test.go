@@ -33,7 +33,7 @@ func runVMBenchmark(b *testing.B, source, want string) {
 	for i := 0; i < b.N; i++ {
 		machine := New()
 		machine.SetFilename("bench.idn")
-		cfg := stdlib.Config{Out: &bytes.Buffer{}, Call: machine.CallFromBuiltin}
+		cfg := stdlib.Config{Out: &bytes.Buffer{}, Call: machine.CallFromBuiltin, Handler: machine.CallHandler, ExecLock: machine.Lock, ExecUnlock: machine.Unlock}
 		builtins := stdlib.NewEnvironment(cfg)
 		machine.RegisterModules(stdlib.NewModules(cfg))
 		machine.SetGlobalEnvironment(builtins)

@@ -241,6 +241,7 @@ type VM struct {
 	builtinPos     position
 	maxSteps       int
 	steps          int
+	execLock       *object.ExecLock
 }
 
 func New() *VM {
@@ -262,6 +263,22 @@ func (v *VM) SetFilename(filename string) {
 }
 
 func (v *VM) SetGlobalEnvironment(env *object.Environment) { v.globalEnv = env }
+
+func (v *VM) Lock() {
+	v.ensureExecLock().Lock()
+}
+
+func (v *VM) Unlock() bool {
+	return v.ensureExecLock().Unlock()
+}
+func (v *VM) SetExecLock(lock *object.ExecLock) { v.execLock = lock }
+
+func (v *VM) ensureExecLock() *object.ExecLock {
+	if v.execLock == nil {
+		v.execLock = object.NewExecLock()
+	}
+	return v.execLock
+}
 
 func (v *VM) SetMaxDepth(depth int) {
 	if depth > 0 {
@@ -302,6 +319,9 @@ func (v *VM) Eval(node ast.Node, env *object.Environment) object.Value {
 	}
 	compiled := compileProgram(program)
 	result := v.runChunk(compiled, env)
+	if v.execLock != nil {
+		v.execLock.Unlock()
+	}
 	if result.err != nil {
 		return result.err
 	}

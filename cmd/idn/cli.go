@@ -179,11 +179,14 @@ func newRuntime(in io.Reader, out io.Writer, filename string, programArgs []stri
 	ev := evaluator.New()
 	ev.SetFilename(filename)
 	cfg := stdlib.Config{
-		In:    in,
-		Out:   out,
-		Call:  ev.CallFromBuiltin,
-		Spawn: ev.Spawn,
-		Args:  programArgs,
+		In:         in,
+		Out:        out,
+		Call:       ev.CallFromBuiltin,
+		Spawn:      ev.Spawn,
+		Handler:    ev.CallHandler,
+		ExecLock:   ev.Lock,
+		ExecUnlock: ev.Unlock,
+		Args:       programArgs,
 	}
 	if lookupEnv != nil {
 		cfg.LookupEnv = lookupEnv

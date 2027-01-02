@@ -32,6 +32,20 @@ type Config struct {
 	SetEnv      func(string, string) error
 	Permissions *Permissions
 	Spawn       func(callable object.Value, args []object.Value) object.Value
+	Handler     CallFunc
+	ExecLock    func()
+	ExecUnlock  func() bool
+}
+
+func unlocked(cfg Config, fn func() error) error { //nolint:gocritic // nilai config kecil
+	released := false
+	if cfg.ExecUnlock != nil {
+		released = cfg.ExecUnlock()
+	}
+	if released && cfg.ExecLock != nil {
+		defer cfg.ExecLock()
+	}
+	return fn()
 }
 
 func normalizeConfig(cfg Config) Config { //nolint:gocritic // nilai config diteruskan untuk normalisasi

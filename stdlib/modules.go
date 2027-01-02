@@ -106,7 +106,12 @@ func newWaktuModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Confi
 			if math.IsNaN(seconds) || math.IsInf(seconds, 0) || seconds < 0 {
 				return nil, errors.New("durasi tidur harus berupa Angka tidak negatif")
 			}
-			cfg.Sleep(time.Duration(seconds * float64(time.Second)))
+			if err := unlocked(cfg, func() error {
+				cfg.Sleep(time.Duration(seconds * float64(time.Second)))
+				return nil
+			}); err != nil {
+				return nil, err
+			}
 			return object.Kosong{}, nil
 		}),
 		"format": builtin("format", func(args []object.Value) (object.Value, error) {
@@ -158,7 +163,12 @@ func newBerkasModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Conf
 			if err := check(); err != nil {
 				return nil, err
 			}
-			data, readErr := os.ReadFile(path) //nolint:gosec // path berasal dari program IDN
+			var data []byte
+			var readErr error
+			_ = unlocked(cfg, func() error {
+				data, readErr = os.ReadFile(path) //nolint:gosec // path berasal dari program IDN
+				return nil
+			})
 			if readErr != nil {
 				return nil, fmt.Errorf("tidak dapat membaca berkas '%s': %w", path, readErr)
 			}
@@ -179,7 +189,12 @@ func newBerkasModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Conf
 			if err := check(); err != nil {
 				return nil, err
 			}
-			if writeErr := os.WriteFile(path, []byte(content), 0o644); writeErr != nil { //nolint:gosec // path berasal dari program IDN
+			var writeErr error
+			_ = unlocked(cfg, func() error {
+				writeErr = os.WriteFile(path, []byte(content), 0o644) //nolint:gosec // path berasal dari program IDN
+				return nil
+			})
+			if writeErr != nil {
 				return nil, fmt.Errorf("tidak dapat menulis berkas '%s': %w", path, writeErr)
 			}
 			return object.Kosong{}, nil
@@ -195,7 +210,11 @@ func newBerkasModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Conf
 			if err := check(); err != nil {
 				return nil, err
 			}
-			_, statErr := os.Stat(path)
+			var statErr error
+			_ = unlocked(cfg, func() error {
+				_, statErr = os.Stat(path)
+				return nil
+			})
 			if statErr == nil {
 				return object.Boolean(true), nil
 			}
@@ -219,15 +238,24 @@ func newBerkasModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Conf
 			if err := check(); err != nil {
 				return nil, err
 			}
-			file, openErr := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) //nolint:gosec // path berasal dari program IDN
+			var openErr, writeErr, closeErr error
+			_ = unlocked(cfg, func() error {
+				var file *os.File
+				file, openErr = os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644) //nolint:gosec // path berasal dari program IDN
+				if openErr != nil {
+					return nil
+				}
+				_, writeErr = file.WriteString(content)
+				closeErr = file.Close()
+				return nil
+			})
 			if openErr != nil {
 				return nil, fmt.Errorf("tidak dapat membuka berkas '%s': %w", path, openErr)
 			}
-			if _, writeErr := file.WriteString(content); writeErr != nil {
-				_ = file.Close()
+			if writeErr != nil {
 				return nil, fmt.Errorf("tidak dapat menambah isi berkas '%s': %w", path, writeErr)
 			}
-			if closeErr := file.Close(); closeErr != nil {
+			if closeErr != nil {
 				return nil, fmt.Errorf("tidak dapat menutup berkas '%s': %w", path, closeErr)
 			}
 			return object.Kosong{}, nil
@@ -243,7 +271,12 @@ func newBerkasModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Conf
 			if err := check(); err != nil {
 				return nil, err
 			}
-			if removeErr := os.Remove(path); removeErr != nil {
+			var removeErr error
+			_ = unlocked(cfg, func() error {
+				removeErr = os.Remove(path)
+				return nil
+			})
+			if removeErr != nil {
 				return nil, fmt.Errorf("tidak dapat menghapus berkas '%s': %w", path, removeErr)
 			}
 			return object.Kosong{}, nil
@@ -259,7 +292,12 @@ func newBerkasModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Conf
 			if err := check(); err != nil {
 				return nil, err
 			}
-			data, readErr := os.ReadFile(path) //nolint:gosec // path berasal dari program IDN
+			var data []byte
+			var readErr error
+			_ = unlocked(cfg, func() error {
+				data, readErr = os.ReadFile(path) //nolint:gosec // path berasal dari program IDN
+				return nil
+			})
 			if readErr != nil {
 				return nil, fmt.Errorf("tidak dapat membaca berkas '%s': %w", path, readErr)
 			}
@@ -287,7 +325,12 @@ func newBerkasModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Conf
 			if err := check(); err != nil {
 				return nil, err
 			}
-			entries, readErr := os.ReadDir(path)
+			var entries []os.DirEntry
+			var readErr error
+			_ = unlocked(cfg, func() error {
+				entries, readErr = os.ReadDir(path)
+				return nil
+			})
 			if readErr != nil {
 				return nil, fmt.Errorf("tidak dapat membaca direktori '%s': %w", path, readErr)
 			}

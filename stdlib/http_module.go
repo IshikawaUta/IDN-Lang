@@ -11,6 +11,42 @@ import (
 	"github.com/IshikawaUta/IDN-Lang/object"
 )
 
+const (
+	maxHTTPResponseSize = 64 * 1024 * 1024
+	maxHTTPRequestSize  = 16 * 1024 * 1024
+)
+
+const (
+	defaultHTTPReadHeaderTimeout = 5 * time.Second
+	defaultHTTPReadTimeout       = 15 * time.Second
+	defaultHTTPWriteTimeout      = 30 * time.Second
+	defaultHTTPIdleTimeout       = 60 * time.Second
+)
+
+func newHTTPServer(port int, handler http.Handler, header, read, write, idle time.Duration) *http.Server {
+	return &http.Server{ //nolint:gosec // server skeleton untuk program IDN
+		Addr:              fmt.Sprintf(":%d", port),
+		Handler:           handler,
+		ReadHeaderTimeout: header,
+		ReadTimeout:       read,
+		WriteTimeout:      write,
+		IdleTimeout:       idle,
+	}
+}
+
+var errTooLarge = errors.New("ukuran data melebihi batas")
+
+func readLimited(reader io.Reader, limit int64) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(reader, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, errTooLarge
+	}
+	return data, nil
+}
+
 func newHTTPModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config digunakan modul
 	timeoutValue := func(name string, args []object.Value, index int) (time.Duration, error) {
 		if len(args) <= index {
@@ -34,14 +70,29 @@ func newHTTPModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config
 			request.Header.Set("Content-Type", "text/plain; charset=utf-8")
 		}
 		client := &http.Client{Timeout: timeout}
-		response, err := client.Do(request)
-		if err != nil {
-			return nil, fmt.Errorf("permintaan HTTP gagal: %w", err)
+		var response *http.Response
+		var data []byte
+		var requestErr, readErr error
+		_ = unlocked(cfg, func() error {
+			response, requestErr = client.Do(request) //nolint:bodyclose // body ditutup eksplisit di bawah
+			if requestErr != nil {
+				return nil
+			}
+			data, readErr = readLimited(response.Body, maxHTTPResponseSize)
+			closeErr := response.Body.Close()
+			if readErr == nil && closeErr != nil {
+				readErr = closeErr
+			}
+			return nil
+		})
+		if requestErr != nil {
+			return nil, fmt.Errorf("permintaan HTTP gagal: %w", requestErr)
 		}
-		defer response.Body.Close()
-		data, err := io.ReadAll(io.LimitReader(response.Body, 64*1024*1024))
-		if err != nil {
-			return nil, fmt.Errorf("gagal membaca respons HTTP: %w", err)
+		if readErr != nil {
+			if errors.Is(readErr, errTooLarge) {
+				return nil, fmt.Errorf("respons HTTP terlalu besar (maksimum %d MiB)", maxHTTPResponseSize/(1024*1024))
+			}
+			return nil, fmt.Errorf("gagal membaca respons HTTP: %w", readErr)
 		}
 		peta := object.NewPeta()
 		_ = peta.Set(object.Teks("status"), object.Bulat(int64(response.StatusCode)))
@@ -102,14 +153,22 @@ func newHTTPModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config
 			if err != nil {
 				return nil, err
 			}
-			if cfg.Call == nil {
+			callback := cfg.Handler
+			if callback == nil {
+				callback = cfg.Call
+			}
+			if callback == nil {
 				return nil, errors.New("callback fungsi tidak tersedia")
 			}
 			if !cfg.allowJaringan() {
 				return nil, deny("jaringan")
 			}
 			mux := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				body, readErr := io.ReadAll(io.LimitReader(r.Body, 16*1024*1024))
+				body, readErr := readLimited(r.Body, maxHTTPRequestSize)
+				if errors.Is(readErr, errTooLarge) {
+					http.Error(w, fmt.Sprintf("isi permintaan terlalu besar (maksimum %d MiB)", maxHTTPRequestSize/(1024*1024)), http.StatusRequestEntityTooLarge)
+					return
+				}
 				if readErr != nil {
 					http.Error(w, "gagal membaca permintaan", http.StatusBadRequest)
 					return
@@ -118,7 +177,7 @@ func newHTTPModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config
 				_ = requestPeta.Set(object.Teks("metode"), object.Teks(r.Method))
 				_ = requestPeta.Set(object.Teks("path"), object.Teks(r.URL.Path))
 				_ = requestPeta.Set(object.Teks("isi"), object.Teks(string(body)))
-				result, callErr := cfg.Call(handler, []object.Value{requestPeta})
+				result, callErr := callback(handler, []object.Value{requestPeta})
 				if callErr != nil {
 					http.Error(w, callErr.Error(), http.StatusInternalServerError)
 					return
@@ -152,13 +211,14 @@ func newHTTPModule(cfg Config) *object.Modul { //nolint:gocritic // nilai Config
 				w.WriteHeader(status)
 				_, _ = io.WriteString(w, responseBody)
 			})
-			server := &http.Server{ //nolint:gosec // server skeleton untuk program IDN
-				Addr:              fmt.Sprintf(":%d", port),
-				Handler:           mux,
-				ReadHeaderTimeout: 5 * time.Second,
-			}
-			if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-				return nil, fmt.Errorf("server HTTP gagal: %w", err)
+			server := newHTTPServer(port, mux, defaultHTTPReadHeaderTimeout, defaultHTTPReadTimeout, defaultHTTPWriteTimeout, defaultHTTPIdleTimeout)
+			var serveErr error
+			_ = unlocked(cfg, func() error {
+				serveErr = server.ListenAndServe()
+				return nil
+			})
+			if serveErr != nil && !errors.Is(serveErr, http.ErrServerClosed) {
+				return nil, fmt.Errorf("server HTTP gagal: %w", serveErr)
 			}
 			return object.Kosong{}, nil
 		}),
