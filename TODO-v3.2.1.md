@@ -1,7 +1,7 @@
 # Todo List Perbaikan IDN setelah v3.2.0
 
 - **Posisi awal:** v3.2.0
-- **Status:** v3.2.1 selesai dan terverifikasi; tag `v3.2.1` sudah terbit di `8bf97c1`; v3.3.0 belum dikerjakan
+- **Status:** v3.2.1 dan v3.3.0 selesai dan terverifikasi; tag `v3.2.1` sudah terbit di `8bf97c1`; tag `v3.3.0` menunggu persetujuan pengguna
 - **Dasar:** temuan direproduksi dengan test `-race`, diperbaiki di `d4291ae`, dan diverifikasi pada rilis `v3.2.1`.
 
 ## Aturan Kerja
@@ -54,23 +54,23 @@ Dipisahkan karena menambah fitur dan mengubah perilaku.
 ### 5. Izin akses dari CLI
 Berkas: `cmd/idn/`, `stdlib/config.go`
 
-- [ ] 5.1 Tambahkan flag, misalnya `--tolak=berkas,jaringan,lingkungan,keluar`, untuk `run`, `vm`, `eval`, `repl`, dan `test`.
-- [ ] 5.2 Nilai bawaan tetap mengizinkan semua agar program lama berjalan.
-- [ ] 5.3 Pastikan tugas, handler, modul, dan paket mewarisi izin yang sama.
-- [ ] 5.4 Tentukan dan dokumentasikan perilaku binary hasil `idn build`.
+- [x] 5.1 Tambahkan flag, misalnya `--tolak=berkas,jaringan,lingkungan,keluar`, untuk `run`, `vm`, `eval`, `repl`, dan `test`.
+- [x] 5.2 Nilai bawaan tetap mengizinkan semua agar program lama berjalan.
+- [x] 5.3 Pastikan tugas, handler, modul, dan paket mewarisi izin yang sama.
+- [x] 5.4 Tentukan dan dokumentasikan perilaku binary hasil `idn build`.
 
 **Lulus jika:** setiap izin yang ditolak memiliki test di evaluator dan VM.
 
 ### 6. Verifikasi paket
 Berkas: `paket/paket.go`, `docs/`
 
-- [ ] 6.1 Wajibkan `sha256` untuk paket dari URL.
-- [ ] 6.2 Tolak URL `http://`, termasuk lewat pengalihan, kecuali pengguna mengizinkannya secara eksplisit.
-- [ ] 6.3 Berikan pesan error yang menjelaskan cara menambahkan checksum, dan catat perubahan ini di panduan migrasi.
+- [x] 6.1 Wajibkan `sha256` untuk paket dari URL.
+- [x] 6.2 Tolak URL `http://`, termasuk lewat pengalihan, kecuali pengguna mengizinkannya secara eksplisit.
+- [x] 6.3 Berikan pesan error yang menjelaskan cara menambahkan checksum, dan catat perubahan ini di panduan migrasi.
 
 **Lulus jika:** paket tanpa checksum, dengan checksum salah, atau lewat `http://` ditolak.
 
 ### 7. Rilis
-- [ ] 7.1 Test, lint, benchmark, dan CI lulus.
-- [ ] 7.2 Perbarui `CHANGELOG.md`, versi, dan buat laporan.
+- [x] 7.1 Test, lint, benchmark, dan CI lulus.
+- [x] 7.2 Perbarui `CHANGELOG.md`, versi, dan buat laporan.
 - [ ] 7.3 Setelah disetujui, buat tag `v3.3.0`.

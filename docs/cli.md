@@ -1,4 +1,4 @@
-# Referensi CLI IDN v3.2.1
+# Referensi CLI IDN v3.3.0
 
 Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, debugging, format, VM, LSP, DAP, package manager, test, pemeriksaan statis, build binary mandiri, dokumentasi, dan REPL.
 
@@ -6,7 +6,7 @@ Binary `idn` menyediakan perintah untuk menjalankan program, mengevaluasi kode, 
 Penggunaan: idn <run|eval|repl|vm|fmt|debug|lsp|dap|paket|migrasi|test|cek|build|doc|version> [argumen]
 ```
 
-`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v3.2.1`.
+`idn help`, `idn --help`, `idn -h`, dan `idn bantuan` menampilkan ringkasan. `idn version`, `idn --version`, dan `idn -v` menampilkan `IDN v3.3.0`.
 
 Warna ANSI pada error (merah) dan hasil (hijau) hanya aktif jika stream tujuan adalah TTY dan variabel lingkungan `NO_COLOR` tidak diset. Error dan kesalahan penggunaan menghasilkan exit code non-nol.
 
@@ -16,9 +16,10 @@ Warna ANSI pada error (merah) dan hasil (hijau) hanya aktif jika stream tujuan a
 idn run program.idn
 idn run program.idn argumen1 argumen2
 idn run --vm program.idn
+idn run --tolak=berkas,jaringan program.idn
 ```
 
-Menjalankan berkas `.idn` dengan VM bytecode secara default. Opsi `--evaluator` memakai evaluator tree-walking; `--vm` tetap diterima sebagai alias eksplisit. Argumen setelah path berkas diteruskan ke `sistem.argumen()`; argumen untuk `eval`, `repl`, dan `debug` kosong.
+Menjalankan berkas `.idn` dengan VM bytecode secara default. Opsi `--evaluator` memakai evaluator tree-walking; `--vm` tetap diterima sebagai alias eksplisit. Flag `--tolak=berkas,jaringan,lingkungan,keluar` (atau `--tolak nilai`) menolak izin yang disebut; tanpa flag semua izin diizinkan. Argumen setelah path berkas diteruskan ke `sistem.argumen()`; argumen untuk `eval`, `repl`, dan `debug` kosong.
 
 - `idn run` membaca berkas, mem-parse, lalu mengevaluasi.
 - Error baca berkas, sintaks, atau runtime ditulis ke stderr dan exit code `1`.
@@ -30,14 +31,16 @@ Menjalankan berkas `.idn` dengan VM bytecode secara default. Opsi `--evaluator` 
 ```bash
 idn eval "1 + 2 * 3"
 idn eval 'cetak("halo")'
+idn eval --tolak=lingkungan "impor \"sistem\"\nsistem.lingkungan(\"X\")"
 ```
 
-Mengevaluasi satu potong kode. Argumen harus satu string. Hasil yang bukan `kosong` ditampilkan ke stdout; `kosong` tidak ditampilkan. Error menghasilkan exit code `1`.
+Mengevaluasi satu potong kode. Argumen harus satu string. Mendukung `--tolak=...`. Hasil yang bukan `kosong` ditampilkan ke stdout; `kosong` tidak ditampilkan. Error menghasilkan exit code `1`.
 
 ## `repl`
 
 ```bash
 idn repl
+idn repl --tolak=jaringan
 ```
 
 Prompt `idn> ` dan lanjutan `...> `. Parser menjadi penentu input lengkap: jika error berisi `akhir berkas`, REPL meminta baris lanjutan.
@@ -58,9 +61,10 @@ Riwayat disimpan in-memory. Error ditampilkan tanpa menghentikan sesi.
 ```bash
 idn vm program.idn
 idn vm program.idn argumen1 argumen2
+idn vm --tolak=berkas program.idn
 ```
 
-Menjalankan berkas dengan bytecode VM. Argumen setelah path diteruskan ke `sistem.argumen()`. Mendukung literal, operator, kontrol alur, fungsi/closures, kelas, mixin, refleksi, error, impor lokal/paket, dan modul bawaan. Format error dan stack trace sama dengan evaluator.
+Menjalankan berkas dengan bytecode VM. Mendukung `--tolak=...`. Argumen setelah path diteruskan ke `sistem.argumen()`. Mendukung literal, operator, kontrol alur, fungsi/closures, kelas, mixin, refleksi, error, impor lokal/paket, dan modul bawaan. Format error dan stack trace sama dengan evaluator.
 
 ## `fmt`
 
@@ -113,20 +117,20 @@ Menjalankan server Language Server Protocol melalui stdin/stdout dengan framing 
 - Hover untuk keyword dan fungsi bawaan.
 - Completion untuk keyword dan fungsi bawaan.
 - `textDocument/documentSymbol` untuk fungsi, kelas, metode, variabel, dan konstanta di tingkat atas.
-- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"3.2.1"}`.
+- `initialize` melaporkan `serverInfo: {"name":"idn-lsp","version":"3.3.0"}`.
 
 ## `paket`
 
 ```bash
 idn paket init
-idn paket tambah <nama> <sumber> [versi]
+idn paket tambah <nama> <sumber> [versi] [--sha256 <hex>]
 idn paket hapus <nama>
 idn paket daftar
-idn paket pasang
+idn paket pasang [--izinkan-http]
 idn paket help
 ```
 
-`<sumber>` harus diawali `path:` atau `git:`. Lihat `docs/paket.md` untuk format manifest, lock, cache, dan alur lengkap.
+`<sumber>` harus diawali `path:`, `git:`, `http:`, atau `https:`. Paket URL wajib memiliki `sha256` 64 digit hex; `http://` dan pengalihan ke `http://` ditolak kecuali `--izinkan-http`. Lihat `docs/paket.md` untuk format manifest, lock, cache, dan alur lengkap.
 
 ## `migrasi`
 
@@ -140,9 +144,9 @@ Memeriksa dan memigrasikan berkas `.idn`, `idn.toml`, dan `idn.lock` ke format I
 
 - `--check` atau `-c` hanya memeriksa dan tidak mengubah berkas.
 - Untuk migrasi v2 ke v3, laporan menyertakan baris `potensi v3:` untuk pola rawan (`%`, `tipe(...) == "angka"`, `ke_angka`, `matematika.bulat`); lihat [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md).
-- Untuk IDN v3.2.1, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
+- Untuk IDN v3.3.0, skema `idn.toml`/`idn.lock` dan sintaks bahasa masih kompatibel dengan v1.1.x, sehingga belum ada transformasi wajib; perintah melaporkan berkas yang kompatibel atau error sintaks/manifest/lock.
 - Berkas yang tidak didukung atau error validasi menghasilkan exit code `1`.
-- Perintah dapat dijalankan berulang (idempoten); pada v3.2.1 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
+- Perintah dapat dijalankan berulang (idempoten); pada v3.3.0 tidak ada transformasi wajib sehingga laporan menunjukkan `0 diubah`.
 - Lihat [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) untuk langkah migrasi lengkap, matriks kompatibilitas, dan daftar versi komponen.
 
 ## `test`
@@ -151,6 +155,7 @@ Memeriksa dan memigrasikan berkas `.idn`, `idn.toml`, dan `idn.lock` ke format I
 idn test
 idn test folder
 idn test contoh_uji.idn
+idn test --tolak=lingkungan folder
 ```
 
 Menjalankan test IDN dengan evaluator. Tanpa path, direktori kerja saat ini dipindai rekursif; direktori `.git`, `.idn`, dan `vendor` dilewati. Berkas uji di direktori adalah `*_uji.idn`; berkas `.idn` yang diberikan eksplisit juga dijalankan. Setiap berkas dijalankan di environment terisolasi dan setiap fungsi tingkat atas berawalan `uji_` yang dapat dipanggil tanpa argumen dijalankan sebagai test.
@@ -182,9 +187,10 @@ Server Debug Adapter Protocol melalui stdio (framing `Content-Length`). Mendukun
 ```bash
 idn build program.idn
 idn build -o program program.idn
+idn build --tolak=berkas,jaringan -o program program.idn
 ```
 
-Membuat binary mandiri dari berkas `.idn` dengan menyematkan payload program ke salinan binary `idn`; saat dijalankan, binary menjalankan program dengan VM dan meneruskan argumen CLI ke `sistem.argumen()`. Keluaran default adalah nama berkas tanpa ekstensi di direktori kerja.
+Membuat binary mandiri dari berkas `.idn` dengan menyematkan payload program ke salinan binary `idn`; saat dijalankan, binary menjalankan program dengan VM dan meneruskan argumen CLI ke `sistem.argumen()`. Keluaran default adalah nama berkas tanpa ekstensi di direktori kerja. Opsi `--tolak=...` menanam kebijakan izin ke payload V2; tanpa `--tolak`, binary memakai izin bawaan (mengizinkan semua). Binary hasil build tidak menerima `--tolak` saat runtime; argumen diteruskan ke program.
 
 ## `cek`
 

@@ -4,6 +4,22 @@ Semua perubahan penting pada proyek IDN dicatat di berkas ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek memakai [Semantic Versioning](https://semver.org/).
 
+## [3.3.0] - 2027-01-02
+
+### Ditambahkan
+
+- Flag `--tolak=berkas,jaringan,lingkungan,keluar` (juga bentuk `--tolak nilai`) untuk `run`, `vm`, `eval`, `repl`, `test`, dan `build`; nilai bawaan tetap mengizinkan semua.
+- `idn build --tolak=...` menanam kebijakan izin dalam payload `<<IDN_PAYLOAD_V2>>`; binary mandiri menjalankan program dengan izin tersebut; payload V1 lama tetap dibaca dengan izin default.
+- Test izin di evaluator dan VM, termasuk pewarisan izin ke tugas, handler HTTP, modul lokal, dan modul paket.
+
+### Diubah (Keamanan)
+
+- Paket dari `http:`/`https:` wajib memiliki `sha256` 64 digit hex; tanpa checksum `pasang` gagal sebelum mengunduh dan pesan error menjelaskan cara menambahkan checksum.
+- URL `http://` ditolak secara bawaan, termasuk pengalihan `https://`/`http://` ke `http://`, kecuali dengan `idn paket pasang --izinkan-http`.
+- Checksum tidak cocok menghasilkan pesan yang menyertakan perintah `idn paket tambah ... --sha256`.
+- Panduan migrasi `docs/migrasi-v2-ke-v3.md` mencatat perubahan paket v3.3.0.
+- Versi aplikasi, installer, dan dokumen rilis naik ke `3.3.0`.
+
 ## [3.2.1] - 2027-01-02
 
 ### Diperbaiki
@@ -253,6 +269,7 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan p
 - Workflow CI memakai izin minimal `contents: read`.
 - Workflow rilis memakai `contents: write` hanya untuk publikasi rilis.
 
+[3.3.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.3.0
 [3.2.1]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.2.1
 [3.2.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.2.0
 [3.1.0]: https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.1.0

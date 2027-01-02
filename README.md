@@ -22,6 +22,15 @@ IDN adalah bahasa pemrograman dinamis berorientasi objek dengan sintaks bahasa I
 - Formatter `idn fmt`, debugger `idn debug`, bytecode VM `idn vm`, dan server LSP `idn lsp` dengan sinkronisasi dokumen inkremental serta document symbol.
 - Kompatibilitas v2: `idn migrasi [--check]` untuk memeriksa `.idn`, `idn.toml`, dan `idn.lock`; gate `verify-version` menjaga versi aplikasi, installer, dan dokumen tetap sinkron.
 
+## Fitur v3.3.0
+
+IDN **v3.3.0** adalah rilis pengetatan keamanan:
+
+- Flag `--tolak=berkas,jaringan,lingkungan,keluar` untuk `run`, `vm`, `eval`, `repl`, `test`, dan `build`; nilai bawaan tetap mengizinkan semua izin.
+- Tugas, handler HTTP, modul lokal, dan paket mewarisi izin yang sama.
+- `idn build --tolak=...` menanam kebijakan izin ke binary mandiri (payload V2); tanpa `--tolak`, binary memakai izin bawaan.
+- Paket URL (`http:`/`https:`) wajib memiliki checksum SHA-256; URL `http://` dan pengalihan ke `http://` ditolak kecuali `idn paket pasang --izinkan-http`.
+
 ## Fitur v3.2.1
 
 IDN **v3.2.1** adalah rilis patch keamanan konkurensi dan batas ukuran:
@@ -125,7 +134,7 @@ Fitur transisi v2:
 
 ## Instalasi
 
-Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.2.1). Windows juga tersedia installer `idn_3.2.1_windows_amd64_setup.exe`.
+Unduh binary rilis untuk Linux, macOS, atau Windows dari halaman [GitHub Releases](https://github.com/IshikawaUta/IDN-Lang/releases/tag/v3.3.0). Windows juga tersedia installer `idn_3.3.0_windows_amd64_setup.exe`.
 
 Panduan lengkap (checksum, instalasi Windows/Linux/macOS, uninstall, build installer): [`docs/instalasi.md`](docs/instalasi.md).
 
@@ -253,6 +262,10 @@ go test ./vm -run '^$' -fuzz=FuzzDifferential -fuzztime=5m
 ```
 
 Fixture kompatibilitas v1 berada di `cmd/idn/testdata/v1/`; test migrasi dan e2e dijalankan melalui `go test ./cmd/idn ./examples`. Golden konformansi berada di `examples/testdata/golden/`; contoh baru tanpa golden akan menggagalkan test.
+
+## Rilis v3.3.0
+
+IDN **v3.3.0** dirilis pada 2 Januari 2027 dengan pengetatan keamanan: izin akses `--tolak` dari CLI untuk `run`, `vm`, `eval`, `repl`, `test`, dan `build`, pewarisan izin ke tugas/handler/modul/paket, payload izin pada binary hasil `idn build`, kewajiban checksum SHA-256 untuk paket URL, serta penolakan `http://` kecuali diizinkan eksplisit. Aset rilis memakai nama `idn_3.3.0_*`.
 
 ## Rilis v3.2.1
 
