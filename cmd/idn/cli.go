@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/IshikawaUta/IDN-Lang/evaluator"
 	"github.com/IshikawaUta/IDN-Lang/lexer"
@@ -42,7 +43,7 @@ func runCLI(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLoo
 	case "eval":
 		return evalCommand(args[1:], in, out, errOut, lookupEnv, tty)
 	case "repl":
-		return replCommand(in, out, errOut, lookupEnv, tty)
+		return replCommand(args[1:], in, out, errOut, lookupEnv, tty)
 	case "vm":
 		return vmCommand(args[1:], in, out, errOut, lookupEnv, tty)
 	case "fmt":
@@ -91,29 +92,105 @@ func lspCommand(in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty tt
 	return 0
 }
 
+func allPermissions() *stdlib.Permissions {
+	return &stdlib.Permissions{Berkas: true, Jaringan: true, Lingkungan: true, Keluar: true}
+}
+
+func applyDeny(perms *stdlib.Permissions, value string) (*stdlib.Permissions, error) {
+	if value == "" {
+		return nil, fmt.Errorf("daftar izin --tolak tidak boleh kosong")
+	}
+	if perms == nil {
+		perms = allPermissions()
+	}
+	for _, part := range strings.Split(value, ",") {
+		part = strings.TrimSpace(part)
+		switch part {
+		case "berkas":
+			perms.Berkas = false
+		case "jaringan":
+			perms.Jaringan = false
+		case "lingkungan":
+			perms.Lingkungan = false
+		case "keluar":
+			perms.Keluar = false
+		case "":
+			return nil, fmt.Errorf("daftar izin --tolak memuat nama kosong")
+		default:
+			return nil, fmt.Errorf("izin --tolak tidak dikenal: '%s' (pilih: berkas, jaringan, lingkungan, keluar)", part)
+		}
+	}
+	return perms, nil
+}
+
+func parseLeadingDeny(args []string) ([]string, *stdlib.Permissions, error) {
+	var perms *stdlib.Permissions
+	for len(args) > 0 {
+		arg := args[0]
+		if arg == "--tolak" {
+			if len(args) < 2 {
+				return nil, nil, fmt.Errorf("nilai --tolak tidak diberikan")
+			}
+			var err error
+			perms, err = applyDeny(perms, args[1])
+			if err != nil {
+				return nil, nil, err
+			}
+			args = args[2:]
+			continue
+		}
+		if strings.HasPrefix(arg, "--tolak=") {
+			var err error
+			perms, err = applyDeny(perms, strings.TrimPrefix(arg, "--tolak="))
+			if err != nil {
+				return nil, nil, err
+			}
+			args = args[1:]
+			continue
+		}
+		break
+	}
+	return args, perms, nil
+}
+
+func denyError(errOut io.Writer, err error, lookupEnv envLookup, tty ttyCheck) int {
+	writeError(errOut, fmt.Sprintf("Kesalahan: %v", err), lookupEnv, tty)
+	return 1
+}
+
 func runFileCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
 	useVM := true
+	var perms *stdlib.Permissions
 	for len(args) > 0 {
-		switch args[0] {
-		case "--vm":
+		switch {
+		case args[0] == "--vm":
 			useVM = true
 			args = args[1:]
-		case "--evaluator":
+		case args[0] == "--evaluator":
 			useVM = false
 			args = args[1:]
+		case args[0] == "--tolak" || strings.HasPrefix(args[0], "--tolak="):
+			rest, applied, err := parseLeadingDeny(args)
+			if err != nil {
+				return denyError(errOut, err, lookupEnv, tty)
+			}
+			args = rest
+			if applied != nil {
+				perms = applied
+			}
 		default:
 			goto parsed
 		}
 	}
 parsed:
 	if len(args) < 1 {
-		fmt.Fprintln(errOut, "Penggunaan: idn run [--vm|--evaluator] <berkas.idn> [argumen...]")
+		fmt.Fprintln(errOut, "Penggunaan: idn run [--vm|--evaluator] [--tolak=berkas,jaringan,lingkungan,keluar] <berkas.idn> [argumen...]")
 		return 1
 	}
 	path := args[0]
 	programArgs := args[1:]
 	if useVM {
-		return runVMFile(path, programArgs, in, out, errOut, lookupEnv, tty)
+		return runVMFileWithPermissions(path, programArgs, in, out, errOut, lookupEnv, tty, perms)
 	}
 	data, err := os.ReadFile(path) //nolint:gosec // path ditentukan pengguna CLI
 	if err != nil {
@@ -121,7 +198,7 @@ parsed:
 		return 1
 	}
 
-	ev, env, setupErr := newRuntime(in, out, path, programArgs, lookupEnv)
+	ev, env, setupErr := newRuntimeWithPermissions(in, out, path, programArgs, lookupEnv, perms)
 	if setupErr != nil {
 		writeError(errOut, setupErr.Error(), lookupEnv, tty)
 		return 1
@@ -145,11 +222,16 @@ parsed:
 }
 
 func evalCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+	rest, perms, parseErr := parseLeadingDeny(args)
+	if parseErr != nil {
+		return denyError(errOut, parseErr, lookupEnv, tty)
+	}
+	args = rest
 	if len(args) != 1 {
-		fmt.Fprintln(errOut, "Penggunaan: idn eval \"kode\"")
+		fmt.Fprintln(errOut, "Penggunaan: idn eval [--tolak=berkas,jaringan,lingkungan,keluar] \"kode\"")
 		return 1
 	}
-	ev, env, setupErr := newRuntime(in, out, "eval.idn", nil, lookupEnv)
+	ev, env, setupErr := newRuntimeWithPermissions(in, out, "eval.idn", nil, lookupEnv, perms)
 	if setupErr != nil {
 		writeError(errOut, setupErr.Error(), lookupEnv, tty)
 		return 1
@@ -176,17 +258,22 @@ func evalCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv e
 }
 
 func newRuntime(in io.Reader, out io.Writer, filename string, programArgs []string, lookupEnv envLookup) (*evaluator.Evaluator, *object.Environment, error) {
+	return newRuntimeWithPermissions(in, out, filename, programArgs, lookupEnv, nil)
+}
+
+func newRuntimeWithPermissions(in io.Reader, out io.Writer, filename string, programArgs []string, lookupEnv envLookup, perms *stdlib.Permissions) (*evaluator.Evaluator, *object.Environment, error) {
 	ev := evaluator.New()
 	ev.SetFilename(filename)
 	cfg := stdlib.Config{
-		In:         in,
-		Out:        out,
-		Call:       ev.CallFromBuiltin,
-		Spawn:      ev.Spawn,
-		Handler:    ev.CallHandler,
-		ExecLock:   ev.Lock,
-		ExecUnlock: ev.Unlock,
-		Args:       programArgs,
+		In:          in,
+		Out:         out,
+		Call:        ev.CallFromBuiltin,
+		Spawn:       ev.Spawn,
+		Handler:     ev.CallHandler,
+		ExecLock:    ev.Lock,
+		ExecUnlock:  ev.Unlock,
+		Args:        programArgs,
+		Permissions: perms,
 	}
 	if lookupEnv != nil {
 		cfg.LookupEnv = lookupEnv

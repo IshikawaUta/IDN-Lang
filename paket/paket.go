@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -420,12 +421,20 @@ func List(dir string) ([]Dependency, error) {
 	return result, nil
 }
 
+type InstallOptions struct {
+	AllowHTTP bool
+}
+
 func Install(dir string) (*Lock, error) {
+	return InstallWithOptions(dir, InstallOptions{})
+}
+
+func InstallWithOptions(dir string, options InstallOptions) (*Lock, error) {
 	manifest, err := LoadManifest(dir)
 	if err != nil {
 		return nil, err
 	}
-	installer := &installer{root: dir, entries: make(map[string]LockEntry), stack: nil}
+	installer := &installer{root: dir, entries: make(map[string]LockEntry), stack: nil, allowHTTP: options.AllowHTTP}
 	names := sortedDependencyNames(manifest.Dependensi)
 	for _, name := range names {
 		if err := installer.install(name, manifest.Dependensi[name]); err != nil {
@@ -444,9 +453,10 @@ func Install(dir string) (*Lock, error) {
 }
 
 type installer struct {
-	root    string
-	entries map[string]LockEntry
-	stack   []string
+	root      string
+	entries   map[string]LockEntry
+	stack     []string
+	allowHTTP bool
 }
 
 func sortedDependencyNames(dependencies map[string]Dependency) []string {
@@ -503,8 +513,14 @@ func (i *installer) install(name string, dependency Dependency) error {
 			return fmt.Errorf("tidak dapat memasang dependensi git '%s': %w", name, sourceErr)
 		}
 	case "http", "https":
-		url := kind + ":" + source
-		revision, sourceErr = installHTTP(url, dependency.SHA256, cache)
+		if !validHex(dependency.SHA256, 64) {
+			return fmt.Errorf("dependensi URL '%s' wajib memiliki checksum sha256 64 digit hex; tambahkan dengan: idn paket tambah %s %s --sha256 <sha256> atau isi field sha256 di idn.toml", name, name, dependency.Source)
+		}
+		requestURL := kind + ":" + source
+		if strings.HasPrefix(source, "http://") || strings.HasPrefix(source, "https://") {
+			requestURL = source
+		}
+		revision, sourceErr = installHTTP(requestURL, dependency.SHA256, cache, i.allowHTTP)
 		if sourceErr != nil {
 			return fmt.Errorf("tidak dapat memasang dependensi %s '%s': %w", kind, name, sourceErr)
 		}
@@ -530,9 +546,40 @@ func (i *installer) install(name string, dependency Dependency) error {
 	return nil
 }
 
-func installHTTP(url, expected, target string) (string, error) {
-	client := &http.Client{Timeout: 30 * time.Second}
-	response, err := client.Get(url)
+func newPackageHTTPClient(allowHTTP bool) *http.Client {
+	return &http.Client{
+		Timeout: 30 * time.Second,
+		CheckRedirect: func(request *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return errors.New("terlalu banyak pengalihan HTTP")
+			}
+			if request.URL.Scheme == "https" {
+				return nil
+			}
+			if request.URL.Scheme == "http" && allowHTTP {
+				return nil
+			}
+			return fmt.Errorf("pengalihan ke %s:// ditolak; gunakan https:// atau izinkan secara eksplisit dengan: idn paket pasang --izinkan-http", request.URL.Scheme)
+		},
+	}
+}
+
+func installHTTP(rawURL, expected, target string, allowHTTP bool) (string, error) {
+	parsedURL, parseErr := url.Parse(rawURL)
+	if parseErr != nil {
+		return "", fmt.Errorf("URL tidak valid: %w", parseErr)
+	}
+	if parsedURL.Scheme == "http" && !allowHTTP {
+		return "", errors.New("URL http:// ditolak; gunakan https:// atau izinkan secara eksplisit dengan: idn paket pasang --izinkan-http")
+	}
+	if parsedURL.Scheme != "http" && parsedURL.Scheme != "https" {
+		return "", fmt.Errorf("skema URL tidak didukung: %s", parsedURL.Scheme)
+	}
+	client := newPackageHTTPClient(allowHTTP)
+	response, err := client.Get(rawURL) //nolint:noctx // klien memiliki timeout
+	if err != nil {
+		return "", err
+	}
 	if err != nil {
 		return "", err
 	}
@@ -549,8 +596,8 @@ func installHTTP(url, expected, target string) (string, error) {
 	}
 	sum := sha256.Sum256(data)
 	checksum := hex.EncodeToString(sum[:])
-	if expected != "" && !strings.EqualFold(expected, checksum) {
-		return "", fmt.Errorf("checksum tidak cocok: diharapkan %s, didapat %s", expected, checksum)
+	if !strings.EqualFold(expected, checksum) {
+		return "", fmt.Errorf("checksum tidak cocok: diharapkan %s, didapat %s; perbarui dengan: idn paket tambah <nama> <sumber> --sha256 %s", expected, checksum, checksum)
 	}
 	if err := os.MkdirAll(target, 0o755); err != nil {
 		return "", err

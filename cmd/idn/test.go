@@ -17,6 +17,11 @@ import (
 )
 
 func testCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+	rest, perms, parseErr := parseLeadingDeny(args)
+	if parseErr != nil {
+		return denyError(errOut, parseErr, lookupEnv, tty)
+	}
+	args = rest
 	paths := args
 	if len(paths) == 0 {
 		paths = []string{"."}
@@ -71,7 +76,7 @@ func testCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv e
 		}
 		ev := evaluator.New()
 		ev.SetFilename(file)
-		cfg := stdlib.Config{In: in, Out: out, Call: ev.CallFromBuiltin, Spawn: ev.Spawn, Handler: ev.CallHandler, ExecLock: ev.Lock, ExecUnlock: ev.Unlock}
+		cfg := stdlib.Config{In: in, Out: out, Call: ev.CallFromBuiltin, Spawn: ev.Spawn, Handler: ev.CallHandler, ExecLock: ev.Lock, ExecUnlock: ev.Unlock, Permissions: perms}
 		if lookupEnv != nil {
 			cfg.LookupEnv = lookupEnv
 		}

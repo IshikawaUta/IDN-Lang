@@ -76,7 +76,7 @@ func TestCLIBuildErrors(t *testing.T) {
 }
 
 func TestReadEmbeddedProgramAbsent(t *testing.T) {
-	if source, ok := readEmbeddedProgram(); ok || source != "" {
+	if source, _, ok := readEmbeddedProgram(); ok || source != "" {
 		t.Fatalf("test binary tidak memiliki payload: %q %v", source, ok)
 	}
 }

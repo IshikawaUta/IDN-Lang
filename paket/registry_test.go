@@ -52,7 +52,7 @@ func TestHTTPRegistryChecksum(t *testing.T) {
 	if err := AddChecksum(dir, "bantu", server.URL+"/bantu.tar.gz", "1.0.0", checksum); err != nil {
 		t.Fatal(err)
 	}
-	lock, err := Install(dir)
+	lock, err := InstallWithOptions(dir, InstallOptions{AllowHTTP: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestHTTPRegistryChecksum(t *testing.T) {
 	if err := AddChecksum(dir, "salah", server.URL+"/x.tar.gz", "", "0000000000000000000000000000000000000000000000000000000000000000"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Install(dir); err == nil {
+	if _, err := InstallWithOptions(dir, InstallOptions{AllowHTTP: true}); err == nil {
 		t.Fatal("checksum salah seharusnya gagal")
 	}
 }

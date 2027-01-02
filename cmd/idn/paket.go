@@ -14,7 +14,7 @@ Perintah:
   tambah <nama> <sumber> [versi] menambah dependensi (path:... atau git:...)
   hapus <nama>                 menghapus dependensi
   daftar                       menampilkan dependensi
-  pasang                       memasang dependensi dan menulis idn.lock`
+  pasang [--izinkan-http]      memasang dependensi dan menulis idn.lock`
 
 func paketCommand(args []string, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
 	dir, err := os.Getwd()
@@ -105,11 +105,16 @@ func paketCommandInDir(args []string, dir string, out, errOut io.Writer, lookupE
 		}
 		return 0
 	case "pasang":
-		if len(args) != 1 {
-			fmt.Fprintln(errOut, "Penggunaan: idn paket pasang")
+		allowHTTP := false
+		for _, arg := range args[1:] {
+			if arg == "--izinkan-http" {
+				allowHTTP = true
+				continue
+			}
+			fmt.Fprintln(errOut, "Penggunaan: idn paket pasang [--izinkan-http]")
 			return 1
 		}
-		lock, err := paket.Install(dir)
+		lock, err := paket.InstallWithOptions(dir, paket.InstallOptions{AllowHTTP: allowHTTP})
 		if err != nil {
 			writeError(errOut, fmt.Sprintf("gagal memasang dependensi: %v", err), lookupEnv, tty)
 			return 1

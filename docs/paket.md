@@ -39,13 +39,13 @@ Menjalankan `idn run main.idn` atau `idn vm main.idn` dari mana pun dalam proyek
 | Perintah | Keterangan |
 |---|---|
 | `idn paket init` | Membuat `idn.toml` di direktori kerja; gagal jika sudah ada |
-| `idn paket tambah <nama> <sumber> [versi]` | Menambah atau memperbarui dependensi di manifest |
+| `idn paket tambah <nama> <sumber> [versi] [--sha256 <hex>]` | Menambah atau memperbarui dependensi di manifest |
 | `idn paket hapus <nama>` | Menghapus dependensi dari manifest, lock, dan cache |
 | `idn paket daftar` | Menampilkan dependensi terurut berdasarkan nama |
-| `idn paket pasang` | Memasang seluruh dependensi dan menulis `idn.lock` |
+| `idn paket pasang [--izinkan-http]` | Memasang seluruh dependensi dan menulis `idn.lock` |
 | `idn paket help` | Menampilkan bantuan |
 
-`<sumber>` wajib diawali `path:` atau `git:`. Contoh:
+`<sumber>` wajib diawali `path:`, `git:`, `http:`, atau `https:`. Untuk sumber `http:`/`https:`, checksum SHA-256 (64 digit hex) wajib diisi lewat `--sha256 <hex>` atau field `sha256` di manifest. URL `http://` dan pengalihan ke `http://` ditolak kecuali `idn paket pasang --izinkan-http`. Contoh:
 
 ```bash
 idn paket tambah bantu path:deps/bantu 1.0.0

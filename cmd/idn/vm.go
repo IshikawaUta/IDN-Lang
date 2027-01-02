@@ -14,34 +14,40 @@ import (
 )
 
 func vmCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+	rest, perms, parseErr := parseLeadingDeny(args)
+	if parseErr != nil {
+		return denyError(errOut, parseErr, lookupEnv, tty)
+	}
+	args = rest
 	if len(args) < 1 {
-		fmt.Fprintln(errOut, "Penggunaan: idn vm <berkas.idn> [argumen...]")
+		fmt.Fprintln(errOut, "Penggunaan: idn vm [--tolak=berkas,jaringan,lingkungan,keluar] <berkas.idn> [argumen...]")
 		return 1
 	}
-	return runVMFile(args[0], args[1:], in, out, errOut, lookupEnv, tty)
+	return runVMFileWithPermissions(args[0], args[1:], in, out, errOut, lookupEnv, tty, perms)
 }
 
-func runVMFile(path string, programArgs []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+func runVMFileWithPermissions(path string, programArgs []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck, perms *stdlib.Permissions) int {
 	data, err := os.ReadFile(path) //nolint:gosec // path ditentukan pengguna CLI
 	if err != nil {
 		writeError(errOut, fmt.Sprintf("Kesalahan: tidak dapat membaca berkas '%s': %v", path, err), lookupEnv, tty)
 		return 1
 	}
-	return runVMSource(string(data), path, programArgs, in, out, errOut, lookupEnv, tty)
+	return runVMSourceWithPermissions(string(data), path, programArgs, in, out, errOut, lookupEnv, tty, perms)
 }
 
-func runVMSource(source, path string, programArgs []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+func runVMSourceWithPermissions(source, path string, programArgs []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck, perms *stdlib.Permissions) int {
 	machine := vm.New()
 	machine.SetFilename(path)
 	cfg := stdlib.Config{
-		In:         in,
-		Out:        out,
-		Call:       machine.CallFromBuiltin,
-		Spawn:      machine.Spawn,
-		Handler:    machine.CallHandler,
-		ExecLock:   machine.Lock,
-		ExecUnlock: machine.Unlock,
-		Args:       programArgs,
+		In:          in,
+		Out:         out,
+		Call:        machine.CallFromBuiltin,
+		Spawn:       machine.Spawn,
+		Handler:     machine.CallHandler,
+		ExecLock:    machine.Lock,
+		ExecUnlock:  machine.Unlock,
+		Args:        programArgs,
+		Permissions: perms,
 	}
 	if lookupEnv != nil {
 		cfg.LookupEnv = lookupEnv

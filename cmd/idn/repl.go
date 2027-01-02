@@ -19,8 +19,16 @@ const (
 	replContinuationPrompt = "...> "
 )
 
-func replCommand(in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
-	ev, env, setupErr := newRuntime(in, out, "repl.idn", nil, lookupEnv)
+func replCommand(args []string, in io.Reader, out, errOut io.Writer, lookupEnv envLookup, tty ttyCheck) int {
+	rest, perms, parseErr := parseLeadingDeny(args)
+	if parseErr != nil {
+		return denyError(errOut, parseErr, lookupEnv, tty)
+	}
+	if len(rest) != 0 {
+		fmt.Fprintln(errOut, "Penggunaan: idn repl [--tolak=berkas,jaringan,lingkungan,keluar]")
+		return 1
+	}
+	ev, env, setupErr := newRuntimeWithPermissions(in, out, "repl.idn", nil, lookupEnv, perms)
 	if setupErr != nil {
 		writeError(errOut, setupErr.Error(), lookupEnv, tty)
 		return 1

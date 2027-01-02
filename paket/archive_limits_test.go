@@ -4,6 +4,8 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -67,8 +69,10 @@ func TestInstallHTTPExtractLimits(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			server := archiveServer(t, buildArchive(t, tc.files))
-			_, err := installHTTP(server.URL, "", t.TempDir())
+			data := buildArchive(t, tc.files)
+			sum := sha256.Sum256(data)
+			server := archiveServer(t, data)
+			_, err := installHTTP(server.URL, hex.EncodeToString(sum[:]), t.TempDir(), true)
 			if tc.wantErr == "" {
 				if err != nil {
 					t.Fatalf("unexpected error: %v", err)
@@ -87,16 +91,18 @@ func TestInstallHTTPArchiveSizeLimit(t *testing.T) {
 	defer func() { maxArchiveSize = oldArchive }()
 	small := buildArchive(t, map[string]int{"a.idn": 1})
 	maxArchiveSize = int64(len(small))
+	smallSum := sha256.Sum256(small)
 	server := archiveServer(t, small)
-	if _, err := installHTTP(server.URL, "", t.TempDir()); err != nil {
+	if _, err := installHTTP(server.URL, hex.EncodeToString(smallSum[:]), t.TempDir(), true); err != nil {
 		t.Fatalf("archive at limit should pass: %v", err)
 	}
 	big := buildArchive(t, map[string]int{"a.idn": 1000})
 	if len(big) <= len(small) {
 		t.Fatalf("test archive size %d not above limit %d", len(big), len(small))
 	}
+	bigSum := sha256.Sum256(big)
 	serverBig := archiveServer(t, big)
-	_, err := installHTTP(serverBig.URL, "", t.TempDir())
+	_, err := installHTTP(serverBig.URL, hex.EncodeToString(bigSum[:]), t.TempDir(), true)
 	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("maksimum %d byte", maxArchiveSize)) {
 		t.Fatalf("got %v", err)
 	}

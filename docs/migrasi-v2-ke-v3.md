@@ -1,6 +1,6 @@
 # Panduan Migrasi IDN v2 ke v3
 
-**Rilis:** IDN v3.0.0
+**Rilis:** IDN v3.0.0 (diperbarui untuk v3.3.0)
 
 ## 1. Ringkasan Breaking Change
 
@@ -22,3 +22,10 @@
 6. Proyek yang memakai konkurensi dapat memakai `tugas`, `tunggu(tugas, detik?)`, `batalkan`, `kanal`, `kirim`, `terima`, `tutup`.
 
 `idn migrasi [--check] [path...]` tetap memvalidasi `.idn`, `idn.toml`, dan `idn.lock`; skema `idn.toml`/`idn.lock` v1 dipertahankan pada v3.0.0. Migrasi kode bersifat manual karena perubahan tipe angka membutuhkan peninjauan semantik.
+
+## 3. Perubahan Keamanan v3.3.0
+
+- Paket dari `http:`/`https:` kini wajib memiliki checksum `sha256` 64 digit hex. Tambahkan dengan `idn paket tambah <nama> <sumber> [versi] --sha256 <hex>` atau field `sha256 = "<hex>"` di `idn.toml`. Tanpa checksum, `idn paket pasang` gagal sebelum mengunduh.
+- URL `http://` ditolak secara bawaan, termasuk pengalihan dari `https://`/`http://` ke `http://`. Bila memang diperlukan, jalankan `idn paket pasang --izinkan-http`. Disarankan tetap memakai `https://`.
+- Checksum yang tidak cocok menghasilkan error beserta perintah `idn paket tambah ... --sha256 <checksum>` untuk memperbaruinya.
+- Program dapat menolak akses lewat flag `--tolak=berkas,jaringan,lingkungan,keluar` pada `run`, `vm`, `eval`, `repl`, `test`, dan `build`; nilai bawaan tetap mengizinkan semua. Binary hasil `idn build --tolak=...` menyimpan kebijakan izin tersebut.

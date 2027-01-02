@@ -4,9 +4,9 @@ Dokumen ini menjelaskan sintaks, keyword, operator, tipe, semantik, dan keputusa
 
 ## Kompatibilitas Versi 2
 
-Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.x hingga v3.2.1. Rilis v2.3.0–v2.5.0 aditif; v3.0.0 membawa breaking change angka dan konkurensi; v3.1.0 menambah optimasi VM, default VM pada `idn run`, dan `idn build`; v3.2.1 memperkuat keamanan konkurensi dan batas ukuran; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
+Sintaks dan semantik dalam dokumen ini berlaku untuk IDN v1.x dan v2.x hingga v3.3.0. Rilis v2.3.0–v2.5.0 aditif; v3.0.0 membawa breaking change angka dan konkurensi; v3.1.0 menambah optimasi VM, default VM pada `idn run`, dan `idn build`; v3.2.1 memperkuat keamanan konkurensi dan batas ukuran; v3.3.0 menambah izin akses dari CLI dan verifikasi paket URL; program dan modul lokal v1.1.x yang kompatibel tetap berjalan tanpa perubahan. Fitur bahasa baru yang bersifat breaking ditunda sampai keputusan terpisah dan harus didokumentasikan di `docs/migrasi-v1-ke-v2.md`.
 
-Panduan transisi tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) dan [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v3.2.1 adalah rilis aktif yang dipakai runtime default.
+Panduan transisi tersedia di [`docs/migrasi-v1-ke-v2.md`](migrasi-v1-ke-v2.md) dan [`docs/migrasi-v2-ke-v3.md`](migrasi-v2-ke-v3.md). Tidak ada dual-runtime atau flag `--kompatibel-v1`; v3.3.0 adalah rilis aktif yang dipakai runtime default.
 
 ## 1. Berkas dan Komentar
 
@@ -434,6 +434,8 @@ Kontrak fungsi dan modul bawaan di bagian ini dipertahankan dan diperluas pada I
 
 `stdlib.Config.Permissions` dapat membatasi akses `Berkas`, `Jaringan`, `Lingkungan`, dan `Keluar`. Nilai `nil` (default CLI) mengizinkan semuanya agar program lama tetap berjalan. Pelanggaran izin menghasilkan error runtime `akses <jenis> tidak diizinkan oleh kebijakan izin`; `sistem.keluar` yang diizinkan tidak dapat ditangkap.
 
+Sejak v3.3.0, pengguna CLI dapat menolak izin dengan `--tolak=berkas,jaringan,lingkungan,keluar` (atau `--tolak nilai`) pada `run`, `vm`, `eval`, `repl`, `test`, dan `build`. Nama izin tidak dikenal atau daftar kosong menghasilkan error penggunaan. Kebijakan izin yang sama diwarisi oleh tugas, handler HTTP, modul lokal, modul paket, dan modul bawaan. Binary hasil `idn build --tolak=...` menyimpan kebijakan izin tersebut dan menerapkannya saat dijalankan; tanpa `--tolak`, binary memakai izin bawaan (mengizinkan semua).
+
 ## 12.1 Tipe dan OOP (v2.5)
 
 ### Anotasi Tipe
@@ -509,6 +511,7 @@ Error runtime bawaan diklasifikasikan ke kelas turunan yang sesuai (misalnya ope
 - `Bulat` (`tipe` `"bulat"`) dan `Angka` (`"angka"`); campuran aritmetika menghasilkan `Angka`; perbandingan/`==` numerik lintas tipe; indeks hanya `Bulat`; `ke_bulat` mengonversi `Angka` integral/teks/bool.
 - Konkurensi: `tugas(fungsi())` menjalankan fungsi di tugas terpisah dan mengembalikan `tugas`; `tunggu(tugas, detik?)` menunggu hasil/timeout; `batalkan(tugas)`; `kanal(kapasitas?)`, `kirim`, `terima`, `tutup`. Timeout menghasilkan `KesalahanTimeout`; pembatalan `KesalahanPembatalan`.
 - Model eksekusi v3.2.1: setiap program memiliki satu kunci eksekusi global. Hanya satu goroutine yang menjalankan kode IDN pada satu waktu, baik pada evaluator maupun VM. Kunci dilepas sebelum operasi yang dapat memblokir (`tunggu`, `batalkan`, `kirim`, `terima`, `waktu.tidur`, operasi berkas, HTTP, `masukan`, dan `cetak`) dan diambil kembali setelah selesai. Setiap handler HTTP berjalan pada konteks eksekusi sendiri (stack dan posisi error terpisah) sambil berbagi kunci yang sama. Urutan eksekusi antar tugas tidak dijamin; program tidak boleh bergantung pada urutan tanpa sinkronisasi eksplisit (`tunggu` atau kanal). Akses bersama terhadap environment, daftar, peta, field instans, dan modul aman dari data race.
+- Verifikasi paket v3.3.0: paket dari `http:`/`https:` wajib memiliki `sha256` 64 digit hex; URL `http://` dan pengalihan ke `http://` ditolak kecuali `idn paket pasang --izinkan-http`.
 - Batas ukuran v3.2.1: isi permintaan HTTP server maksimum 16 MiB (status 413 bila lebih), respons `http.get`/`http.post` maksimum 64 MiB (error runtime bila lebih), arsip paket maksimum 64 MiB, satu berkas arsip maksimum 64 MiB, total ekstraksi arsip maksimum 128 MiB, dan jumlah berkas arsip maksimum 4096; pelanggaran menghasilkan error (tidak dipotong diam-diam). Server HTTP memakai timeout baca 15 detik, tulis 30 detik, header 5 detik, dan idle 60 detik.
 - Migrasi v2→v3: lihat `docs/migrasi-v2-ke-v3.md`; `idn migrasi` tetap memvalidasi proyek dan skema manifest/lock v1 dipertahankan.
 
