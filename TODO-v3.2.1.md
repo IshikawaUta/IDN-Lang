@@ -1,8 +1,8 @@
 # Todo List Perbaikan IDN setelah v3.2.0
 
 - **Posisi awal:** v3.2.0
-- **Status:** v3.2.1 selesai (menunggu persetujuan tag); v3.3.0 belum dikerjakan
-- **Dasar:** temuan dari pembacaan sebagian kode, belum direproduksi dengan test
+- **Status:** v3.2.1 selesai dan terverifikasi; tag `v3.2.1` sudah terbit di `8bf97c1`; v3.3.0 belum dikerjakan
+- **Dasar:** temuan direproduksi dengan test `-race`, diperbaiki di `d4291ae`, dan diverifikasi pada rilis `v3.2.1`.
 
 ## Aturan Kerja
 
@@ -45,7 +45,7 @@ Berkas: `stdlib/http_module.go`, `paket/paket.go`
 ### 4. Rilis
 - [x] 4.1 Test, lint, fuzz diferensial 5 menit, benchmark, dan CI lulus.
 - [x] 4.2 Perbarui `CHANGELOG.md`, versi, dan buat laporan.
-- [ ] 4.3 Setelah disetujui, buat tag `v3.2.1`.
+- [x] 4.3 Setelah disetujui, buat tag `v3.2.1` (sudah terbit, annotated, menunjuk `8bf97c1`).
 
 ## v3.3.0: Pengetatan Keamanan
 

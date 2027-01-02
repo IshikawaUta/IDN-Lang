@@ -90,7 +90,7 @@
 - Verifikasi aset rilis v2.1.0: 8 aset (6 arsip target, installer, `checksums.txt`) diunduh dan seluruh checksum cocok; binary Linux `idn version` → `IDN v2.1.0`, `idn eval "6 * 7"` → `42`, LSP `serverInfo.version` → `"2.1.0"`; installer dikenali sebagai PE32 executable.
 - Workflow Release `v2.0.0`: run `52941185110`, sukses pada job `guard`, `release`, dan `installer`.
 - Verifikasi aset rilis v2.0.0: 8 aset (6 arsip target, installer, `checksums.txt`) diunduh dan seluruh checksum cocok.
-- Tag `v2.1.0`: annotated, mendorong ke commit `8d323d6`; tidak dipindahkan setelah publikasi.
+- Tag `v2.1.0`: annotated, menunjuk commit `8d323d6`; tidak dipindahkan setelah publikasi.
 
 ## Status Rilis
 
@@ -98,7 +98,7 @@
 
 - Commit implementasi `d4291ae`, commit rilis `53a82c8`, laporan `375e1ce`; laporan `docs/laporan/rilis-v3.2.1.md`.
 - Verifikasi lokal: test, race, lint, fuzz diferensial 5 menit, benchmark gate, coverage 80,3% lulus; CI run `53241317139` sukses.
-- Tag `v3.2.1`: annotated, mendorong ke commit `8bf97c1`; workflow Release run `53243089097` sukses; CI tag run `53243089082` sukses; 8 aset tersedia dan checksum cocok; binary Linux `IDN v3.2.1`, `eval "6 * 7"` -> `42`.
+- Tag `v3.2.1`: annotated, menunjuk commit `8bf97c1`; workflow Release run `53243089097` sukses; CI tag run `53243089082` sukses; 8 aset tersedia dan checksum cocok; binary Linux `IDN v3.2.1`, `eval "6 * 7"` -> `42`.
 
 ### v3.2.0
 

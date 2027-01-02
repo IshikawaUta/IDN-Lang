@@ -56,11 +56,13 @@
 - `53a82c8` — `chore(release): v3.2.1`
 - `375e1ce` — `docs(laporan): laporan rilis v3.2.1`
 - `8bf97c1` — `docs(laporan): perbarui verifikasi CI v3.2.1`
+- `ba1ea8f` — `docs(laporan): perbarui verifikasi rilis v3.2.1`
+- `8fa0c54` — `docs: sinkronkan status rilis v3.2.1`
 
 ## Kendala atau Pertanyaan
 
 - Toolchain Go 1.27.5 dan golangci-lint v2.16.0 sempat hilang dari `/tmp/opencode/tools`; dipasang ulang setelah persetujuan pengguna.
-- Tag `v3.2.1`: annotated, mendorong ke commit `8bf97c1`; tidak dipindahkan setelah publikasi.
+- Tag `v3.2.1`: annotated, menunjuk commit `8bf97c1`; tidak dipindahkan setelah publikasi.
 - Fase v3.3.0 pada `TODO-v3.2.1.md` belum dikerjakan.
 
 ## Langkah Berikutnya
